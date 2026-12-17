@@ -7,4 +7,10 @@
 
 [workspace]
 resolver = "3"
-members = ["program/hello-world"]
+members = [
+    "program/hello-world",
+    "library/hello-world-library",
+]
+
+[workspace.dependencies]
+hello-world-library = { path = "library/hello-world-library" }
