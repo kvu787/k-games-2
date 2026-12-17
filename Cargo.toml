@@ -8,7 +8,7 @@
 [workspace]
 resolver = "3"
 members = [
-    "program/hello-world",
+    "program/hello-world-package",
     "library/hello-world-library",
 ]
 
