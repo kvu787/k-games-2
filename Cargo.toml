@@ -9,6 +9,7 @@
 resolver = "3"
 members = [
     "program/hello-world-package",
+    "program/hello-world-package-that-uses-library",
     "library/hello-world-library",
 ]
 

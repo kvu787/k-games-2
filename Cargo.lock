@@ -9,3 +9,10 @@ version = "0.1.0"
 [[package]]
 name = "hello-world-package"
 version = "0.1.0"
+
+[[package]]
+name = "hello-world-package-that-uses-library"
+version = "0.1.0"
+dependencies = [
+ "hello-world-library",
+]
