@@ -8,9 +8,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "program/hello-world-package",
-    "program/hello-world-package-that-uses-library",
-    "library/hello-world-library",
+    "library/*",
+    "program/*",
+]
+exclude = [
+    "program/hello-world-crate",
 ]
 
 [workspace.dependencies]
