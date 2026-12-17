@@ -1,3 +1,10 @@
+# This defines a Cargo workspace.
+#
+# A Cargo workspace is not strictly necessary to work with rust. However, the Cargo workspace
+# abstraction and tooling is helpful when you want multiple packages to share the same dependencies
+# (i.e. Cargo.lock file) and target folder, which is the case for this repo. Without a workspace,
+# you have to run `cargo build` on each of the individual packages, which is cumbersome.
+
 [workspace]
 resolver = "3"
 members = ["program/hello-world"]
