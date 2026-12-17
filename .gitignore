@@ -1,0 +1,8 @@
+# Cargo puts build output here
+/target/
+
+# Claude desktop app puts worktrees in here
+/.claude/worktrees/
+
+# RustRover puts user-specific stuff in here
+/.idea/
