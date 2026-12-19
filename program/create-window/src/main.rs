@@ -18,14 +18,19 @@ fn main() {
 
     let window_class = win_api::WNDCLASSEXW {
         cbSize: size_of::<win_api::WNDCLASSEXW>() as u32,
+        style: 0,
         lpfnWndProc: Some(window_proc),
+        cbClsExtra: 0,
+        cbWndExtra: 0,
         hInstance: instance,
+        hIcon: null_mut(),
         hCursor: unsafe { win_api::LoadCursorW(null_mut(), win_api::IDC_ARROW) },
         // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
         // color 0 from a null handle.
         hbrBackground: (win_api::COLOR_WINDOW + 1) as usize as win_api::HBRUSH,
+        lpszMenuName: win_core::PCWSTR::null(),
         lpszClassName: CLASS_NAME,
-        ..Default::default()
+        hIconSm: null_mut(),
     };
     if unsafe { win_api::RegisterClassExW(&window_class) } == 0 {
         panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
