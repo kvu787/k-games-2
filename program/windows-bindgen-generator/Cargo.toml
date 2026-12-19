@@ -1,0 +1,8 @@
+[package]
+name = "windows-bindgen-generator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+windows-bindgen = { workspace = true }

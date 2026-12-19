@@ -65,6 +65,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-bindgen-generator"
+version = "0.1.0"
+dependencies = [
+ "windows-bindgen",
+]
+
+[[package]]
 name = "windows-default"
 version = "0.103.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
