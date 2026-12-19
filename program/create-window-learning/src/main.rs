@@ -30,7 +30,7 @@ fn main() {
 
     // Every call into Win32 is unsafe because Rust can't check what happens on the other side.
     unsafe {
-        let instance: HMODULE = GetModuleHandleW(std::ptr::null());
+        let instance: HMODULE = GetModuleHandleW(NULL!());
 
         let window_class: WNDCLASSEXW = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
@@ -39,12 +39,12 @@ fn main() {
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: instance,
-            hIcon: std::ptr::null_mut(),
-            hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
+            hIcon: NULL!(),
+            hCursor: LoadCursorW(NULL!(), IDC_ARROW),
             hbrBackground: (COLOR_WINDOW + 1) as HBRUSH,
-            lpszMenuName: std::ptr::null(),
+            lpszMenuName: NULL!(),
             lpszClassName: app_name.as_ptr(),
-            hIconSm: std::ptr::null_mut(),
+            hIconSm: NULL!(),
         };
         let atom = RegisterClassExW(&window_class);
         assert!(atom != 0, "RegisterClassExW failed: {}", std::io::Error::last_os_error());
@@ -58,10 +58,10 @@ fn main() {
             CW_USEDEFAULT,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
-            std::ptr::null_mut(),
-            std::ptr::null_mut(),
+            NULL!(),
+            NULL!(),
             instance,
-            std::ptr::null_mut(),
+            NULL!(),
         );
         assert!(
             !window.is_null(),
@@ -72,7 +72,7 @@ fn main() {
         // Step 3: run the message loop. GetMessageW waits for the next message, and returns 0 once
         // it gets WM_QUIT (or -1 on error).
         let mut message: MSG = std::mem::zeroed();
-        while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
+        while GetMessageW(&mut message, NULL!(), 0, 0) > 0 {
             // Turns key presses into character messages (WM_CHAR), for text input.
             TranslateMessage(&message);
             // Calls the window procedure of the window the message is for.

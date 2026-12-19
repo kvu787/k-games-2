@@ -1,5 +1,13 @@
 use std::ffi::c_void;
 
+macro_rules! NULL {
+    () => {
+        ::std::ptr::null_mut()
+    };
+}
+
+pub(crate) use NULL;
+
 pub type HWND = *mut c_void;
 pub type HINSTANCE = *mut c_void;
 pub type HMODULE = *mut c_void;
