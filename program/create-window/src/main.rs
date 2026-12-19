@@ -77,11 +77,11 @@ unsafe extern "system" fn window_proc(window: win_api::HWND, message: u32, wpara
         win_api::WM_DESTROY =>
             {
                 unsafe { win_api::PostQuitMessage(0) };
-                return 0;
+                0
             }
         _ =>
             {
-                return unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) };
+                unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) }
             }
     }
 }
