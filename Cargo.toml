@@ -8,11 +8,8 @@
 [workspace]
 resolver = "3"
 members = [
-    "library/*",
-    "program/*",
-]
-exclude = [
-    "program/hello-world-crate",
+    "library/**/src/..",
+    "program/**/src/..",
 ]
 
 [workspace.package]
