@@ -11,12 +11,12 @@ const CLASS_NAME: win_core::PCWSTR = win_core::w!("create-window");
 const WINDOW_TITLE: win_core::PCWSTR = win_core::w!("Create window");
 
 fn main() {
-    let instance = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
+    let instance: *mut win_api::HINSTANCE__ = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
     if instance.is_null() {
         panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let window_class = win_api::WNDCLASSEXW {
+    let window_class: win_api::WNDCLASSEXW = win_api::WNDCLASSEXW {
         cbSize: size_of::<win_api::WNDCLASSEXW>() as u32,
         style: 0,
         lpfnWndProc: Some(window_proc),
@@ -36,7 +36,7 @@ fn main() {
         panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let window = unsafe { win_api::CreateWindowExW(
+    let window: *mut win_api::HWND__ = unsafe { win_api::CreateWindowExW(
         0,
         CLASS_NAME,
         WINDOW_TITLE,
@@ -54,9 +54,9 @@ fn main() {
         panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let mut message = win_api::MSG::default();
+    let mut message: win_api::MSG = win_api::MSG::default();
     loop {
-        let result = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
+        let result: windows_core::BOOL = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
             panic!("GetMessageW: {}", win_core::Error::from_thread().to_string());
@@ -85,7 +85,7 @@ unsafe extern "system" fn window_proc(
         // The window moved to a monitor that has a different scale, or the user changed the scale.
         // Windows suggests a rectangle that keeps the window's apparent size.
         win_api::WM_DPICHANGED => {
-            let rect = unsafe { &*(lparam as *const win_api::RECT) };
+            let rect: &win_api::RECT = unsafe { &*(lparam as *const win_api::RECT) };
             let _ = unsafe { win_api::SetWindowPos(
                 window,
                 null_mut(),
