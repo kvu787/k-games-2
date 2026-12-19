@@ -30,7 +30,7 @@ fn main() {
     unsafe {
         let instance: HMODULE = GetModuleHandleW(std::ptr::null());
 
-        let window_class = WNDCLASSEXW {
+        let window_class: WNDCLASSEXW = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: 0,
             lpfnWndProc: window_proc,
@@ -47,7 +47,7 @@ fn main() {
         let atom = RegisterClassExW(&window_class);
         assert!(atom != 0, "RegisterClassExW failed: {}", std::io::Error::last_os_error());
 
-        let window = CreateWindowExW(
+        let window: HWND = CreateWindowExW(
             0,
             app_name.as_ptr(),
             app_name.as_ptr(),

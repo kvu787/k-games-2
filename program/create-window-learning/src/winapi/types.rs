@@ -1,13 +1,14 @@
-// Handles are opaque pointers that identify something Windows owns.
-pub type HWND = *mut std::ffi::c_void;
-pub type HINSTANCE = *mut std::ffi::c_void;
-pub type HMODULE = *mut std::ffi::c_void;
-pub type HICON = *mut std::ffi::c_void;
-pub type HCURSOR = *mut std::ffi::c_void;
-pub type HBRUSH = *mut std::ffi::c_void;
-pub type HMENU = *mut std::ffi::c_void;
+use std::ffi::c_void;
 
-// Message parameters and results are pointer-sized integers.
+pub type HWND = *mut c_void;
+pub type HINSTANCE = *mut c_void;
+pub type HMODULE = *mut c_void;
+pub type HICON = *mut c_void;
+pub type HCURSOR = *mut c_void;
+pub type HBRUSH = *mut c_void;
+pub type HMENU = *mut c_void;
+pub type LPCWSTR = *const u16;
+
 // https://learn.microsoft.com/en-us/windows/win32/winprog/windows-data-types
 pub type WPARAM = usize;
 pub type LPARAM = isize;
@@ -16,7 +17,7 @@ pub type LRESULT = isize;
 /// The signature of a window procedure: the function that handles a window's messages.
 pub type WNDPROC = unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT;
 
-/// `#[repr(C)]` makes Rust lay out the fields in the same order, with the same padding, as C.
+/// `#[repr(C)]` makes Rust lay out the fields with the same order and padding as C.
 #[repr(C)]
 pub struct WNDCLASSEXW {
     pub cbSize: u32,
@@ -28,8 +29,8 @@ pub struct WNDCLASSEXW {
     pub hIcon: HICON,
     pub hCursor: HCURSOR,
     pub hbrBackground: HBRUSH,
-    pub lpszMenuName: *const u16,
-    pub lpszClassName: *const u16,
+    pub lpszMenuName: LPCWSTR,
+    pub lpszClassName: LPCWSTR,
     pub hIconSm: HICON,
 }
 
