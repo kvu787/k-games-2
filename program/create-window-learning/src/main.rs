@@ -12,6 +12,14 @@
 //! 3. Run a message loop, which takes messages (input, resizing, closing, ...) off this thread's
 //!    queue and sends them to the window's message handler, until the window is closed.
 
+// This attribute tells the compiler to use the GUI subsystem instead of CUI subsystem in the
+// executable, which means running the exe won't spawn a console and won't block execution in cmd
+// or PowerShell
+//
+// https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+// https://learn.microsoft.com/en-us/windows/console/console-allocation-policy
+#![windows_subsystem = "windows"]
+
 // Keep the C names of Win32 items instead of renaming them to Rust conventions.
 #![allow(non_camel_case_types, non_snake_case, clippy::upper_case_acronyms)]
 
