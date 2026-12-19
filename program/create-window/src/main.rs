@@ -7,8 +7,7 @@ use std::ptr::null_mut;
 use windows_bindings_raw as win_api;
 use windows_core as win_core;
 
-const CLASS_NAME: win_core::PCWSTR = win_core::w!("create-window");
-const WINDOW_TITLE: win_core::PCWSTR = win_core::w!("Create window");
+const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
 
 fn main() {
     let instance: win_api::HMODULE = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
@@ -29,7 +28,7 @@ fn main() {
         // color 0 from a null handle.
         hbrBackground: (win_api::COLOR_WINDOW + 1) as usize as win_api::HBRUSH,
         lpszMenuName: win_core::PCWSTR::null(),
-        lpszClassName: CLASS_NAME,
+        lpszClassName: APP_NAME,
         hIconSm: null_mut(),
     };
     if unsafe { win_api::RegisterClassExW(&window_class) } == 0 {
@@ -38,8 +37,8 @@ fn main() {
 
     let window: win_api::HWND = unsafe { win_api::CreateWindowExW(
         0,
-        CLASS_NAME,
-        WINDOW_TITLE,
+        APP_NAME,
+        APP_NAME,
         (win_api::WS_OVERLAPPEDWINDOW | win_api::WS_VISIBLE) as u32,
         win_api::CW_USEDEFAULT,
         win_api::CW_USEDEFAULT,
