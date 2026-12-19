@@ -10,72 +10,62 @@ use windows_core as win_core;
 const CLASS_NAME: win_core::PCWSTR = win_core::w!("create-window");
 const WINDOW_TITLE: win_core::PCWSTR = win_core::w!("Create window");
 
-fn main() -> win_core::Result<()> {
-    // Creates a visible window. It belongs to this thread, which must run its message loop.
-    unsafe {
-        // Null means the module of this executable.
-        let instance = win_api::GetModuleHandleW(win_core::PCWSTR::null());
-        if instance.is_null() {
-            panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
-        }
-
-        let window_class = win_api::WNDCLASSEXW {
-            cbSize: size_of::<win_api::WNDCLASSEXW>() as u32,
-            lpfnWndProc: Some(window_proc),
-            hInstance: instance,
-            hCursor: win_api::LoadCursorW(null_mut(), win_api::IDC_ARROW),
-            // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
-            // color 0 from a null handle.
-            hbrBackground: (win_api::COLOR_WINDOW + 1) as usize as win_api::HBRUSH,
-            lpszClassName: CLASS_NAME,
-            ..Default::default()
-        };
-        if win_api::RegisterClassExW(&window_class) == 0 {
-            panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
-        }
-
-        let window = win_api::CreateWindowExW(
-            0,
-            CLASS_NAME,
-            WINDOW_TITLE,
-            (win_api::WS_OVERLAPPEDWINDOW | win_api::WS_VISIBLE) as u32,
-            win_api::CW_USEDEFAULT,
-            win_api::CW_USEDEFAULT,
-            win_api::CW_USEDEFAULT,
-            win_api::CW_USEDEFAULT,
-            null_mut(),
-            null_mut(),
-            instance,
-            null_mut(),
-        );
-        if window.is_null() {
-            panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
-        }
+fn main() {
+    let instance = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
+    if instance.is_null() {
+        panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
     }
 
-    // Handles messages for this thread's windows until something calls `PostQuitMessage`.
+    let window_class = win_api::WNDCLASSEXW {
+        cbSize: size_of::<win_api::WNDCLASSEXW>() as u32,
+        lpfnWndProc: Some(window_proc),
+        hInstance: instance,
+        hCursor: unsafe { win_api::LoadCursorW(null_mut(), win_api::IDC_ARROW) },
+        // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
+        // color 0 from a null handle.
+        hbrBackground: (win_api::COLOR_WINDOW + 1) as usize as win_api::HBRUSH,
+        lpszClassName: CLASS_NAME,
+        ..Default::default()
+    };
+    if unsafe { win_api::RegisterClassExW(&window_class) } == 0 {
+        panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
+    }
+
+    let window = unsafe { win_api::CreateWindowExW(
+        0,
+        CLASS_NAME,
+        WINDOW_TITLE,
+        (win_api::WS_OVERLAPPEDWINDOW | win_api::WS_VISIBLE) as u32,
+        win_api::CW_USEDEFAULT,
+        win_api::CW_USEDEFAULT,
+        win_api::CW_USEDEFAULT,
+        win_api::CW_USEDEFAULT,
+        null_mut(),
+        null_mut(),
+        instance,
+        null_mut(),
+    ) };
+    if window.is_null() {
+        panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
+    }
+
     let mut message = win_api::MSG::default();
     loop {
-        // A null window means to get the messages for every window of this thread.
         let result = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
 
-        // Despite returning a `BOOL`, this has three outcomes.
-        match result.0 {
-            -1 => return Err(win_core::Error::from_thread()),
-            // Got `WM_QUIT`.
-            0 => return Ok(()),
-            // SAFETY: `GetMessageW` filled in `message`.
-            _ => unsafe {
-                // Turns key presses into text input messages.
-                let _ = win_api::TranslateMessage(&message);
-                // Calls `window_proc`.
-                win_api::DispatchMessageW(&message);
-            },
+        if result.0 == -1 {
+            panic!("GetMessageW: {}", win_core::Error::from_thread().to_string());
         }
+
+        if result.0 == 0 {
+            break;
+        }
+
+        unsafe { let _ = win_api::TranslateMessage(&message); }
+        unsafe { win_api::DispatchMessageW(&message); }
     }
 }
 
-/// Windows calls this for each message sent to the window.
 unsafe extern "system" fn window_proc(
     window: win_api::HWND,
     message: u32,
