@@ -1,9 +1,11 @@
+//
 // This attribute tells the compiler to use the GUI subsystem instead of CUI subsystem in the
 // executable, which means running the exe won't spawn a console and won't block execution in cmd
 // or PowerShell
 //
-// https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
-// https://learn.microsoft.com/en-us/windows/console/console-allocation-policy
+// - Windows Portable Executable format: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format
+// - CUI vs GUI explanation: https://learn.microsoft.com/en-us/windows/console/console-allocation-policy
+//
 #![windows_subsystem = "windows"]
 
 #![allow(non_camel_case_types, non_snake_case, clippy::upper_case_acronyms)]
