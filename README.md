@@ -1,7 +1,26 @@
-# Platform compatibility
+# Development rules
 
-- The only development platform this repo supports is Windows 11 x64.
-- The only target platform this repo supports is Windows 11 x64.
+## Style
+
+- For single and double quotes, only use the ASCII forms: `'`, `"`
+- Never use these: `“`, `”`, `‘`, `’`, etc.
+
+## PowerShell
+
+All PowerShell scripts must:
+
+- Run on Powershell 7 or higher.
+- Use `Set-StrictMode -Version Latest`.
+- Use `$ErrorActionPreference = 'Stop'`.
+
+## Application compatibility
+
+Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
+
+## Platform compatibility
+
+- Support Windows 11 x64 as the only development platform.
+- Support Windows 11 x64 as the only target platform.
 
 # License
 
