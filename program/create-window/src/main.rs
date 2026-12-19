@@ -55,6 +55,14 @@ fn main() {
 
     let mut message: win_api::MSG = win_api::MSG::default();
     loop {
+        //
+        // Even though GetMessageW returns BOOL, the proper way to interpret it is:
+        // * -1 means error
+        // *  0 means WM_QUIT and you should break the loop
+        // * >0 means continue the loop and proceed to message processing
+        //
+        // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getmessagew
+        //
         let result: windows_core::BOOL = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
