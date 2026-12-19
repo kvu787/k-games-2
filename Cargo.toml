@@ -21,3 +21,4 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 learning-hello-world-library = { path = "library/learning/hello-world-library" }
 windows-bindgen = "0.104.0"
+windows-core = "0.101.0"
