@@ -9,8 +9,13 @@ You must ignore `human_notes.md`.
 
 # Git
 
-- Never change stuff on GitHub.
-- Follow these rules for branches and worktrees:
+- Never modify any Git remotes.
+- Commits:
+  - Avoid difficult-to-review "mega-commits".
+  - When it makes sense, split work into multiple commits to make it easier to review.
+  - Optimize commits for human review and understanding.
+  - After you make changes, commit them. There's no need to ask the user for permission to commit.
+- Branches and worktrees:
   - Run `git lfs checkout` after creating a new worktree.
   - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
   - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
