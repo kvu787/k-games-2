@@ -14,12 +14,21 @@ use winapi::constants::*;
 use winapi::functions::*;
 use winapi::types::*;
 
+//
+// This aims to replicate the functionality of wWinMain.
+//
+// https://learn.microsoft.com/en-us/windows/win32/learnwin32/your-first-windows-program
+// https://learn.microsoft.com/en-us/windows/win32/learnwin32/windows-hello-world-sample
+// https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/Win7Samples/begin/LearnWin32/HelloWorld
+//
 fn main() {
     let app_name = to_wide("create-window-learning");
 
+    // TODO: Retrieve pCmdLine and nCmdShow
+
     // Every call into Win32 is unsafe because Rust can't check what happens on the other side.
     unsafe {
-        let instance = GetModuleHandleW(std::ptr::null());
+        let instance: HMODULE = GetModuleHandleW(std::ptr::null());
 
         let window_class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,

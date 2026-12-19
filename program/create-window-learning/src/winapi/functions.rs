@@ -7,7 +7,7 @@ use crate::winapi::types::*;
 // `extern "system"` uses the calling convention Win32 functions use on the current target.
 #[link(name = "kernel32")]
 unsafe extern "system" {
-    pub fn GetModuleHandleW(lpModuleName: *const u16) -> HINSTANCE;
+    pub fn GetModuleHandleW(lpModuleName: *const u16) -> HMODULE;
 }
 
 #[link(name = "user32")]

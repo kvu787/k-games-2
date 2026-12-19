@@ -1,6 +1,7 @@
 // Handles are opaque pointers that identify something Windows owns.
 pub type HWND = *mut std::ffi::c_void;
 pub type HINSTANCE = *mut std::ffi::c_void;
+pub type HMODULE = *mut std::ffi::c_void;
 pub type HICON = *mut std::ffi::c_void;
 pub type HCURSOR = *mut std::ffi::c_void;
 pub type HBRUSH = *mut std::ffi::c_void;
