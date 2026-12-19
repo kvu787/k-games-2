@@ -11,19 +11,12 @@ const CLASS_NAME: win_core::PCWSTR = win_core::w!("create-window");
 const WINDOW_TITLE: win_core::PCWSTR = win_core::w!("Create window");
 
 fn main() -> win_core::Result<()> {
-    create_window()?;
-    run_message_loop()
-}
-
-/// Creates a visible window. It belongs to this thread, which must run its message loop.
-fn create_window() -> win_core::Result<win_api::HWND> {
-    // SAFETY: The strings are null-terminated and static, `window_class` outlives the call that
-    // borrows it, and `window_proc` has the signature that Windows expects.
+    // Creates a visible window. It belongs to this thread, which must run its message loop.
     unsafe {
         // Null means the module of this executable.
         let instance = win_api::GetModuleHandleW(win_core::PCWSTR::null());
         if instance.is_null() {
-            return Err(win_core::Error::from_thread());
+            panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
         }
 
         let window_class = win_api::WNDCLASSEXW {
@@ -38,7 +31,7 @@ fn create_window() -> win_core::Result<win_api::HWND> {
             ..Default::default()
         };
         if win_api::RegisterClassExW(&window_class) == 0 {
-            return Err(win_core::Error::from_thread());
+            panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
         }
 
         let window = win_api::CreateWindowExW(
@@ -56,19 +49,13 @@ fn create_window() -> win_core::Result<win_api::HWND> {
             null_mut(),
         );
         if window.is_null() {
-            return Err(win_core::Error::from_thread());
+            panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
         }
-
-        Ok(window)
     }
-}
 
-/// Handles messages for this thread's windows until something calls `PostQuitMessage`.
-fn run_message_loop() -> win_core::Result<()> {
+    // Handles messages for this thread's windows until something calls `PostQuitMessage`.
     let mut message = win_api::MSG::default();
-
     loop {
-        // SAFETY: `message` is valid for writes.
         // A null window means to get the messages for every window of this thread.
         let result = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
 
@@ -97,11 +84,9 @@ unsafe extern "system" fn window_proc(
 ) -> win_api::LRESULT {
     match message as i32 {
         win_api::WM_DESTROY => {
-            // SAFETY: This has no preconditions.
             unsafe { win_api::PostQuitMessage(0) };
             0
         }
-        // SAFETY: These are the arguments that Windows passed in.
         _ => unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) },
     }
 }
