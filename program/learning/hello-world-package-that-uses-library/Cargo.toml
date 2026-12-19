@@ -5,4 +5,4 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-hello-world-library = { workspace = true }
+learning-hello-world-library = { workspace = true }

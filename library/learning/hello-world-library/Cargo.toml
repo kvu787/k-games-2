@@ -1,5 +1,5 @@
 [package]
-name = "hello-world-library"
+name = "learning-hello-world-library"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

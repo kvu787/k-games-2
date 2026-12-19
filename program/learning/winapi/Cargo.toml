@@ -1,5 +1,5 @@
 [package]
-name = "create-window-learning"
+name = "learning-create-window"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

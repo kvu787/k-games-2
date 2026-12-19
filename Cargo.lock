@@ -3,22 +3,29 @@
 version = 4
 
 [[package]]
-name = "create-window-learning"
-version = "0.1.0"
-
-[[package]]
-name = "hello-world-library"
-version = "0.1.0"
-
-[[package]]
-name = "hello-world-package"
-version = "0.1.0"
-
-[[package]]
 name = "hello-world-package-that-uses-library"
 version = "0.1.0"
 dependencies = [
- "hello-world-library",
+ "learning-hello-world-library",
+]
+
+[[package]]
+name = "learning-create-window"
+version = "0.1.0"
+
+[[package]]
+name = "learning-hello-world-library"
+version = "0.1.0"
+
+[[package]]
+name = "learning-hello-world-package"
+version = "0.1.0"
+
+[[package]]
+name = "learning-windows-bindgen"
+version = "0.1.0"
+dependencies = [
+ "windows-bindgen",
 ]
 
 [[package]]
@@ -55,13 +62,6 @@ dependencies = [
  "quote",
  "windows-default",
  "windows-metadata",
-]
-
-[[package]]
-name = "windows-bindgen-learning"
-version = "0.1.0"
-dependencies = [
- "windows-bindgen",
 ]
 
 [[package]]
