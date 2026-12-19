@@ -22,3 +22,4 @@ license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 hello-world-library = { path = "library/hello-world-library" }
+windows-bindgen = "0.104.0"
