@@ -71,22 +71,17 @@ fn main() {
     }
 }
 
-unsafe extern "system" fn window_proc(
-    window: win_api::HWND,
-    message: u32,
-    wparam: win_api::WPARAM,
-    lparam: win_api::LPARAM,
-) -> win_api::LRESULT {
+unsafe extern "system" fn window_proc(window: win_api::HWND, message: u32, wparam: win_api::WPARAM, lparam: win_api::LPARAM) -> win_api::LRESULT {
     match message as i32 {
+        // TODO: Handle WM_DPICHANGED
         win_api::WM_DESTROY =>
             {
                 unsafe { win_api::PostQuitMessage(0) };
-                0
+                return 0;
             }
-        // TODO: Handle WM_DPICHANGED
         _ =>
             {
-                unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) }
+                return unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) };
             }
     }
 }
