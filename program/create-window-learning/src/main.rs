@@ -63,11 +63,7 @@ fn main() {
             instance,
             NULL!(),
         );
-        assert!(
-            !window.is_null(),
-            "CreateWindowExW failed: {}",
-            std::io::Error::last_os_error()
-        );
+        assert!(!window.is_null(), "CreateWindowExW failed: {}", std::io::Error::last_os_error());
 
         // Step 3: run the message loop. GetMessageW waits for the next message, and returns 0 once
         // it gets WM_QUIT (or -1 on error).
