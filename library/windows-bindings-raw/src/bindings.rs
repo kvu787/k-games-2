@@ -22,6 +22,7 @@ windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
 pub type ATOM = u16;
 pub type BYTE = u8;
+pub const COLOR_WINDOW: i32 = 5;
 pub const CS_HREDRAW: i32 = 2;
 pub const CS_VREDRAW: i32 = 1;
 pub const CW_USEDEFAULT: i32 = -2147483648;

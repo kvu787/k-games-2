@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "create-window"
+version = "0.1.0"
+dependencies = [
+ "windows-bindings-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "hello-world-package-that-uses-library"
 version = "0.1.0"
 dependencies = [

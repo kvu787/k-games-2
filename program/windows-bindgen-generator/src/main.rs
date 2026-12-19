@@ -25,6 +25,7 @@ const WINDOW: &[&str] = &[
     "ShowWindow",
     "TranslateMessage",
     // Constants
+    "COLOR_WINDOW",
     "CS_HREDRAW",
     "CS_VREDRAW",
     "CW_USEDEFAULT",
