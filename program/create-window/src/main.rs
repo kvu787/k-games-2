@@ -11,7 +11,7 @@ const CLASS_NAME: win_core::PCWSTR = win_core::w!("create-window");
 const WINDOW_TITLE: win_core::PCWSTR = win_core::w!("Create window");
 
 fn main() {
-    let instance: *mut win_api::HINSTANCE__ = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
+    let instance: win_api::HMODULE = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
     if instance.is_null() {
         panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
     }
@@ -36,7 +36,7 @@ fn main() {
         panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let window: *mut win_api::HWND__ = unsafe { win_api::CreateWindowExW(
+    let window: win_api::HWND = unsafe { win_api::CreateWindowExW(
         0,
         CLASS_NAME,
         WINDOW_TITLE,
