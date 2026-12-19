@@ -77,6 +77,21 @@ unsafe extern "system" fn window_proc(
             unsafe { win_api::PostQuitMessage(0) };
             0
         }
+        // The window moved to a monitor that has a different scale, or the user changed the scale.
+        // Windows suggests a rectangle that keeps the window's apparent size.
+        win_api::WM_DPICHANGED => {
+            let rect = unsafe { &*(lparam as *const win_api::RECT) };
+            let _ = unsafe { win_api::SetWindowPos(
+                window,
+                null_mut(),
+                rect.left,
+                rect.top,
+                rect.right - rect.left,
+                rect.bottom - rect.top,
+                (win_api::SWP_NOZORDER | win_api::SWP_NOACTIVATE) as u32,
+            ) };
+            0
+        }
         _ => unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) },
     }
 }
