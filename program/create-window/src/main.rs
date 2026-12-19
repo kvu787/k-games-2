@@ -1,7 +1,7 @@
 //! Opens an empty window, and exits when the user closes it.
 
-// Use the GUI subsystem, so that running the executable doesn't open a console.
-#![windows_subsystem = "windows"]
+// Use the CUI subsystem so that a console is attached to output log messages.
+#![windows_subsystem = "console"]
 
 use std::ptr::null_mut;
 use windows_bindings_raw as win_api;
