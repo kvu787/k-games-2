@@ -17,6 +17,7 @@ windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, 
 windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT, wremovemsg : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
 windows_core::link!("user32.dll" "system" fn RegisterClassExW(param0 : *const WNDCLASSEXW) -> ATOM);
+windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : UINT) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn WaitForSingleObject(hhandle : HANDLE, dwmilliseconds : DWORD) -> DWORD);
@@ -6491,6 +6492,8 @@ impl Default for SECURITY_ATTRIBUTES {
     }
 }
 pub type SIZE_T = usize;
+pub const SWP_NOACTIVATE: i32 = 16;
+pub const SWP_NOZORDER: i32 = 4;
 pub const SW_SHOW: i32 = 5;
 pub type UINT = u32;
 pub type UINT16 = u16;
@@ -6499,6 +6502,7 @@ pub type UINT8 = u8;
 pub const WAIT_OBJECT_0: windows_core::NTSTATUS = windows_core::NTSTATUS(0x0_u32 as _);
 pub type WCHAR = u16;
 pub const WM_DESTROY: i32 = 2;
+pub const WM_DPICHANGED: i32 = 736;
 pub const WM_QUIT: i32 = 18;
 pub const WM_SIZE: i32 = 5;
 #[repr(C)]
