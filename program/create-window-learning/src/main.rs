@@ -22,7 +22,7 @@ use winapi::types::*;
 // https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/Win7Samples/begin/LearnWin32/HelloWorld
 //
 fn main() {
-    let app_name = to_wide("create-window-learning");
+    let app_name = to_wide(env!("CARGO_PKG_NAME"));
 
     // TODO: Retrieve pCmdLine and nCmdShow
 
