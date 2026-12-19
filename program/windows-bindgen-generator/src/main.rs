@@ -159,7 +159,11 @@ fn main() {
     // the executable. Worktrees that share a target folder can also share the executable, so it
     // could overwrite the bindings of another worktree.
     let package_dir = std::env::var("CARGO_MANIFEST_DIR").expect("run this with `cargo run`");
-    let output_path = format!("{package_dir}/../../library/windows-bindings-raw/src/bindings.rs");
+    // `absolute` resolves the `..` segments and makes the separators consistent.
+    let output_path = std::path::absolute(format!(
+        "{package_dir}/../../library/windows-bindings-raw/src/bindings.rs"
+    ))
+    .unwrap();
 
     // Bindgen's "minimal" style is the default, so there is no method that selects it. Don't call
     // `full()` or `sys()`, because those select the other styles.
@@ -168,6 +172,7 @@ fn main() {
         .output(&output_path)
         .write();
 
+    let output_path = output_path.display();
     if changed {
         println!("Updated '{output_path}'");
     } else {
