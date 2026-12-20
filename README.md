@@ -11,7 +11,7 @@ Unity, Godot, WPF, Dear ImGui, SDL, Electron, etc.
 
 This decision was primarily motivated by my experience working with those dependencies, but here are a summary of the reasons:
 
-- Agents are now good enough to handle the significantly increased development burden of using low-level APIs.
+- Agents are now good enough to help me handle the significantly increased learning and development burden of using lower-level APIs.
 - Maintain precise control over window behavior, input latency, vsync behavior.
 - Avoid memory performance issues and frametime spikes caused by garbage collection.
 - Reduce annoying bugs and quirks caused by dependencies.
