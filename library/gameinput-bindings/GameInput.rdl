@@ -14,8 +14,8 @@
 //   too, but bindgen would then make them `*const` instead of `*mut`, so we leave it out there.
 //   A parameter that has no annotation in the header has none here.
 // - RDL has no built-in attribute for these parts of the SAL annotations, so they are left out:
-//   - The `return` in `_Out_writes_to_opt_(count, return)`: the return value is how many entries
-//     were written.
+//   - The `return` in `_Out_writes_to_opt_(count, return)`: if the caller passes a buffer, the
+//     return value is how many entries were written.
 //   - `_Result_zeroonfailure_` and `_Outptr_result_nullonfailure_`: if the method fails, the
 //     output is zero or null.
 // - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
@@ -1166,6 +1166,10 @@ mod GameInput {
 
             fn GetTouchContactCount(&self, surfaceIndex: u32) -> u32;
 
+            // If `contactArray` is null, this returns how many contacts there are, without writing
+            // any. The other `_Out_writes_to_opt_` methods return 0 in that case.
+            //
+            // GetTouchSurfaceState: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputreading/methods/igameinputreading_gettouchsurfacestate
             fn GetTouchSurfaceState(
                 &self,
                 surfaceIndex: u32,
