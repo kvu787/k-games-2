@@ -859,10 +859,12 @@ mod GameInput {
         }
 
         struct GameInputHapticInfo {
-            // GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE
+            // Null-terminated. The length is GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE.
             audioEndpointId: [u16; 256],
+            // From 1 to GAMEINPUT_HAPTIC_MAX_LOCATIONS.
             locationCount: u32,
-            // GAMEINPUT_HAPTIC_MAX_LOCATIONS
+            // Only the first `locationCount` entries are valid. The length is
+            // GAMEINPUT_HAPTIC_MAX_LOCATIONS.
             locations: [GUID; 8],
         }
 
