@@ -1065,16 +1065,26 @@ mod GameInput {
 
             fn GetRawDataSize(&self) -> usize;
 
-            // The header says `_Out_writes_(bufferSize)`, but `void` has no element size. The GameInput
-            // documentation says that the size is in bytes.
+            // The header says `_Out_writes_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_Out_writes_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
             fn GetRawData(
                 &self,
                 #[in] bufferSize: usize,
                 #[buffer(bytes(bufferSize))] #[out] buffer: *mut void,
             ) -> usize;
 
-            // The header says `_In_reads_(bufferSize)`, but `void` has no element size. The GameInput
-            // documentation says that the size is in bytes.
+            // The header says `_In_reads_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_In_reads_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
             fn SetRawData(
                 &self,
                 #[in] bufferSize: usize,
