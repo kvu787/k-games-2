@@ -10,7 +10,9 @@
 // - For GameInput, we assume that an unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`.
 //   `#[flags]` marks the enums that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
 // - SAL annotations map to `#[in]`, `#[out]`, `#[opt]` and `#[buffer]`. `#[read_only]` marks a
-//   pointer to `const`. A parameter that has no annotation in the header has none here.
+//   pointer to `const`. By Microsoft's convention, the `void* context` parameters would have it
+//   too, but bindgen would then make them `*const` instead of `*mut`, so we leave it out there.
+//   A parameter that has no annotation in the header has none here.
 // - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
 //   method returns `Result<Interface>`.
 // - RDL only takes literals for array lengths and constant values. Where the header uses a named
