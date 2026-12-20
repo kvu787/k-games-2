@@ -13,6 +13,10 @@
 //   pointer to `const`. By Microsoft's convention, the `void* context` parameters would have it
 //   too, but bindgen would then make them `*const` instead of `*mut`, so we leave it out there.
 //   A parameter that has no annotation in the header has none here.
+// - RDL has no built-in attribute for these SAL annotations, so the declarations leave them out:
+//   - `_Out_writes_to_opt_(count, return)`: the return value is how many entries were written.
+//   - `_Result_zeroonfailure_` and `_Outptr_result_nullonfailure_`: if the method fails, the
+//     output is zero or null.
 // - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
 //   method returns `Result<Interface>`.
 // - RDL only takes literals for array lengths and constant values. Where the header uses a named
