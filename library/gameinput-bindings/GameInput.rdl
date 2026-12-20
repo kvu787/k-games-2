@@ -7,8 +7,8 @@
 // It was transcribed by hand from `native/include/v4/GameInput.h` of the NuGet package, and it
 // keeps the order of that header so that the two are easy to compare. How the header maps to RDL:
 //
-// - An unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`. `#[flags]` marks the enums
-//   that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
+// - For GameInput, we assume that an unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`.
+//   `#[flags]` marks the enums that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
 // - SAL annotations map to `#[in]`, `#[out]`, `#[opt]` and `#[buffer]`. `#[read_only]` marks a
 //   pointer to `const`. A parameter that has no annotation in the header has none here.
 // - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
