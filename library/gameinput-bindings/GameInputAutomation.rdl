@@ -5,9 +5,10 @@
 //
 //     cargo run -p gameinput-bindings-generator
 //
-// It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package which can
-// also be found at `library\gameinput-bindings\microsoft.gameinput.4.1.327\GameInputAutomation.h`. It
-// keeps the order of that header so that the two are easy to compare.
+// It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package,
+// which `build.rs` restores, by default into
+// `%UserProfile%\.nuget\packages\microsoft.gameinput\4.1.327`. It keeps the order of that header so
+// that the two are easy to compare.
 //
 // The copyright and MIT license notice at the top of that header also applies to this file.
 //
