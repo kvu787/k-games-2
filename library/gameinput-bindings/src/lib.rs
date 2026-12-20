@@ -7,19 +7,17 @@
 //! cargo run -p gameinput-bindings-generator
 //! ```
 //!
-//! `build.rs` restores the NuGet package with `dotnet`, as `NuGetPackages.csproj` declares it and
-//! `packages.lock.json` pins it, into NuGet's global packages folder.
-//!
 //! The `.rdl` files were transcribed from `native/include/v4/GameInput.h` and
-//! `native/include/v4/GameInputAutomation.h` in that package. The headers are only for reference,
-//! to compare the `.rdl` files with. Neither the build nor the generator reads them.
+//! `native/include/v4/GameInputAutomation.h` of the Microsoft.GameInput 4.1.327 NuGet package. The
+//! headers are only for reference, to compare the `.rdl` files with. Neither the build nor the
+//! generator reads them.
 //!
-//! `build.rs` links `native/lib/x64/GameInput.lib` from that package, whose source code is
-//! `native/src/GameInput.cpp`. That library defines `GameInputInitialize`, which loads the
-//! GameInput runtime, `GameInputRedist.dll`. It looks for that DLL next to the executable, and
-//! where `redist/GameInputRedist.msi` of the NuGet package installs it. Without the DLL, the
-//! function fails with `ERROR_FILE_NOT_FOUND`, or with `E_NOINTERFACE` if Windows has its own,
-//! older GameInput.
+//! `build.rs` links `external/GameInput.lib`, a copy of `native/lib/x64/GameInput.lib` from that
+//! package, whose source code is `native/src/GameInput.cpp`. That library defines
+//! `GameInputInitialize`, which loads the GameInput runtime, `GameInputRedist.dll`. It looks for
+//! that DLL next to the executable, and where `redist/GameInputRedist.msi` of the NuGet package
+//! installs it. Without the DLL, the function fails with `ERROR_FILE_NOT_FOUND`, or with
+//! `E_NOINTERFACE` if Windows has its own, older GameInput.
 
 // The generated code keeps the names that the GameInput headers use.
 #[allow(

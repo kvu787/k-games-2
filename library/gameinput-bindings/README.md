@@ -1,28 +1,17 @@
 # Build prerequisites
 
-- Install the .NET SDK, 10 or later, which provides the `dotnet` command.
-  - Visual Studio installs it with its ".NET desktop development" workload.
-  - Or get it from https://dotnet.microsoft.com/download.
-- Then build this package with `cargo build`.
+None beyond Rust. Build this package with `cargo build`.
 
-## How the build gets the GameInput NuGet package
+## Where `GameInput.lib` comes from
 
-- `build.rs` uses `dotnet` to restore the Microsoft.GameInput NuGet package, and links its `native\lib\x64\GameInput.lib`.
-- NuGet puts the package in its global packages folder, which by default is `%UserProfile%\.nuget\packages`.
-
-| Path                    | Contents                                                     |
-| ----------------------- | ------------------------------------------------------------ |
-| `NuGetPackages.csproj`  | The NuGet packages that `build.rs` restores                  |
-| `packages.lock.json`    | Pins the packages' content by its hash                       |
-| `Directory.Build.props` | Puts `dotnet`'s restore output in the repo's `target` folder |
-| `../../nuget.config`    | Restores from nuget.org only                                 |
-| `../../global.json`     | The .NET SDK versions that the restore accepts               |
-
-- `build.rs` restores in locked mode, so the build fails if `NuGetPackages.csproj` and `packages.lock.json` disagree.
+- `build.rs` links `external\GameInput.lib`, which defines `GameInputInitialize`.
+- That file is a copy of `native\lib\x64\GameInput.lib` of version 4.1.327 of the Microsoft.GameInput NuGet package, at https://www.nuget.org/packages/Microsoft.GameInput.
+- Microsoft licenses it under MIT. `GameInput-LICENSE.txt` has its notice.
 - To change the package's version:
-  - Change it in `NuGetPackages.csproj`.
-  - Run `dotnet restore library\gameinput-bindings\NuGetPackages.csproj --force-evaluate` to update `packages.lock.json`.
-  - Change the version in the `winget` command below to match it.
+  - Download the new version from nuget.org. The `.nupkg` file is a zip file.
+  - Replace `external\GameInput.lib` with the new version's `native\lib\x64\GameInput.lib`.
+  - Compare the new version's headers with the `.rdl` files, which were transcribed from version 4.1.327's.
+  - Change the version in the `winget` command below, and everywhere else in this package.
 
 # Runtime prerequisites
 

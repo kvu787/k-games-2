@@ -1,6 +1,8 @@
 GameInput.rdl and GameInputAutomation.rdl were transcribed from GameInput.h and
-GameInputAutomation.h of the Microsoft.GameInput NuGet package, and src/bindings.rs is generated
-from them. Both headers carry this notice, which also applies to those files:
+GameInputAutomation.h of the Microsoft.GameInput 4.1.327 NuGet package, and src/bindings.rs is
+generated from them. external/GameInput.lib is a copy of that package's GameInput.lib, which is
+compiled from its GameInput.cpp. Those headers and GameInput.cpp carry this notice, which also
+applies to those files:
 
 Copyright (c) Microsoft Corporation.
 
