@@ -4,7 +4,7 @@
 //! `.rdl` files next to `Cargo.toml`, then run:
 //!
 //! ```powershell
-//! cargo run -p gameinput-bindings-generator
+//! cargo run -p generate-gameinput-bindings
 //! ```
 //!
 //! The `.rdl` files were transcribed from `native/include/v4/GameInput.h` and

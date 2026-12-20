@@ -3,7 +3,7 @@
 //
 // This file is the source of `src/bindings.rs`. After you change it, run:
 //
-//     cargo run -p gameinput-bindings-generator
+//     cargo run -p generate-gameinput-bindings
 //
 // It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package.
 // It keeps the order of that header so that the two are easy to compare.

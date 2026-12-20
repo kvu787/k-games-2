@@ -11,18 +11,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "gameinput-bindings-generator"
-version = "0.1.0"
-dependencies = [
- "windows-bindgen",
- "windows-rdl",
-]
-
-[[package]]
 name = "gameinput-bindings-raw"
 version = "0.1.0"
 dependencies = [
  "windows-core",
+]
+
+[[package]]
+name = "generate-gameinput-bindings"
+version = "0.1.0"
+dependencies = [
+ "windows-bindgen",
+ "windows-rdl",
 ]
 
 [[package]]
