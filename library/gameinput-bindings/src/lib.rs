@@ -1,6 +1,4 @@
-//! Bindings for GameInput, Microsoft's API for keyboards, mice, gamepads and other game
-//! controllers. They cover API version 4, as the Microsoft.GameInput 4.1.327 NuGet package
-//! declares it in `GameInput.h` and `GameInputAutomation.h`.
+//! Bindings for Microsoft GameInput
 //!
 //! `bindings.rs` is generated, so don't edit it by hand. To change what it contains, edit the
 //! `.rdl` files next to `Cargo.toml`, then run:
@@ -10,8 +8,7 @@
 //! ```
 //!
 //! `build.rs` restores the NuGet package with `dotnet`, as `NuGetPackages.csproj` declares it and
-//! `packages.lock.json` pins it, into NuGet's global packages folder. By default, that puts it in
-//! `%UserProfile%\.nuget\packages\microsoft.gameinput\4.1.327`.
+//! `packages.lock.json` pins it, into NuGet's global packages folder.
 //!
 //! The `.rdl` files were transcribed from `native/include/v4/GameInput.h` and
 //! `native/include/v4/GameInputAutomation.h` in that package. The headers are only for reference,
