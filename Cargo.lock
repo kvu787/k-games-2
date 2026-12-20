@@ -11,6 +11,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "gameinput-bindings-generator"
+version = "0.1.0"
+dependencies = [
+ "windows-bindgen",
+ "windows-rdl",
+]
+
+[[package]]
 name = "hello-world-package-that-uses-library"
 version = "0.1.0"
 dependencies = [
@@ -79,7 +87,7 @@ checksum = "5e867aa8d7088b0ca33e438ae436aef51e8ba6d7149ffe63172baab57e5edeb5"
 dependencies = [
  "proc-macro2",
  "quote",
- "windows-default",
+ "windows-default 0.103.0",
  "windows-metadata",
 ]
 
@@ -109,6 +117,12 @@ dependencies = [
  "windows-result",
  "windows-strings",
 ]
+
+[[package]]
+name = "windows-default"
+version = "0.102.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "647413398b9a677ab6a4b532c5d7ccbbaa4b67b32c144a57d439af83b7e86c1f"
 
 [[package]]
 name = "windows-default"
@@ -149,6 +163,19 @@ name = "windows-metadata"
 version = "0.102.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2273170091edfe338bd42860f569d8714e59c25dade78e8a8e586a062aa8fe3"
+
+[[package]]
+name = "windows-rdl"
+version = "0.102.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a496c67cd01dec96667118452c7d53a3cd60f1d3d07ca7995f0697a8ab4d580"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+ "windows-default 0.102.1",
+ "windows-metadata",
+]
 
 [[package]]
 name = "windows-result"
