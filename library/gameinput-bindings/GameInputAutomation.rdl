@@ -1,0 +1,78 @@
+// Describes the API that `GameInputAutomation.h` of Microsoft.GameInput 4.1.327 declares.
+//
+// See `GameInput.rdl` for how this file is used and how the header maps to RDL.
+//
+// The header carries this notice:
+//
+// Copyright (c) Microsoft Corporation.
+//
+// This file is licensed under the MIT License.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+// `APP_LOCAL_DEVICE_ID` and `IUnknown` come from the Windows metadata.
+use Windows::Win32::*;
+
+#[win32]
+mod GameInput {
+    mod v4 {
+        // IGameInputAutomation is a development and validation feature. It adds synthetic devices
+        // and injects readings through them, so that a game's input handling can be exercised by
+        // automated tests without physical hardware. It is not intended for use in shipping
+        // gameplay, and games must not depend on it being available. Obtain it by calling
+        // QueryInterface on IGameInput.
+        //
+        // The interface is only available when the GAMEINPUT_AUTOMATION_ENABLE environment
+        // variable is set to a positive integer before GameInput is first created in the process,
+        // and the process is not running as SYSTEM. Otherwise QueryInterface returns
+        // E_NOINTERFACE.
+        #[guid(0xac2b5c4a_2b8d_49a1_9ecb_69ff8b7466b0)]
+        interface IGameInputAutomation: IUnknown {
+            fn AddDevice(
+                &self,
+                supportedInput: GameInputKind,
+                #[out] deviceId: *mut APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+
+            fn RemoveDevice(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+            ) -> HRESULT;
+
+            fn InjectGamepadReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                #[in] #[read_only] state: *const GameInputGamepadState,
+            ) -> HRESULT;
+
+            fn InjectKeyboardReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                keyCount: u32,
+                #[buffer(keyCount)] #[in] #[read_only] keys: *const GameInputKeyState,
+            ) -> HRESULT;
+
+            fn InjectMouseReading(
+                &self,
+                #[in] #[read_only] deviceId: *const APP_LOCAL_DEVICE_ID,
+                #[in] #[read_only] state: *const GameInputMouseState,
+            ) -> HRESULT;
+        }
+    }
+}
