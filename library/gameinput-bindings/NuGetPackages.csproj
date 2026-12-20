@@ -1,0 +1,13 @@
+<!--
+  The purpose of this file is to properly declare the Microsoft.GameInput dependency so that this
+  repo can properly integrate it into its build process. See build.rs for how building works.
+ -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.GameInput" Version="[4.1.327]" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+</Project>

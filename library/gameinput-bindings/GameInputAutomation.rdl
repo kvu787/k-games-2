@@ -1,15 +1,15 @@
 //
-// This file describes the API that `GameInputAutomation.h` of Microsoft.GameInput 4.1.327 declares.
+// This file describes the API that `GameInputAutomation.h` of Microsoft.GameInput declares.
 //
 // This file is the source of `src/bindings.rs`. After you change it, run:
 //
 //     cargo run -p gameinput-bindings-generator
 //
-// It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package which can
-// also be found at `library\gameinput-bindings\microsoft.gameinput.4.1.327\GameInputAutomation.h`. It
-// keeps the order of that header so that the two are easy to compare.
+// It was transcribed by hand from `native/include/v4/GameInputAutomation.h` of the NuGet package.
+// It keeps the order of that header so that the two are easy to compare.
 //
-// The copyright and MIT license notice at the top of that header also applies to this file.
+// The copyright and MIT license notice of that header, in `GameInput-LICENSE.txt`, also applies to
+// this file.
 //
 // See `GameInput.rdl` for how this file is used and how the header maps to RDL.
 //

@@ -1,6 +1,28 @@
 # Build prerequisites
 
-You can build this package by simply running `cargo build`.
+- Install the .NET SDK, 10 or later, which provides the `dotnet` command.
+  - Visual Studio installs it with its ".NET desktop development" workload.
+  - Or get it from https://dotnet.microsoft.com/download.
+- Then build this package with `cargo build`.
+
+## How the build gets the GameInput NuGet package
+
+- `build.rs` uses `dotnet` to restore the Microsoft.GameInput NuGet package, and links its `native\lib\x64\GameInput.lib`.
+- NuGet puts the package in its global packages folder, which by default is `%UserProfile%\.nuget\packages`.
+
+| Path                    | Contents                                                     |
+| ----------------------- | ------------------------------------------------------------ |
+| `NuGetPackages.csproj`  | The NuGet packages that `build.rs` restores                  |
+| `packages.lock.json`    | Pins the packages' content by its hash                       |
+| `Directory.Build.props` | Puts `dotnet`'s restore output in the repo's `target` folder |
+| `../../nuget.config`    | Restores from nuget.org only                                 |
+| `../../global.json`     | The .NET SDK versions that the restore accepts               |
+
+- `build.rs` restores in locked mode, so the build fails if `NuGetPackages.csproj` and `packages.lock.json` disagree.
+- To change the package's version:
+  - Change it in `NuGetPackages.csproj`.
+  - Run `dotnet restore library\gameinput-bindings\NuGetPackages.csproj --force-evaluate` to update `packages.lock.json`.
+  - Change the version in the `winget` command below to match it.
 
 # Runtime prerequisites
 

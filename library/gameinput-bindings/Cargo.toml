@@ -2,7 +2,7 @@
 name = "gameinput-bindings"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license = "GPL-3.0-or-later AND MIT"
 
 [dependencies]
 windows-core = { workspace = true }

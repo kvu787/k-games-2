@@ -1,0 +1,11 @@
+<!--
+  The purpose of this file is to make dotnet put its bookkeeping files in target\DotNet at the repo
+  root to follow this repo's convention. Without this file, dotnet puts those files in an obj
+  folder next to NuGetPackages.csproj, which is messier.
+ -->
+<Project>
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)..\..\target\DotNet</ArtifactsPath>
+  </PropertyGroup>
+</Project>
