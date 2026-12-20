@@ -2,7 +2,7 @@
 
 None beyond Rust. Build this package with `cargo build`.
 
-## Where `GameInput.lib` comes from
+## Where does `GameInput.lib` come from?
 
 - `build.rs` links `external\GameInput.lib`, which defines `GameInputInitialize`.
 - That file is a copy of `native\lib\x64\GameInput.lib` of version 4.1.327 of the Microsoft.GameInput NuGet package, at https://www.nuget.org/packages/Microsoft.GameInput.
@@ -31,9 +31,9 @@ You can also install the GameInput runtime via other methods as described below.
 
 ### Option 1 (recommended): Game installer
 
-T game bundles in and runs `GameInputRedist.msi` as part of its own installer.
+The game bundles in and runs `GameInputRedist.msi` as part of its own installer.
 
-### Option 2: Sideload DLL
+### Option 2: Sideload the DLL
 
 - Since GameInput 4.0, a game can instead put the NuGet package's `GameInputRedist.dll` beside its exe, without installing anything, which Microsoft calls sideloading.
 - However, a sideloaded runtime can do less than an installed one.
