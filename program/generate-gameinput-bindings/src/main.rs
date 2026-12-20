@@ -20,7 +20,7 @@ fn main() {
     // The metadata is only a step on the way to the bindings, so it goes to a temporary file. The
     // process ID keeps two runs from sharing that file.
     let metadata_path = std::env::temp_dir().join(format!(
-        "gameinput-bindings-generator-{}.winmd",
+        "generate-gameinput-bindings-{}.winmd",
         std::process::id()
     ));
 

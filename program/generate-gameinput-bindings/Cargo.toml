@@ -1,8 +1,9 @@
 [package]
-name = "windows-bindgen-generator"
+name = "generate-gameinput-bindings"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 windows-bindgen = { workspace = true }
+windows-rdl = { workspace = true }
