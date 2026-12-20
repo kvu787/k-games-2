@@ -23,5 +23,9 @@ You must ignore `human_notes.md`.
 - Branches and worktrees:
   - Run `git lfs checkout` after creating a new worktree.
   - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
-  - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
-  - So, you must follow this rule: When creating a new branch+worktree for a new session, you must never reuse an old branch+worktree.
+    - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
+    - Another problem is that sometimes agents create a worktree but not a new branch and instead use Git's weird "detached" thing.
+    - So, when creating a new worktree for a new session, you must:
+      - Never reuse an old branch+worktree.
+      - Always create a proper branch.
+      - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
