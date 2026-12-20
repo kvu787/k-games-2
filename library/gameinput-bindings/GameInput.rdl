@@ -8,7 +8,8 @@
 // It was transcribed by hand from `native/include/v4/GameInput.h` of the NuGet package.
 // It keeps the order of that header so that the two are easy to compare.
 //
-// The copyright and MIT license notice at the top of that header also applies to this file.
+// The copyright and MIT license notice of that header, in `GameInput-LICENSE.txt`, also applies to
+// this file.
 //
 // How the header maps to RDL:
 //
