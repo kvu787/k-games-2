@@ -1,3 +1,7 @@
+<!--
+  The purpose of this file is to properly declare the Microsoft.GameInput dependency so that this
+  repo can properly integrate it into its build process. See build.rs for how building works.
+ -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
