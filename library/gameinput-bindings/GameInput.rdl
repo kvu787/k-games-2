@@ -374,7 +374,7 @@ mod GameInput {
             GameInputLightingGroupKeyboardKey = 0x00000020,
             GameInputLightingGroupLeftHeadset = 0x00000040,
             GameInputLightingGroupRightHeadset = 0x00000080,
-            GameInputLightingGroupAll = -1,
+            GameInputLightingGroupAll = 0xFFFFFFFF,
         }
 
         #[repr(i32)]
