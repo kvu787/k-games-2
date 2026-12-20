@@ -4,12 +4,12 @@ None beyond Rust. Build this package with `cargo build`.
 
 ## Where `GameInput.lib` comes from
 
-- `build.rs` links `lib\GameInput.lib`, which defines `GameInputInitialize`.
+- `build.rs` links `external\GameInput.lib`, which defines `GameInputInitialize`.
 - That file is a copy of `native\lib\x64\GameInput.lib` of version 4.1.327 of the Microsoft.GameInput NuGet package, at https://www.nuget.org/packages/Microsoft.GameInput.
 - Microsoft licenses it under MIT. `GameInput-LICENSE.txt` has its notice.
 - To change the package's version:
   - Download the new version from nuget.org. The `.nupkg` file is a zip file.
-  - Replace `lib\GameInput.lib` with the new version's `native\lib\x64\GameInput.lib`.
+  - Replace `external\GameInput.lib` with the new version's `native\lib\x64\GameInput.lib`.
   - Compare the new version's headers with the `.rdl` files, which were transcribed from version 4.1.327's.
   - Change the version in the `winget` command below, and everywhere else in this package.
 

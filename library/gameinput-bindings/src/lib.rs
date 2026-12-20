@@ -12,7 +12,7 @@
 //! headers are only for reference, to compare the `.rdl` files with. Neither the build nor the
 //! generator reads them.
 //!
-//! `build.rs` links `lib/GameInput.lib`, a copy of `native/lib/x64/GameInput.lib` from that
+//! `build.rs` links `external/GameInput.lib`, a copy of `native/lib/x64/GameInput.lib` from that
 //! package, whose source code is `native/src/GameInput.cpp`. That library defines `GameInputInitialize`, which loads the
 //! GameInput runtime, `GameInputRedist.dll`. It looks for that DLL next to the executable, and
 //! where `redist/GameInputRedist.msi` of the NuGet package installs it. Without the DLL, the
