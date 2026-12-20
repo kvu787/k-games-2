@@ -1,7 +1,7 @@
-//! Generates `library/gameinput-bindings/src/bindings.rs`, which is checked in.
+//! Generates `library/gameinput-bindings-raw/src/bindings.rs`, which is checked in.
 //!
 //! The GameInput NuGet package only has C++ headers, and bindgen only reads Windows metadata. So
-//! the `.rdl` files in `library/gameinput-bindings` describe what the headers declare, and this
+//! the `.rdl` files in `library/gameinput-bindings-raw` describe what the headers declare, and this
 //! program compiles them to metadata for bindgen. To change the bindings, edit the `.rdl` files
 //! and run this again.
 
@@ -11,8 +11,10 @@ fn main() {
     // could overwrite the bindings of another worktree.
     let package_dir = std::env::var("CARGO_MANIFEST_DIR").expect("run this with `cargo run`");
     // `absolute` resolves the `..` segments and makes the separators consistent.
-    let library_dir =
-        std::path::absolute(format!("{package_dir}/../../library/gameinput-bindings")).unwrap();
+    let library_dir = std::path::absolute(format!(
+        "{package_dir}/../../library/gameinput-bindings-raw"
+    ))
+    .unwrap();
     let output_path = library_dir.join("src").join("bindings.rs");
 
     // The metadata is only a step on the way to the bindings, so it goes to a temporary file. The
@@ -44,7 +46,7 @@ fn main() {
         // Selects the `GameInput` namespace, which has everything that the `.rdl` files declare.
         .filter("GameInput")
         // By default, bindgen imports functions from a DLL. But `GameInputInitialize` is in a
-        // static library, which `library/gameinput-bindings/build.rs` links. This makes bindgen
+        // static library, which `library/gameinput-bindings-raw/build.rs` links. This makes bindgen
         // emit a plain `extern` declaration instead.
         .extern_fns()
         .output(&output_path)
