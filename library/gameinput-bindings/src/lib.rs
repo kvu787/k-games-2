@@ -13,11 +13,11 @@
 //! generator reads them.
 //!
 //! `build.rs` links `external/GameInput.lib`, a copy of `native/lib/x64/GameInput.lib` from that
-//! package, whose source code is `native/src/GameInput.cpp`. That library defines `GameInputInitialize`, which loads the
-//! GameInput runtime, `GameInputRedist.dll`. It looks for that DLL next to the executable, and
-//! where `redist/GameInputRedist.msi` of the NuGet package installs it. Without the DLL, the
-//! function fails with `ERROR_FILE_NOT_FOUND`, or with `E_NOINTERFACE` if Windows has its own,
-//! older GameInput.
+//! package, whose source code is `native/src/GameInput.cpp`. That library defines
+//! `GameInputInitialize`, which loads the GameInput runtime, `GameInputRedist.dll`. It looks for
+//! that DLL next to the executable, and where `redist/GameInputRedist.msi` of the NuGet package
+//! installs it. Without the DLL, the function fails with `ERROR_FILE_NOT_FOUND`, or with
+//! `E_NOINTERFACE` if Windows has its own, older GameInput.
 
 // The generated code keeps the names that the GameInput headers use.
 #[allow(
