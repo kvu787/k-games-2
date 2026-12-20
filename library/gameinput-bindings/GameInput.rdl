@@ -40,7 +40,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// `APP_LOCAL_DEVICE_ID`, `HANDLE`, `IID`, `IUnknown` and `LPCWSTR` come from the Windows metadata.
+//
+// Currently, RDL only supports wildcard imports, so we have to use `Windows::Win32::*` instead
+// of a more precise form like `use Windows::Win32::{APP_LOCAL_DEVICE_ID, HANDLE, ...};`.
+//
+// These are the only things we're using from `Windows::Win32::*`:
+// - APP_LOCAL_DEVICE_ID
+// - HANDLE
+// - IID
+// - IUnknown
+// - LPCWSTR
+//
 use Windows::Win32::*;
 
 #[win32]
