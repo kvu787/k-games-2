@@ -5,6 +5,5 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-gameinput-bindings = { workspace = true }
 windows-bindings-raw = { workspace = true }
 windows-core = { workspace = true }

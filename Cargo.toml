@@ -19,7 +19,6 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
-gameinput-bindings = { path = "library/gameinput-bindings" }
 learning-hello-world-library = { path = "library/learning/hello-world-library" }
 windows-bindgen = "0.104.0"
 windows-bindings-raw = { path = "library/windows-bindings-raw" }
