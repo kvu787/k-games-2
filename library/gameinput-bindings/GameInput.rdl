@@ -10,7 +10,14 @@
 // - For GameInput, we assume that an unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`.
 //   `#[flags]` marks the enums that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
 // - SAL annotations map to `#[in]`, `#[out]`, `#[opt]` and `#[buffer]`. `#[read_only]` marks a
-//   pointer to `const`. A parameter that has no annotation in the header has none here.
+//   pointer to `const`. By Microsoft's convention, the `void* context` parameters would have it
+//   too, but bindgen would then make them `*const` instead of `*mut`, so we leave it out there.
+//   A parameter that has no annotation in the header has none here.
+// - RDL has no built-in attribute for these parts of the SAL annotations, so they are left out:
+//   - The `return` in `_Out_writes_to_opt_(count, return)`: if the caller passes a buffer, the
+//     return value is how many entries were written.
+//   - `_Result_zeroonfailure_` and `_Outptr_result_nullonfailure_`: if the method fails, the
+//     output is zero or null.
 // - A `_COM_Outptr_` parameter of a method that returns `HRESULT` is `#[retval]`, so the Rust
 //   method returns `Result<Interface>`.
 // - RDL only takes literals for array lengths and constant values. Where the header uses a named
@@ -40,7 +47,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// `APP_LOCAL_DEVICE_ID`, `HANDLE`, `IUnknown` and `LPCWSTR` come from the Windows metadata.
+//
+// Currently, RDL only supports wildcard imports, so we have to use `Windows::Win32::*` instead
+// of a more precise form like `use Windows::Win32::{APP_LOCAL_DEVICE_ID, HANDLE, ...};`.
+//
+// We need `use Windows::Win32::*` for these things:
+// - APP_LOCAL_DEVICE_ID
+// - HANDLE
+// - IID
+// - IUnknown
+// - LPCWSTR
+//
 use Windows::Win32::*;
 
 #[win32]
@@ -364,7 +381,7 @@ mod GameInput {
             GameInputLightingGroupKeyboardKey = 0x00000020,
             GameInputLightingGroupLeftHeadset = 0x00000040,
             GameInputLightingGroupRightHeadset = 0x00000080,
-            GameInputLightingGroupAll = -1,
+            GameInputLightingGroupAll = 0xFFFFFFFF,
         }
 
         #[repr(i32)]
@@ -847,10 +864,12 @@ mod GameInput {
         }
 
         struct GameInputHapticInfo {
-            // GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE
+            // Null-terminated. The length is GAMEINPUT_HAPTIC_MAX_AUDIO_ENDPOINT_ID_SIZE.
             audioEndpointId: [u16; 256],
+            // From 1 to GAMEINPUT_HAPTIC_MAX_LOCATIONS.
             locationCount: u32,
-            // GAMEINPUT_HAPTIC_MAX_LOCATIONS
+            // Only the first `locationCount` entries are valid. The length is
+            // GAMEINPUT_HAPTIC_MAX_LOCATIONS.
             locations: [GUID; 8],
         }
 
@@ -1055,12 +1074,32 @@ mod GameInput {
 
             fn GetRawDataSize(&self) -> usize;
 
+            //
+            // The header says `_Out_writes_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_Out_writes_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // GetRawData: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdata
+            // GetRawDataSize: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
+            //
             fn GetRawData(
                 &self,
                 #[in] bufferSize: usize,
                 #[buffer(bytes(bufferSize))] #[out] buffer: *mut void,
             ) -> usize;
 
+            //
+            // The header says `_In_reads_(bufferSize)` (which means `bufferSize` multiplied by
+            // the element size) for a `void*`, but `void` has no element size. However, because
+            // the GameInput documentation gives the size in bytes, we can assume that the header
+            // should have said `_In_reads_bytes_(bufferSize)`. Therefore, we use
+            // `#[buffer(bytes(bufferSize))]` in this RDL.
+            //
+            // SetRawData: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_setrawdata
+            // GetRawDataSize: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputrawdevicereport/methods/igameinputrawdevicereport_getrawdatasize
+            //
             fn SetRawData(
                 &self,
                 #[in] bufferSize: usize,
@@ -1127,6 +1166,10 @@ mod GameInput {
 
             fn GetTouchContactCount(&self, surfaceIndex: u32) -> u32;
 
+            // If `contactArray` is null, this returns how many contacts there are, without writing
+            // any. The other `_Out_writes_to_opt_` methods return 0 in that case.
+            //
+            // GetTouchSurfaceState: https://docs.xbox.com/reference/input/gameinput/interfaces/igameinputreading/methods/igameinputreading_gettouchsurfacestate
             fn GetTouchSurfaceState(
                 &self,
                 surfaceIndex: u32,
