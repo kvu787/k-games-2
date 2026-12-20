@@ -1,11 +1,17 @@
-// Describes the API that `GameInput.h` of Microsoft.GameInput 4.1.327 declares (API version 4).
+//
+// This file describes the API that `GameInput.h` of Microsoft.GameInput 4.1.327 declares.
 //
 // This file is the source of `src/bindings.rs`. After you change it, run:
 //
 //     cargo run -p gameinput-bindings-generator
 //
-// It was transcribed by hand from `native/include/v4/GameInput.h` of the NuGet package, and it
-// keeps the order of that header so that the two are easy to compare. How the header maps to RDL:
+// It was transcribed by hand from `native/include/v4/GameInput.h` of the NuGet package which can
+// also be found at `library\gameinput-bindings\microsoft.gameinput.4.1.327\GameInput.h`. It
+// keeps the order of that header so that the two are easy to compare.
+//
+// The copyright and MIT license notice at the top of that header also applies to this file.
+//
+// How the header maps to RDL:
 //
 // - For GameInput, we assume that an unscoped C++ enum is an `int`, so every enum is `#[repr(i32)]`.
 //   `#[flags]` marks the enums that the header passes to `DEFINE_ENUM_FLAG_OPERATORS`.
@@ -23,29 +29,6 @@
 // - RDL only takes literals for array lengths and constant values. Where the header uses a named
 //   constant or an expression instead, a comment gives it.
 //
-// The header carries this notice:
-//
-// Copyright (c) Microsoft Corporation.
-//
-// This file is licensed under the MIT License.
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
 
 //
 // Currently, RDL only supports wildcard imports, so we have to use `Windows::Win32::*` instead

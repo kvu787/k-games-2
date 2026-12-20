@@ -1,6 +1,11 @@
-`GameInput.lib` is an unmodified copy of `native/lib/x64/GameInput.lib` from the
-Microsoft.GameInput 4.1.327 NuGet package. Its source code is `native/src/GameInput.cpp` in that
-package, which carries this notice:
+The other files in this folder are unmodified copies of these files from the Microsoft.GameInput
+4.1.327 NuGet package:
+
+- `native/include/v4/GameInput.h`
+- `native/include/v4/GameInputAutomation.h`
+- `native/lib/x64/GameInput.lib`, whose source code is `native/src/GameInput.cpp` in that package
+
+Both headers and `GameInput.cpp` carry this notice:
 
 Copyright (c) Microsoft Corporation.
 
