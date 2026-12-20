@@ -40,7 +40,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// `APP_LOCAL_DEVICE_ID`, `HANDLE`, `IUnknown` and `LPCWSTR` come from the Windows metadata.
+// `APP_LOCAL_DEVICE_ID`, `HANDLE`, `IID`, `IUnknown` and `LPCWSTR` come from the Windows metadata.
 use Windows::Win32::*;
 
 #[win32]
