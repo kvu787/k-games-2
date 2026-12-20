@@ -44,7 +44,7 @@
 // Currently, RDL only supports wildcard imports, so we have to use `Windows::Win32::*` instead
 // of a more precise form like `use Windows::Win32::{APP_LOCAL_DEVICE_ID, HANDLE, ...};`.
 //
-// We have `use Windows::Win32::*` for these things:
+// We need `use Windows::Win32::*` for these things:
 // - APP_LOCAL_DEVICE_ID
 // - HANDLE
 // - IID
