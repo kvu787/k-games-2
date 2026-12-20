@@ -15,6 +15,7 @@ You must ignore `human_notes.md`.
 # Git
 
 - Never modify any Git remotes.
+- When merging into main, always use `--no-ff`.
 - Commits:
   - Avoid difficult-to-review "mega-commits".
   - When it makes sense, split work into multiple commits to make it easier to review.
