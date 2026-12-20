@@ -3,6 +3,11 @@
 - You must read all README.md files.
 - Treat all README.md files in this repo are part of this AGENTS.md.
 
+# Where to find certain things on this machine
+
+- Various programs: `%UserProfile%\Program\`
+- Various external repositories: `%UserProfile%\RepositoryExternal\`
+
 # Ignore human notes
 
 You must ignore `human_notes.md`.
