@@ -1065,12 +1065,16 @@ mod GameInput {
 
             fn GetRawDataSize(&self) -> usize;
 
+            // The header says `_Out_writes_(bufferSize)`, but `void` has no element size. The GameInput
+            // documentation says that the size is in bytes.
             fn GetRawData(
                 &self,
                 #[in] bufferSize: usize,
                 #[buffer(bytes(bufferSize))] #[out] buffer: *mut void,
             ) -> usize;
 
+            // The header says `_In_reads_(bufferSize)`, but `void` has no element size. The GameInput
+            // documentation says that the size is in bytes.
             fn SetRawData(
                 &self,
                 #[in] bufferSize: usize,
