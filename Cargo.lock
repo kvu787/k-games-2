@@ -26,6 +26,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "generate-windows-bindings"
+version = "0.1.0"
+dependencies = [
+ "windows-bindgen",
+]
+
+[[package]]
 name = "hello-world-package-that-uses-library"
 version = "0.1.0"
 dependencies = [
@@ -96,13 +103,6 @@ dependencies = [
  "quote",
  "windows-default 0.103.0",
  "windows-metadata",
-]
-
-[[package]]
-name = "windows-bindgen-generator"
-version = "0.1.0"
-dependencies = [
- "windows-bindgen",
 ]
 
 [[package]]

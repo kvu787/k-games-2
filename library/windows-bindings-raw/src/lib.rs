@@ -1,10 +1,10 @@
 //! Raw bindings for the Windows APIs that this repo uses.
 //!
 //! `bindings.rs` is generated, so don't edit it by hand. To change what it contains, edit the
-//! filters in `program/windows-bindgen-generator`, then run:
+//! filters in `program/generate-windows-bindings`, then run:
 //!
 //! ```powershell
-//! cargo run -p windows-bindgen-generator
+//! cargo run -p generate-windows-bindings
 //! ```
 
 // The generated code keeps the names that the Windows headers use.
