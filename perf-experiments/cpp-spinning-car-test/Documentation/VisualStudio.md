@@ -1,7 +1,7 @@
 # Using Visual Studio with this project
 
 This guide covers the full Visual Studio IDE on Windows 11 x64. Use the CMake project
-in `3dTestScene_CppDx12` directly. Paths and command examples below are relative to `3dTestScene_CppDx12`
+in `cpp-spinning-car-test` directly. Paths and command examples below are relative to `cpp-spinning-car-test`
 unless stated otherwise.
 
 Verified on 2026-09-06: this computer has Visual Studio Community 2026 version 18.9.2, the required MSVC and CMake components, bundled CMake 4.3.1, and Windows SDK 10.0.26100.0 with DXC. The repository documents Visual Studio 2022 or newer as its prerequisite. Menu wording can vary between versions.
@@ -23,11 +23,11 @@ For Direct3D validation during development, search Windows Settings for **Option
 
 1. Start Visual Studio.
 2. Choose **Open a local folder** on the start screen, or **File > Open > Folder**.
-3. Open the Veehiicuul repository's `3dTestScene_CppDx12` folder containing `Build.cmd`, `Run.cmd`, `CMakeLists.txt`, and `CMakePresets.json`.
+3. Open the `perf-experiments/cpp-spinning-car-test` folder containing `Build.cmd`, `Run.cmd`, `CMakeLists.txt`, and `CMakePresets.json`.
 4. Confirm that Solution Explorer contains `CMakeLists.txt`, `Source`, `Assets`, and `Tests`.
 5. Allow the initial CMake configuration and IntelliSense indexing to finish.
 
-Open `3dTestScene_CppDx12` as the CMake project folder. Visual Studio can consume CMake directly for editing, building, and debugging; no solution conversion is necessary. [Microsoft CMake project guide](https://learn.microsoft.com/en-us/cpp/build/cmake-projects-in-visual-studio?view=msvc-170)
+Open `cpp-spinning-car-test` as the CMake project folder. Visual Studio can consume CMake directly for editing, building, and debugging; no solution conversion is necessary. [Microsoft CMake project guide](https://learn.microsoft.com/en-us/cpp/build/cmake-projects-in-visual-studio?view=msvc-170)
 
 ## 3. Set up predictable Debug and Release configurations
 
@@ -52,7 +52,7 @@ The first CMake configure checks the compiler and locates DXC. Configuration gen
 
 1. Choose **Build > Build All**.
 2. Open **View > Output** and inspect the build output if anything fails.
-3. In the startup-item dropdown beside the green run button, select **Veehiicuul.exe**. Some views show the target as **Veehiicuul**.
+3. In the startup-item dropdown beside the green run button, select **cpp-spinning-car-test.exe**. Some views show the target as **cpp-spinning-car-test**.
 4. Press **F5** to build as needed and launch under the debugger.
 5. Press **Ctrl+F5** to launch without the debugger.
 
@@ -61,7 +61,7 @@ There are several test executables. Select the game explicitly. In Solution Expl
 The Debug executable is:
 
 ```text
-Out/Build/vs-debug/Veehiicuul.exe
+Out/Build/vs-debug/cpp-spinning-car-test.exe
 ```
 
 Its adjacent `assets` folder should contain `Settings.json` and `SceneBackground.png`. The game locates these relative to its executable, so its working directory normally needs no adjustment.
@@ -121,7 +121,7 @@ The renderer sends its pipeline description through `OutputDebugStringW`; look i
 
 ## 7. Edit settings, C++, and shaders
 
-**Settings:** edit `Assets/Settings.json` in `3dTestScene_CppDx12`, save, build the game target, and restart. The `RuntimeAssets` dependency copies updated settings next to the selected executable. Settings load at startup; there is no live reload. Editing only the output copy is temporary because a subsequent build can replace it.
+**Settings:** edit `Assets/Settings.json` in `cpp-spinning-car-test`, save, build the game target, and restart. The `RuntimeAssets` dependency copies updated settings next to the selected executable. Settings load at startup; there is no live reload. Editing only the output copy is temporary because a subsequent build can replace it.
 
 **C++:** stop debugging, edit, save, build, and restart. Add new `.cpp` files to the relevant CMake target. Merely creating a file in Folder View does not ensure it is compiled. The main application target is in this folder's `CMakeLists.txt`; the reusable paint library has its own `Source/SimplePaint/CMakeLists.txt`.
 
@@ -140,7 +140,7 @@ In Visual Studio, use **Test > Run CTests for ...** or **Test > Run Test Preset 
 Open the installed Visual Studio's **x64 Native Tools Command Prompt** from Start. This supplies the x64 MSVC environment; the preset alone does not initialize that environment in a normal terminal.
 
 ```bat
-cd /d "<path to the Veehiicuul repository>\3dTestScene_CppDx12"
+cd /d "<path to this repository>\perf-experiments\cpp-spinning-car-test"
 cmake --preset vs-debug
 cmake --build --preset vs-debug
 ctest --preset vs-debug
@@ -158,7 +158,7 @@ The C++ configuration registers 13 tests, covering paint contracts, standalone m
 
 For step-by-step test debugging, select an executable such as `SimplePaintTests` as the startup item and press F5. Return the startup item to the game afterward.
 
-The build script uses the inherited `RunDebug` and `RunRelease` configure, build, and test presets and prepares the compiler environment automatically. From PowerShell in `3dTestScene_CppDx12`:
+The build script uses the inherited `RunDebug` and `RunRelease` configure, build, and test presets and prepares the compiler environment automatically. From PowerShell in `cpp-spinning-car-test`:
 
 ```powershell
 .\Build.ps1 -Test -Configuration Debug
@@ -174,7 +174,7 @@ Switch to **Windows x64 Release**, build, select the game, then use **Ctrl+F5** 
 Release with the presets produces:
 
 ```text
-Out/Build/vs-release/Veehiicuul.exe
+Out/Build/vs-release/cpp-spinning-car-test.exe
 ```
 
 Double-clicking `Build.cmd` uses the `RunRelease` preset to build Release in `MyBuildOutput/Release`. Double-clicking `Run.cmd` launches that existing executable and exits with an error if it is missing. These scripts do not use whichever preset is active in Visual Studio.
@@ -195,7 +195,7 @@ Debug builds enable additional validation when available and have different CPU 
 
 **CMake configuration fails before anything builds**
 
-Read the first actual failure in the CMake Output stream. Check that you opened `3dTestScene_CppDx12`, selected Local Machine/x64, and installed the required workload. A later missing-target error can be a consequence of failed configuration.
+Read the first actual failure in the CMake Output stream. Check that you opened `cpp-spinning-car-test`, selected Local Machine/x64, and installed the required workload. A later missing-target error can be a consequence of failed configuration.
 
 **DXC is not found**
 
@@ -215,7 +215,7 @@ Use the actual installed path on another machine. Release inherits this value. R
 
 **Only default presets appear**
 
-Ensure `3dTestScene_CppDx12/CMakePresets.json` is present and enable preset mode. Check the JSON syntax of any personal `CMakeUserPresets.json` overrides in `3dTestScene_CppDx12`. In the x64 developer prompt, run `cmake --list-presets` from `3dTestScene_CppDx12`. Close and reopen the folder after changing CMake integration settings. [Preset troubleshooting](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs?view=msvc-170)
+Ensure `cpp-spinning-car-test/CMakePresets.json` is present and enable preset mode. Check the JSON syntax of any personal `CMakeUserPresets.json` overrides in `cpp-spinning-car-test`. In the x64 developer prompt, run `cmake --list-presets` from `cpp-spinning-car-test`. Close and reopen the folder after changing CMake integration settings. [Preset troubleshooting](https://learn.microsoft.com/en-us/cpp/build/cmake-presets-vs?view=msvc-170)
 
 **Headers have red squiggles**
 

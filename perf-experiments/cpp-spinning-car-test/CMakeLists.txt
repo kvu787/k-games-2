@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(Veehiicuul LANGUAGES CXX)
+project(cpp-spinning-car-test LANGUAGES CXX)
 
 if(NOT CMAKE_HOST_WIN32 OR CMAKE_HOST_SYSTEM_VERSION VERSION_LESS "10.0.22000"
     OR NOT CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "AMD64")
@@ -104,7 +104,7 @@ foreach(target SettingsValidation RenderPreparation PlatformPaths Settings)
 endforeach()
 
 set(CAR_MESH_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/Source/Generated/CarMesh.generated.h")
-add_executable(Veehiicuul WIN32
+add_executable(cpp-spinning-car-test WIN32
     ${SHADER_HEADERS}
     ${BACKGROUND_SHADER_SOURCE}
     ${SIMPLE_PAINT_SHADER_SOURCE}
@@ -117,29 +117,29 @@ add_executable(Veehiicuul WIN32
     Source/UVSphere.h
 )
 
-add_dependencies(Veehiicuul CompiledShaders)
+add_dependencies(cpp-spinning-car-test CompiledShaders)
 set_source_files_properties(
     "${BACKGROUND_SHADER_SOURCE}"
     "${SIMPLE_PAINT_SHADER_SOURCE}"
     PROPERTIES HEADER_FILE_ONLY TRUE
 )
-target_include_directories(Veehiicuul PRIVATE "${SHADER_GENERATED_DIRECTORY}")
+target_include_directories(cpp-spinning-car-test PRIVATE "${SHADER_GENERATED_DIRECTORY}")
 
 set(BACKGROUND_IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/Assets/SceneBackground.png")
 set(GAME_SETTINGS "${CMAKE_CURRENT_SOURCE_DIR}/Assets/Settings.json")
 add_custom_target(RuntimeAssets ALL
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:Veehiicuul>/Assets"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:cpp-spinning-car-test>/Assets"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${BACKGROUND_IMAGE}"
-        "$<TARGET_FILE_DIR:Veehiicuul>/Assets/SceneBackground.png"
+        "$<TARGET_FILE_DIR:cpp-spinning-car-test>/Assets/SceneBackground.png"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${GAME_SETTINGS}"
-        "$<TARGET_FILE_DIR:Veehiicuul>/Assets/Settings.json"
+        "$<TARGET_FILE_DIR:cpp-spinning-car-test>/Assets/Settings.json"
     DEPENDS "${BACKGROUND_IMAGE}" "${GAME_SETTINGS}"
     COMMENT "Staging runtime image and paint settings"
     VERBATIM
 )
-add_dependencies(Veehiicuul RuntimeAssets)
+add_dependencies(cpp-spinning-car-test RuntimeAssets)
 
 find_program(BLENDER_EXECUTABLE
     NAMES blender.exe
@@ -167,8 +167,8 @@ if(BLENDER_EXECUTABLE)
     )
 endif()
 
-target_compile_features(Veehiicuul PRIVATE cxx_std_20)
-target_compile_definitions(Veehiicuul PRIVATE
+target_compile_features(cpp-spinning-car-test PRIVATE cxx_std_20)
+target_compile_definitions(cpp-spinning-car-test PRIVATE
     APPLICATION_LOG_ROOT=L"${CMAKE_SOURCE_DIR}/MyLogOutput"
     NOMINMAX
     UNICODE
@@ -178,7 +178,7 @@ target_compile_definitions(Veehiicuul PRIVATE
 )
 
 if(MSVC)
-    target_compile_options(Veehiicuul PRIVATE
+    target_compile_options(cpp-spinning-car-test PRIVATE
         /W4
         /permissive-
         /EHsc
@@ -186,7 +186,7 @@ if(MSVC)
     )
 endif()
 
-target_link_libraries(Veehiicuul PRIVATE
+target_link_libraries(cpp-spinning-car-test PRIVATE
     Settings RenderPreparation PlatformPaths
     d3d12
     dxgi
@@ -194,7 +194,7 @@ target_link_libraries(Veehiicuul PRIVATE
     windowscodecs
 )
 
-set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT Veehiicuul)
+set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" PROPERTY VS_STARTUP_PROJECT cpp-spinning-car-test)
 
 if(BUILD_TESTING)
     add_executable(UVSphereTests Tests/UVSphereTests.cpp)

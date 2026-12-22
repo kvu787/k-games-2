@@ -104,7 +104,7 @@ void Application::CreateMainWindow(HINSTANCE instance, const int showCommand)
     m_window = CreateWindowExW(
         0,
         WindowClassName,
-        L"Veehiicuul",
+        L"cpp-spinning-car-test",
         windowStyle,
         CW_USEDEFAULT,
         CW_USEDEFAULT,
@@ -304,7 +304,7 @@ void Application::UpdateWindowTitle() const
     wchar_t title[512]{};
     swprintf_s(
         title,
-        L"Veehiicuul | %s | VSync: %s | %s | Car: %s | S: stationary car  V: VSync  F11: fullscreen  Esc: quit",
+        L"cpp-spinning-car-test | %s | VSync: %s | %s | Car: %s | S: stationary car  V: VSync  F11: fullscreen  Esc: quit",
         m_renderer.RenderPipelineDescription().c_str(),
         vsyncState,
         displayState,

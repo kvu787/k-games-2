@@ -13,7 +13,7 @@ files beside the executable. Edit the source JSON, rebuild through `Build.cmd`,
 and relaunch through `Run.cmd` to apply changes.
 
 Regenerate the background and `Source/Generated/CarMesh.generated.h` with Blender
-4.5.14 LTS from the `3dTestScene_CppDx12` directory. The Blender source is in its
+4.5.14 LTS from the `cpp-spinning-car-test` directory. The Blender source is in its
 `Blender` directory:
 
 ```powershell

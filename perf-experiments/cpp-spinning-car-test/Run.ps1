@@ -18,18 +18,18 @@ try {
     $presets = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'CMakePresets.json') -Raw | ConvertFrom-Json
     $configurePreset = $presets.configurePresets | Where-Object { $_.name -ceq $presetName }
     $buildDirectory = $configurePreset.binaryDir.Replace('${sourceDir}', $PSScriptRoot)
-    $applicationPath = Join-Path $buildDirectory 'Veehiicuul.exe'
+    $applicationPath = Join-Path $buildDirectory 'cpp-spinning-car-test.exe'
     if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
         throw "No $Configuration build was found at '$applicationPath'. Run Build.cmd -Configuration $Configuration first."
     }
 
-    $previousLogDirectory = $env:VEEHIICUUL_LOG_DIRECTORY
+    $previousLogDirectory = $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY
     try {
-        $env:VEEHIICUUL_LOG_DIRECTORY = $logFolderPath
+        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $logFolderPath
         $applicationProcess = Start-Process -FilePath $applicationPath -WorkingDirectory $PSScriptRoot -Wait -PassThru
     }
     finally {
-        $env:VEEHIICUUL_LOG_DIRECTORY = $previousLogDirectory
+        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $previousLogDirectory
     }
     if ($applicationProcess.ExitCode -ne 0) {
         throw "Application exited with code $($applicationProcess.ExitCode)."

@@ -1,10 +1,10 @@
-# Veehiicuul
+# cpp-spinning-car-test
 
 A native Win32/C++ DirectX 12 scene with an orthographic camera and SimplePaint shading.
 
 Double-click [Build.cmd](Build.cmd) to build the app, then [Run.cmd](Run.cmd) to launch it.
 
-From PowerShell in this `3dTestScene_CppDx12` directory:
+From PowerShell in this `cpp-spinning-car-test` directory:
 
 ```powershell
 .\Build.ps1
@@ -29,7 +29,7 @@ Historical reports retain their original wording and saved paths.
 - [Asset generation](Documentation/Assets.md): background and mesh regeneration instructions.
 - [Historical reports](Documentation/Reports/README.md): earlier rendering and numerical analyses with supporting data.
 
-Paths and command examples in these guides are relative to this `3dTestScene_CppDx12` directory
+Paths and command examples in these guides are relative to this `cpp-spinning-car-test` directory
 unless stated otherwise.
 
 A small native Win32/C++ DirectX 12 scene moving toward the visual structure of
@@ -106,7 +106,7 @@ Build prerequisites:
   and
 - a current Windows SDK containing the DirectX Shader Compiler (`dxc.exe`).
 
-The generated executable is `MyBuildOutput\Release\Veehiicuul.exe`. CMake
+The generated executable is `MyBuildOutput\Release\cpp-spinning-car-test.exe`. CMake
 places `SceneBackground.png` and `Settings.json` in its adjacent `Assets`
 directory.
 
@@ -240,7 +240,7 @@ at runtime.
 
 # PresentMon capture
 
-Run these commands from the `3dTestScene_CppDx12` directory.
+Run these commands from the `cpp-spinning-car-test` directory.
 The capture runs for 300 seconds after a five-second delay. Each invocation
 creates a new directory; an existing directory causes an error instead of
 overwriting its results.
@@ -249,7 +249,7 @@ overwriting its results.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$gameProcesses = @(Get-Process -Name Veehiicuul -ErrorAction Stop)
+$gameProcesses = @(Get-Process -Name cpp-spinning-car-test -ErrorAction Stop)
 if ($gameProcesses.Count -ne 1) { throw 'Run exactly one game instance.' }
 $gameProcessId = $gameProcesses[0].Id
 $captureTimestamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
@@ -258,7 +258,7 @@ New-Item -ItemType Directory -Path $captureDirectory | Out-Null
 
 & "$env:UserProfile\Program\PresentMon-2.5.1-x64.exe" `
     --process_id $gameProcessId `
-    --session_name "Veehiicuul-$captureTimestamp" `
+    --session_name "cpp-spinning-car-test-$captureTimestamp" `
     --set_circular_buffer_size 65536 `
     --no_console_stats `
     --track_etw_status `
@@ -279,7 +279,7 @@ each run, and keep the exit-code check above after the command.
 & "C:\Program Files\Git\usr\bin\winpty.exe" -Xallow-non-tty -Xplain `
     "$env:UserProfile\Program\PresentMon-2.5.1-x64.exe" `
     --process_id $gameProcessId `
-    --session_name "Veehiicuul-$captureTimestamp" `
+    --session_name "cpp-spinning-car-test-$captureTimestamp" `
     --set_circular_buffer_size 65536 `
     --no_console_stats `
     --track_etw_status `
