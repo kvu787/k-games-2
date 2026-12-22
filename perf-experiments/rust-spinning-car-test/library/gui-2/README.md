@@ -22,7 +22,7 @@
 
 KGames' second user interface library, for Win32 and Direct3D 12, in the pixel style that
 [gui.aseprite](gui.aseprite) draws: black and white, in one pixel font. Each pixel of the art is
-2 × 2 of the screen's. [SpinningCarTest2](../../README.md) is a program
+2 × 2 of the screen's. [rust-spinning-car-test](../../README.md) is a program
 on it.
 
 Programs need an NVIDIA GPU, as NVIDIA Reflex paces every frame, and
@@ -194,7 +194,7 @@ assert_eq!(app.program.count, 1);
   offscreen, with the program's 3D.
 
 A script gives the program its input instead of the user, on a fixed clock.
-[SpinningCarTest2's README](../../README.md#testing) says how to run one:
+[rust-spinning-car-test's README](../../README.md#testing) says how to run one:
 
 ```json
 {

@@ -2,8 +2,8 @@ use std::path::Path;
 
 use gui_2::{Headless, InfoCard, Settings, Startup};
 use simple_paint::Material;
-use spinning_car_test_2::settings::SceneSettings;
-use spinning_car_test_2::spinning_car::SpinningCar;
+use rust_spinning_car_test::settings::SceneSettings;
+use rust_spinning_car_test::spinning_car::SpinningCar;
 
 #[test]
 fn the_defaults_are_materials_that_simple_paint_accepts() {
@@ -18,7 +18,7 @@ fn the_defaults_are_materials_that_simple_paint_accepts() {
 
 #[test]
 fn the_file_it_writes_reads_back_as_the_defaults() {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCar2Settings");
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCarSettings");
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let path = folder.join("Settings.json");
@@ -73,7 +73,7 @@ fn a_material_that_is_wrong_keeps_its_default() {
 
 #[test]
 fn the_card_says_what_is_wrong_with_the_settings() {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCar2Notices");
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("SpinningCarNotices");
     std::fs::create_dir_all(&folder).unwrap();
     let startup = Startup::for_tests(r#"{ "Sphere": { "UResolution": 1000 } }"#, &folder);
     let app = Headless::start(startup, |startup| Ok(SpinningCar::start(startup)));

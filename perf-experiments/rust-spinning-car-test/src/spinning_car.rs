@@ -6,7 +6,7 @@ use crate::controls;
 use crate::scene::{Scene, car_placement};
 use crate::settings::SceneSettings;
 
-pub const NAME: &str = "Spinning Car Test 2";
+pub const NAME: &str = "rust-spinning-car-test";
 pub const DESCRIPTION: &str = "A car moving at 8 units and turning at 90 degrees per second";
 
 // Tick comes last, so that the frame that presses S places the car with the

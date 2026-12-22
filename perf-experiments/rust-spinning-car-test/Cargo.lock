@@ -108,21 +108,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "shader-compiler"
-version = "0.1.0"
-
-[[package]]
-name = "simple-paint"
-version = "0.1.0"
-dependencies = [
- "graphics",
- "math",
- "windows-bindings-raw",
- "windows-core",
-]
-
-[[package]]
-name = "spinning-car-test-2"
+name = "rust-spinning-car-test"
 version = "0.1.0"
 dependencies = [
  "graphics",
@@ -133,6 +119,20 @@ dependencies = [
  "paint-settings",
  "shader-compiler",
  "simple-paint",
+ "windows-bindings-raw",
+ "windows-core",
+]
+
+[[package]]
+name = "shader-compiler"
+version = "0.1.0"
+
+[[package]]
+name = "simple-paint"
+version = "0.1.0"
+dependencies = [
+ "graphics",
+ "math",
  "windows-bindings-raw",
  "windows-core",
 ]

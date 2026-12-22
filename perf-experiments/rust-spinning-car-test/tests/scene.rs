@@ -3,9 +3,9 @@ use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
 use gui_2::graphics::{AdapterChoice, Gpu, write_png};
 use gui_2::tokens::{CORNER_MARGIN, SCALE, WINDOW_HEIGHT, WINDOW_WIDTH};
 use gui_2::{Color, Headless, InfoCard, Rect};
-use spinning_car_test_2::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
-use spinning_car_test_2::settings::SceneSettings;
-use spinning_car_test_2::spinning_car::SpinningCar;
+use rust_spinning_car_test::scene::{BACKGROUND, CUBE_COLOR, GROUND_COLOR, SPHERE_CENTER, SPHERE_RADIUS, VIEW_HEIGHT, car_on_screen, car_placement, to_screen};
+use rust_spinning_car_test::settings::SceneSettings;
+use rust_spinning_car_test::spinning_car::SpinningCar;
 
 fn car() -> Headless<SpinningCar> {
     Headless::new(SpinningCar::new(SceneSettings::default()))
@@ -88,7 +88,7 @@ fn a_frame_draws_the_scene_under_the_card() {
     let background = BACKGROUND.map(|channel| (channel * 255.0).round() as u8);
     let height = WINDOW_HEIGHT;
     let image = app.render(&mut gpu).unwrap();
-    write_png(&folder.join("SpinningCarTest2.png"), &image).unwrap();
+    write_png(&folder.join("rust-spinning-car-test.png"), &image).unwrap();
     assert_eq!((image.width, image.height), (WINDOW_WIDTH as u32 * SCALE, height as u32 * SCALE));
     let pixel = |x: u32, y: u32| image.pixel(x * SCALE, y * SCALE);
 
