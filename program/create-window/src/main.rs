@@ -4,46 +4,46 @@
 #![windows_subsystem = "console"]
 
 use std::ptr::null_mut;
-use windows_bindings_raw as win_api;
+use windows_bindings_raw as winapi;
 use windows_core as win_core;
 
 const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
 
 fn main() {
-    let instance: win_api::HMODULE = unsafe { win_api::GetModuleHandleW(win_core::PCWSTR::null()) };
+    let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(win_core::PCWSTR::null()) };
     if instance.is_null() {
         panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let window_class: win_api::WNDCLASSEXW = win_api::WNDCLASSEXW {
-        cbSize: size_of::<win_api::WNDCLASSEXW>() as u32,
+    let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
+        cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
         style: 0,
         lpfnWndProc: Some(window_proc),
         cbClsExtra: 0,
         cbWndExtra: 0,
         hInstance: instance,
         hIcon: null_mut(),
-        hCursor: unsafe { win_api::LoadCursorW(null_mut(), win_api::IDC_ARROW) },
+        hCursor: unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) },
         // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
         // color 0 from a null handle.
-        hbrBackground: (win_api::COLOR_WINDOW + 1) as usize as win_api::HBRUSH,
+        hbrBackground: (winapi::COLOR_WINDOW + 1) as usize as winapi::HBRUSH,
         lpszMenuName: win_core::PCWSTR::null(),
         lpszClassName: APP_NAME,
         hIconSm: null_mut(),
     };
-    if unsafe { win_api::RegisterClassExW(&window_class) } == 0 {
+    if unsafe { winapi::RegisterClassExW(&window_class) } == 0 {
         panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let window: win_api::HWND = unsafe { win_api::CreateWindowExW(
+    let window: winapi::HWND = unsafe { winapi::CreateWindowExW(
         0,
         APP_NAME,
         APP_NAME,
-        (win_api::WS_OVERLAPPEDWINDOW | win_api::WS_VISIBLE) as u32,
-        win_api::CW_USEDEFAULT,
-        win_api::CW_USEDEFAULT,
-        win_api::CW_USEDEFAULT,
-        win_api::CW_USEDEFAULT,
+        (winapi::WS_OVERLAPPEDWINDOW | winapi::WS_VISIBLE) as u32,
+        winapi::CW_USEDEFAULT,
+        winapi::CW_USEDEFAULT,
+        winapi::CW_USEDEFAULT,
+        winapi::CW_USEDEFAULT,
         null_mut(),
         null_mut(),
         instance,
@@ -53,7 +53,7 @@ fn main() {
         panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
     }
 
-    let mut message: win_api::MSG = win_api::MSG::default();
+    let mut message: winapi::MSG = winapi::MSG::default();
     loop {
         //
         // Even though GetMessageW returns BOOL, the proper way to interpret it is:
@@ -63,7 +63,7 @@ fn main() {
         //
         // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getmessagew
         //
-        let result: windows_core::BOOL = unsafe { win_api::GetMessageW(&mut message, null_mut(), 0, 0) };
+        let result: windows_core::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
             panic!("GetMessageW: {}", win_core::Error::from_thread().to_string());
@@ -73,22 +73,22 @@ fn main() {
             break;
         }
 
-        unsafe { let _ = win_api::TranslateMessage(&message); }
-        unsafe { win_api::DispatchMessageW(&message); }
+        unsafe { let _ = winapi::TranslateMessage(&message); }
+        unsafe { winapi::DispatchMessageW(&message); }
     }
 }
 
-unsafe extern "system" fn window_proc(window: win_api::HWND, message: u32, wparam: win_api::WPARAM, lparam: win_api::LPARAM) -> win_api::LRESULT {
+unsafe extern "system" fn window_proc(window: winapi::HWND, message: u32, wparam: winapi::WPARAM, lparam: winapi::LPARAM) -> winapi::LRESULT {
     match message as i32 {
         // TODO: Handle WM_DPICHANGED
-        win_api::WM_DESTROY =>
+        winapi::WM_DESTROY =>
             {
-                unsafe { win_api::PostQuitMessage(0) };
+                unsafe { winapi::PostQuitMessage(0) };
                 0
             }
         _ =>
             {
-                unsafe { win_api::DefWindowProcW(window, message, wparam, lparam) }
+                unsafe { winapi::DefWindowProcW(window, message, wparam, lparam) }
             }
     }
 }
