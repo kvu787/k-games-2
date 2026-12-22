@@ -33,7 +33,7 @@ private:
     bool m_fullscreen = false;
     bool m_quit = false;
     int m_exitCode = 0;
-    std::uint32_t m_pendingWidth = 1280;
-    std::uint32_t m_pendingHeight = 720;
+    std::uint32_t m_pendingWidth = 0;
+    std::uint32_t m_pendingHeight = 0;
     WINDOWPLACEMENT m_windowedPlacement{.length = sizeof(WINDOWPLACEMENT)};
 };

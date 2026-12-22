@@ -326,7 +326,7 @@ The tearing flags are also required for DXGI's variable-refresh-rate path;
 allowing tearing does not itself guarantee VRR is active. See Microsoft's
 [variable refresh rate documentation](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays).
 
-The app uses windowed or F11 borderless fullscreen presentation. If tearing is
+The app uses borderless fullscreen or F11 windowed presentation. If tearing is
 unsupported, it falls back to omitting the flag. Toggling VSync on temporarily
 suppresses the flag without changing the stored preference or recreating the
 swap chain. This setting changes presentation permission, not input polling or

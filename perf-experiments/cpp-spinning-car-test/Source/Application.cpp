@@ -91,25 +91,38 @@ void Application::CreateMainWindow(HINSTANCE instance, const int showCommand)
         throw std::runtime_error("RegisterClassExW failed.");
     }
 
-    constexpr DWORD windowStyle = WS_OVERLAPPEDWINDOW;
+    // The app starts in borderless fullscreen on the primary display, whose top left corner is (0, 0).
+    MONITORINFO monitorInfo{.cbSize = sizeof(MONITORINFO)};
+    if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitorInfo))
+    {
+        throw std::runtime_error("GetMonitorInfoW failed for the primary display.");
+    }
+
+    // F11 switches to this window.
     RECT windowRectangle{.left = 0, .top = 0, .right = 1280, .bottom = 720};
-    const UINT dpi = GetDpiForSystem();
-    if (!AdjustWindowRectExForDpi(&windowRectangle, windowStyle, FALSE, 0, dpi))
+    if (!AdjustWindowRectExForDpi(&windowRectangle, WS_OVERLAPPEDWINDOW, FALSE, 0, GetDpiForSystem()))
     {
         throw std::runtime_error("AdjustWindowRectExForDpi failed.");
     }
+    const RECT& workArea = monitorInfo.rcWork;
+    OffsetRect(
+        &windowRectangle,
+        (workArea.left + workArea.right - windowRectangle.left - windowRectangle.right) / 2,
+        (workArea.top + workArea.bottom - windowRectangle.top - windowRectangle.bottom) / 2);
+    m_windowedPlacement.showCmd = SW_SHOWNORMAL;
+    m_windowedPlacement.rcNormalPosition = windowRectangle;
+    m_fullscreen = true;
 
-    const int windowWidth = windowRectangle.right - windowRectangle.left;
-    const int windowHeight = windowRectangle.bottom - windowRectangle.top;
+    const RECT& monitor = monitorInfo.rcMonitor;
     m_window = CreateWindowExW(
         0,
         WindowClassName,
         L"cpp-spinning-car-test",
-        windowStyle,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        windowWidth,
-        windowHeight,
+        WS_POPUP,
+        monitor.left,
+        monitor.top,
+        monitor.right - monitor.left,
+        monitor.bottom - monitor.top,
         nullptr,
         nullptr,
         instance,
@@ -264,7 +277,7 @@ void Application::ToggleFullscreen()
         SetWindowLongPtrW(
             m_window,
             GWL_STYLE,
-            GetWindowLongPtrW(m_window, GWL_STYLE) & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+            (GetWindowLongPtrW(m_window, GWL_STYLE) & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW)) | WS_POPUP);
         SetWindowPos(
             m_window,
             HWND_TOP,
@@ -280,7 +293,7 @@ void Application::ToggleFullscreen()
         SetWindowLongPtrW(
             m_window,
             GWL_STYLE,
-            GetWindowLongPtrW(m_window, GWL_STYLE) | static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+            (GetWindowLongPtrW(m_window, GWL_STYLE) & ~static_cast<LONG_PTR>(WS_POPUP)) | WS_OVERLAPPEDWINDOW);
         SetWindowPlacement(m_window, &m_windowedPlacement);
         SetWindowPos(
             m_window,

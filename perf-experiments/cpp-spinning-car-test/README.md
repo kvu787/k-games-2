@@ -130,10 +130,11 @@ directory, whose location is set at build time. This directory is ignored by Git
 | ------------------ | ---------------------------- |
 | `V`                | Toggle VSync                 |
 | `S`                | Toggle stationary car mode   |
-| `F11`              | Toggle borderless fullscreen |
+| `F11`              | Toggle a 1280x720 window     |
 | `Esc` or `Alt+F4`  | Quit                         |
 
-The app starts windowed at 1280x720 with VSync off. Press F11 to toggle borderless fullscreen.
+The app always starts in borderless fullscreen on the primary display, with VSync off. Press F11 to
+switch to a 1280x720 window and back.
 
 Press `S` to place the car at the world origin `(0, 0, 0)` and stop both
 translation and rotation. Its fixed 90-degree yaw faces the headlights toward

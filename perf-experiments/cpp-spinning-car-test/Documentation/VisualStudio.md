@@ -66,7 +66,7 @@ Out/Build/vs-debug/cpp-spinning-car-test.exe
 
 Its adjacent `assets` folder should contain `Settings.json` and `SceneBackground.png`. The game locates these relative to its executable, so its working directory normally needs no adjustment.
 
-Expected result: a window displaying the car, sphere, and backdrop. In the game, **V** toggles VSync, **F11** toggles borderless fullscreen, and **Esc** exits. F11 is also a debugger shortcut; which action occurs depends on which window has focus.
+Expected result: a borderless fullscreen window on the primary display showing the car, sphere, and backdrop. In the game, **V** toggles VSync, **F11** switches to a 1280x720 window and back, and **Esc** exits. F11 is also a debugger shortcut; which action occurs depends on which window has focus.
 
 ## 5. Find your way around the code
 
