@@ -12,11 +12,11 @@ color. A card of text floats at the bottom left, out of the car's path.
 ## Run
 
 ```powershell
-cargo run --release -- --display <id>
+cargo run --release
 ```
 
-Or double-click `HumanRun.cmd`, which opens it on the primary display.
-Given an identifier that isn't connected, it prints the ones that are.
+Or double-click `HumanRun.cmd`. It always opens in borderless fullscreen on the primary display,
+which must be 3840 x 2160 at 150% scaling.
 
 | Key  | Action                                                  |
 | ---- | ------------------------------------------------------- |
@@ -46,7 +46,7 @@ does, as [library/gui-2](library/gui-2/README.md#testing) describes. This runs o
 focus, and saves what it captures in the output folder:
 
 ```powershell
-cargo run --release -- --display <id> --no-activate --no-input --script tests\scripts\Keys.json --output target\ScriptOutput\Keys
+cargo run --release -- --no-activate --no-input --script tests\scripts\Keys.json --output target\ScriptOutput\Keys
 ```
 
 ## Where this comes from

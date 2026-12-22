@@ -3,5 +3,5 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-cargo run --release --manifest-path (Join-Path $PSScriptRoot 'Cargo.toml') -- --display Primary @args
+cargo run --release --manifest-path (Join-Path $PSScriptRoot 'Cargo.toml') -- @args
 exit $LASTEXITCODE

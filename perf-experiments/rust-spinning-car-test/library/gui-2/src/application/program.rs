@@ -150,7 +150,6 @@ impl Startup {
 
 #[derive(Clone, Debug, Default)]
 pub struct Arguments {
-    pub display: String,
     pub no_activate: bool,
     pub no_input: bool,
     // Overrides the ReflexBoost setting.
@@ -163,12 +162,10 @@ pub struct Arguments {
 impl Arguments {
     pub fn parse(arguments: impl IntoIterator<Item = String>, own: &[&str]) -> Result<Arguments, String> {
         let mut parsed = Arguments::default();
-        let mut display = None;
         let mut arguments = arguments.into_iter();
         while let Some(argument) = arguments.next() {
             let mut value = |name: &str| arguments.next().ok_or_else(|| format!("{name} needs a value after it."));
             match argument.as_str() {
-                "--display" => display = Some(value("--display")?),
                 "--no-activate" => parsed.no_activate = true,
                 "--no-input" => parsed.no_input = true,
                 "--reflex-boost" => {
@@ -183,7 +180,7 @@ impl Arguments {
                 other if own.contains(&other) => parsed.own.push(other.to_string()),
                 other => {
                     return Err(format!(
-                        "Unknown argument {other}. Every program takes --display <identifier>, --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>."
+                        "Unknown argument {other}. Every program takes --no-activate, --no-input, --reflex-boost <on or off>, and --script <path> with --output <folder>."
                     ));
                 }
             }
@@ -191,7 +188,6 @@ impl Arguments {
         if parsed.script.is_some() != parsed.output.is_some() {
             return Err("--script and --output go together.".to_string());
         }
-        parsed.display = display.ok_or("--display <identifier> is missing. IdentifyDisplays prints the displays' identifiers.")?;
         Ok(parsed)
     }
 }

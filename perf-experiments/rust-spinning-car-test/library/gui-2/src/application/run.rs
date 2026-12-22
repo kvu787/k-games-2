@@ -66,7 +66,7 @@ fn run_program<P: Program>(options: &Options, create: impl FnOnce(&mut Startup) 
     startup.devices = source.devices();
     let common = startup.common.clone();
     let displays = displays::enumerate().map_err(|error| format!("Couldn't find the displays: {error}"))?;
-    let display = displays::find(&displays, &arguments.display)?;
+    let display = displays::primary(&displays)?;
 
     let mut ui = Interface::load()?;
     // Without input there's no input latency, so the ETW session, which every

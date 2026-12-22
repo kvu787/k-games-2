@@ -132,15 +132,14 @@ default, and `InfoCard` says what's wrong.
 Reflex's boost keeps the GPU in its highest power state, and is on by default because without it, a
 program that draws little lets the GPU drop to a lower one, and some frames come late.
 
+Programs always open in borderless fullscreen on the primary display.
+
 | Argument                     | What it does                                                              |
 | ---------------------------- | ------------------------------------------------------------------------- |
-| `--display <id>`             | Opens on the display, or on the primary one for `Primary`. It's required  |
 | `--no-activate`              | Opens beneath the other windows, without taking focus, in efficiency mode |
 | `--no-input`                 | Reads no input                                                            |
 | `--reflex-boost <on or off>` | Overrides `ReflexBoost`                                                   |
 | `--script <path>`            | Runs a script instead of the user's input, with `--output <folder>`       |
-
-`Program/identify-displays` prints the displays' identifiers.
 
 ## PerfBar
 

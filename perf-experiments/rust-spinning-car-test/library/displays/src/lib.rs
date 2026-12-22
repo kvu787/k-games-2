@@ -119,18 +119,8 @@ impl Drop for PerMonitorAware {
     }
 }
 
-// `Primary`, for each program's HumanRun.ps1, is the primary display.
-pub fn find<'a>(displays: &'a [Display], identifier: &str) -> std::result::Result<&'a Display, String> {
-    displays
-        .iter()
-        .find(|display| {
-            display.identifier.eq_ignore_ascii_case(identifier)
-                || (display.primary && identifier.eq_ignore_ascii_case("Primary"))
-        })
-        .ok_or_else(|| {
-            let connected: Vec<&str> = displays.iter().map(|display| display.identifier.as_str()).collect();
-            format!("The display {identifier} isn't connected. These are: {}.", connected.join(", "))
-        })
+pub fn primary(displays: &[Display]) -> std::result::Result<&Display, String> {
+    displays.iter().find(|display| display.primary).ok_or_else(|| "There's no primary display.".to_string())
 }
 
 fn monitors() -> Result<Vec<HMONITOR>> {
