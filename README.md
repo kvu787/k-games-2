@@ -38,6 +38,8 @@ This decision was primarily motivated by my experience working with those depend
 - Microsoft GameInput
   - Download from https://www.nuget.org/packages/Microsoft.GameInput
   - Extract into `%UserProfile\program`
+- Microsoft PIX
+  - Download and install the MSI from https://devblogs.microsoft.com/pix/download/
 - Microsoft Sysinternals
   - Download SysinternalsSuite.zip from https://learn.microsoft.com/en-us/sysinternals/downloads/
   - Extract into `%UserProfile\program`
@@ -46,8 +48,6 @@ This decision was primarily motivated by my experience working with those depend
 - Nvidia Streamline
   - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
   - Extract into `%UserProfile\program`
-- PIX
-  - Download and install the MSI from https://devblogs.microsoft.com/pix/download/
 - PowerShell 7 or newer
 - PresentMon CLI
   - Download the x64 EXE from https://github.com/GameTechDev/PresentMon/releases
