@@ -7,7 +7,26 @@ use windows_core as win_core;
 
 const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
 
-fn main() {
+/*
+    The traditional entry for a C/C++ Windows program does this:
+    - Entry function: int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR pCmdLine, int nCmdShow)
+    - Linker option: /ENTRY:wWinMainCRTStartup
+
+    You can also do a "plain main" entry with this:
+    - Entry function: int main()
+    - Functions for getting each wWinMain argument:
+        - hInstance: GetModuleHandleW
+        - hPrevInstance: This is always nullptr in 32-bit and 64-bit Windows
+        - pCmdLine: GetCommandLineW
+        - nCmdShow: GetStartupInfoW
+    - Linker option: /ENTRY:mainCRTStartup
+
+    Translate this entry into Rust with this:
+    - `int main()` becomes `fn main() -> std::process::ExitCode`
+    - Use the windows-bindgen bindings for GetModuleHandleW, GetCommandLineW, and GetStartupInfoW
+    - By default, Rust on Windows uses /ENTRY:mainCRTStartup, so you don't have to configure that
+*/
+fn main() -> std::process::ExitCode {
     let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(win_core::PCWSTR::null()) };
     if instance.is_null() {
         panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
@@ -68,7 +87,7 @@ fn main() {
         }
 
         if result.0 == 0 {
-            break;
+            return std::process::ExitCode::SUCCESS;
         }
 
         unsafe { let _ = winapi::TranslateMessage(&message); }
