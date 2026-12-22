@@ -314,7 +314,6 @@ void Renderer::Initialize(HWND window, const std::uint32_t width, const std::uin
     UpdateCamera();
 
     m_animationStart = std::chrono::steady_clock::now();
-    m_initialized = true;
 }
 
 void Renderer::CreateDevice()
@@ -419,8 +418,8 @@ void Renderer::CreateDevice()
 
 void Renderer::CreateSwapChain()
 {
-    m_swapChainFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
-    if (m_tearingSupported) m_swapChainFlags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+    UINT flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+    if (m_tearingSupported) flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
     DXGI_SWAP_CHAIN_DESC1 description{
         .Width = m_width,
         .Height = m_height,
@@ -432,7 +431,7 @@ void Renderer::CreateSwapChain()
         .Scaling = DXGI_SCALING_STRETCH,
         .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
         .AlphaMode = DXGI_ALPHA_MODE_IGNORE,
-        .Flags = m_swapChainFlags,
+        .Flags = flags,
     };
 
     ComPtr<IDXGISwapChain1> swapChain;
@@ -1062,8 +1061,7 @@ void Renderer::UpdateCamera()
         5.0f * aspectRatio, 5.0f, 1.0f, 20.0f);
     DirectX::XMStoreFloat4x4(&m_view, view);
 
-    // UpdateCamera runs at initialization or after Resize has waited for the GPU.
-    // The stationary sphere needs new constants only when the viewport changes.
+    // The sphere and the camera never move, so the sphere's constants are written only once.
     constexpr float sphereRadius = 0.4f;
     const XMMATRIX sphereWorld =
         DirectX::XMMatrixScaling(sphereRadius, sphereRadius, sphereRadius) *
@@ -1146,11 +1144,6 @@ void Renderer::DrawObjects()
 
 void Renderer::Render()
 {
-    if (!m_initialized || m_width == 0 || m_height == 0)
-    {
-        return;
-    }
-
     if (!m_framePrepared) throw std::logic_error("Render requires successful PrepareFrame.");
     m_framePrepared = false;
     const std::uint32_t backBufferIndex = m_backBufferIndex;
@@ -1217,36 +1210,6 @@ void Renderer::Render()
 
     SignalFrame();
     m_presentationAdmitted = false;
-}
-
-void Renderer::Resize(const std::uint32_t width, const std::uint32_t height)
-{
-    if (!m_initialized || width == 0 || height == 0 || (width == m_width && height == m_height))
-    {
-        return;
-    }
-
-    WaitForGpu();
-    for (ComPtr<ID3D12Resource>& renderTarget : m_renderTargets)
-    {
-        renderTarget.Reset();
-    }
-    m_depthBuffer.Reset();
-
-    Check(
-        m_swapChain->ResizeBuffers(
-            BackBufferCount,
-            width,
-            height,
-            SwapChainFormat,
-            m_swapChainFlags),
-        "ResizeBuffers");
-    m_width = width;
-    m_height = height;
-    m_framePrepared = false;
-    // Keep an already consumed presentation permit until the next Present, including across resize.
-    CreateWindowSizeResources();
-    UpdateCamera();
 }
 
 std::uint64_t Renderer::CompletedFence() const

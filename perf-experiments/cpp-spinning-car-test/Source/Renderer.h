@@ -28,12 +28,10 @@ public:
     // Service messages without mutating renderer resources; return false to cancel the attempt.
     [[nodiscard]] bool PrepareFrame(const std::function<bool()>& serviceMessages);
     void CheckDebugMessages() const;
-    void Resize(std::uint32_t width, std::uint32_t height);
     void Render();
 
     void SetStationaryCarEnabled(bool enabled) noexcept { m_stationaryCarEnabled = enabled; }
     [[nodiscard]] bool IsStationaryCarEnabled() const noexcept { return m_stationaryCarEnabled; }
-    [[nodiscard]] bool IsInitialized() const noexcept { return m_initialized; }
 
 private:
     friend struct RendererTestAccess;
@@ -98,11 +96,9 @@ private:
     HWND m_window = nullptr;
     std::uint32_t m_width = 0;
     std::uint32_t m_height = 0;
-    bool m_initialized = false;
     bool m_stationaryCarEnabled = false;
     bool m_tearingSupported = false;
     bool m_useSoftwareAdapter = false;
-    UINT m_swapChainFlags = 0;
     HANDLE m_presentationEvent = nullptr;
     bool m_presentationAdmitted = false;
     bool m_framePrepared = false;

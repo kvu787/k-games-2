@@ -96,10 +96,9 @@ int main(int argc, char** argv)
                 renderer.Render();
                 if (frame == 8)
                 {
-                    // Cancel after an admission permit may have been consumed, then resize and resume.
+                    // Cancel after an admission permit may have been consumed, then resume.
                     int callbacks = 0;
                     Require(!renderer.PrepareFrame([&] { return ++callbacks < 2; }), "Cancellation ignored");
-                    renderer.Resize(300, 160);
                 }
                 if (frame == 16)
                 {
@@ -107,7 +106,6 @@ int main(int argc, char** argv)
                     Pump();
                     ShowWindow(window.handle, SW_SHOWNOACTIVATE);
                     Pump();
-                    renderer.Resize(320, 180);
                 }
             }
             RendererTestAccess::Flush(renderer);
@@ -139,7 +137,7 @@ int main(int argc, char** argv)
             RendererTestAccess::Flush(renderer);
             renderer.CheckDebugMessages();
         }
-        std::cout << "Frame queueing, resize/restore, and wait cancellation checks passed.\n";
+        std::cout << "Frame queueing, minimize/restore, and wait cancellation checks passed.\n";
         return 0;
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
