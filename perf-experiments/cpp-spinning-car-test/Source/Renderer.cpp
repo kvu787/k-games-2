@@ -377,9 +377,13 @@ void Renderer::CreateDevice()
         }
     }
 
-    if (!selectedAdapter)
+    if (m_useSoftwareAdapter)
     {
         Check(m_factory->EnumWarpAdapter(IID_PPV_ARGS(&selectedAdapter)), "IDXGIFactory::EnumWarpAdapter");
+    }
+    else if (!selectedAdapter)
+    {
+        throw std::runtime_error("No GPU that supports DirectX 12 and Shader Model 6.0 was found.");
     }
 
     Check(
