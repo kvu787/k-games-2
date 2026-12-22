@@ -4,8 +4,6 @@
 
 #include <Windows.h>
 
-#include <cstdint>
-
 class Application final
 {
 public:
@@ -18,9 +16,7 @@ private:
     LRESULT HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
 
     bool ServiceMessages();
-    void CreateMainWindow(HINSTANCE instance, int showCommand);
-    void ApplyPendingResize();
-    void ToggleFullscreen();
+    void CreateMainWindow(HINSTANCE instance);
     void UpdateWindowTitle() const;
 
     static constexpr wchar_t WindowClassName[] = L"CppSpinningCarTestWindow";
@@ -28,12 +24,6 @@ private:
     HWND m_window = nullptr;
     Renderer m_renderer;
     bool m_minimized = false;
-    bool m_inSizeMove = false;
-    bool m_resizePending = false;
-    bool m_fullscreen = false;
     bool m_quit = false;
     int m_exitCode = 0;
-    std::uint32_t m_pendingWidth = 0;
-    std::uint32_t m_pendingHeight = 0;
-    WINDOWPLACEMENT m_windowedPlacement{.length = sizeof(WINDOWPLACEMENT)};
 };

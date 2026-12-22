@@ -29,6 +29,14 @@ int main()
             GetWindowTextW(window, title, 1024);
             return std::wstring_view(title).find(text) != std::wstring_view::npos;
         };
+        auto isFullscreen = [&] {
+            MONITORINFO monitor{.cbSize = sizeof(MONITORINFO)};
+            RECT rectangle{};
+            const LONG_PTR style = GetWindowLongPtrW(window, GWL_STYLE);
+            return GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitor) &&
+                GetWindowRect(window, &rectangle) && EqualRect(&rectangle, &monitor.rcMonitor) &&
+                (style & WS_POPUP) != 0 && (style & (WS_CAPTION | WS_THICKFRAME)) == 0;
+        };
         try
         {
             if (!wait([&] { EnumThreadWindows(uiThread, [](HWND candidate, LPARAM target) -> BOOL {
@@ -38,16 +46,19 @@ int main()
                     *reinterpret_cast<HWND*>(target) = candidate;
                     return FALSE;
                 }, reinterpret_cast<LPARAM>(&window));
-                return window && titleContains(L"Fullscreen"); }))
-                throw std::runtime_error("Application did not start in fullscreen");
-            PostMessageW(window, WM_KEYDOWN, VK_F11, 0);
-            if (!wait([&] { return titleContains(L"Windowed"); })) throw std::runtime_error("Windowed resize failed");
+                return window && titleContains(L"Car: Animated"); }))
+                throw std::runtime_error("Application did not start");
+            if (!isFullscreen()) throw std::runtime_error("Application did not start in fullscreen");
+            SendMessageW(window, WM_KEYDOWN, VK_F11, 0);
+            if (!isFullscreen()) throw std::runtime_error("F11 left fullscreen");
+            RECT suggested{.left = 100, .top = 100, .right = 1380, .bottom = 820};
+            SendMessageW(window, WM_DPICHANGED, MAKEWPARAM(96, 96), reinterpret_cast<LPARAM>(&suggested));
+            if (!isFullscreen()) throw std::runtime_error("A change of display scaling left fullscreen");
             ShowWindowAsync(window, SW_MINIMIZE);
             if (!wait([&] { return IsIconic(window) != FALSE; })) throw std::runtime_error("Minimize failed");
             ShowWindowAsync(window, SW_RESTORE);
             if (!wait([&] { return IsIconic(window) == FALSE; })) throw std::runtime_error("Restore failed");
-            PostMessageW(window, WM_KEYDOWN, VK_F11, 0);
-            if (!wait([&] { return titleContains(L"Fullscreen"); })) throw std::runtime_error("Fullscreen restore failed");
+            if (!wait(isFullscreen)) throw std::runtime_error("Restoring the window left fullscreen");
             PostMessageW(window, WM_CLOSE, 0, 0);
         }
         catch (const std::exception& e)
@@ -71,7 +82,7 @@ int main()
     catch (const std::exception& e)
     {
         done = true;
-        driver.join();
+        if (driver.joinable()) driver.join();
         std::cerr << e.what() << '\n';
         return 1;
     }

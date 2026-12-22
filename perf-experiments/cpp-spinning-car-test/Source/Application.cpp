@@ -1,5 +1,6 @@
 #include "Application.h"
 
+#include <cstdint>
 #include <cwchar>
 #include <stdexcept>
 
@@ -16,7 +17,7 @@ Application::~Application()
 int Application::Run(HINSTANCE instance, const int showCommand, const Settings& settings)
 {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    CreateMainWindow(instance, showCommand);
+    CreateMainWindow(instance);
 
     RECT clientRectangle{};
     if (!GetClientRect(m_window, &clientRectangle))
@@ -24,10 +25,11 @@ int Application::Run(HINSTANCE instance, const int showCommand, const Settings& 
         throw std::runtime_error("GetClientRect failed while initializing the renderer.");
     }
 
-    m_pendingWidth = static_cast<std::uint32_t>(clientRectangle.right - clientRectangle.left);
-    m_pendingHeight = static_cast<std::uint32_t>(clientRectangle.bottom - clientRectangle.top);
-    m_renderer.Initialize(m_window, m_pendingWidth, m_pendingHeight, settings);
-    m_resizePending = false;
+    m_renderer.Initialize(
+        m_window,
+        static_cast<std::uint32_t>(clientRectangle.right - clientRectangle.left),
+        static_cast<std::uint32_t>(clientRectangle.bottom - clientRectangle.top),
+        settings);
     UpdateWindowTitle();
 
     ShowWindow(m_window, showCommand);
@@ -40,8 +42,7 @@ int Application::Run(HINSTANCE instance, const int showCommand, const Settings& 
         {
             break;
         }
-        ApplyPendingResize();
-        if (m_minimized || m_inSizeMove)
+        if (m_minimized)
         {
             MsgWaitForMultipleObjectsEx(0, nullptr, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
             continue;
@@ -71,13 +72,11 @@ bool Application::ServiceMessages()
         DispatchMessageW(&message);
         if (m_window == nullptr) break;
     }
-    return !m_quit && m_window != nullptr && !m_minimized && !m_inSizeMove && !m_resizePending;
+    return !m_quit && m_window != nullptr && !m_minimized;
 }
 
-void Application::CreateMainWindow(HINSTANCE instance, const int showCommand)
+void Application::CreateMainWindow(HINSTANCE instance)
 {
-    static_cast<void>(showCommand);
-
     WNDCLASSEXW windowClass{
         .cbSize = sizeof(windowClass),
         .style = CS_HREDRAW | CS_VREDRAW,
@@ -91,27 +90,12 @@ void Application::CreateMainWindow(HINSTANCE instance, const int showCommand)
         throw std::runtime_error("RegisterClassExW failed.");
     }
 
-    // The app starts in borderless fullscreen on the primary display, whose top left corner is (0, 0).
+    // The app always runs in borderless fullscreen on the primary display, whose top left corner is (0, 0).
     MONITORINFO monitorInfo{.cbSize = sizeof(MONITORINFO)};
     if (!GetMonitorInfoW(MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY), &monitorInfo))
     {
         throw std::runtime_error("GetMonitorInfoW failed for the primary display.");
     }
-
-    // F11 switches to this window.
-    RECT windowRectangle{.left = 0, .top = 0, .right = 1280, .bottom = 720};
-    if (!AdjustWindowRectExForDpi(&windowRectangle, WS_OVERLAPPEDWINDOW, FALSE, 0, GetDpiForSystem()))
-    {
-        throw std::runtime_error("AdjustWindowRectExForDpi failed.");
-    }
-    const RECT& workArea = monitorInfo.rcWork;
-    OffsetRect(
-        &windowRectangle,
-        (workArea.left + workArea.right - windowRectangle.left - windowRectangle.right) / 2,
-        (workArea.top + workArea.bottom - windowRectangle.top - windowRectangle.bottom) / 2);
-    m_windowedPlacement.showCmd = SW_SHOWNORMAL;
-    m_windowedPlacement.rcNormalPosition = windowRectangle;
-    m_fullscreen = true;
 
     const RECT& monitor = monitorInfo.rcMonitor;
     m_window = CreateWindowExW(
@@ -178,39 +162,13 @@ LRESULT Application::HandleMessage(
     case WM_ERASEBKGND:
         return 1;
 
-    case WM_ENTERSIZEMOVE:
-        m_inSizeMove = true;
-        return 0;
-
-    case WM_EXITSIZEMOVE:
-        m_inSizeMove = false;
-        return 0;
-
     case WM_SIZE:
-    {
         m_minimized = wParam == SIZE_MINIMIZED;
-        if (!m_minimized)
-        {
-            m_pendingWidth = static_cast<std::uint32_t>(LOWORD(lParam));
-            m_pendingHeight = static_cast<std::uint32_t>(HIWORD(lParam));
-            m_resizePending = true;
-        }
         return 0;
-    }
 
     case WM_DPICHANGED:
-    {
-        const auto* suggestedRectangle = reinterpret_cast<const RECT*>(lParam);
-        SetWindowPos(
-            window,
-            nullptr,
-            suggestedRectangle->left,
-            suggestedRectangle->top,
-            suggestedRectangle->right - suggestedRectangle->left,
-            suggestedRectangle->bottom - suggestedRectangle->top,
-            SWP_NOACTIVATE | SWP_NOZORDER);
+        // Not the suggested size, which wouldn't cover the display.
         return 0;
-    }
 
     case WM_KEYDOWN:
         if ((lParam & (1LL << 30)) != 0)
@@ -221,11 +179,6 @@ LRESULT Application::HandleMessage(
         if (wParam == VK_ESCAPE)
         {
             DestroyWindow(window);
-            return 0;
-        }
-        if (wParam == VK_F11)
-        {
-            ToggleFullscreen();
             return 0;
         }
         if (wParam == 'S')
@@ -243,75 +196,13 @@ LRESULT Application::HandleMessage(
     return DefWindowProcW(window, message, wParam, lParam);
 }
 
-void Application::ApplyPendingResize()
-{
-    if (m_resizePending && m_window != nullptr && IsWindow(m_window) &&
-        !m_minimized && !m_inSizeMove &&
-        m_pendingWidth > 0 && m_pendingHeight > 0 && m_renderer.IsInitialized())
-    {
-        m_renderer.Resize(m_pendingWidth, m_pendingHeight);
-        m_resizePending = false;
-    }
-}
-
-void Application::ToggleFullscreen()
-{
-    if (m_window == nullptr)
-    {
-        return;
-    }
-
-    if (!m_fullscreen)
-    {
-        m_windowedPlacement.length = sizeof(WINDOWPLACEMENT);
-        GetWindowPlacement(m_window, &m_windowedPlacement);
-
-        MONITORINFO monitorInfo{.cbSize = sizeof(MONITORINFO)};
-        GetMonitorInfoW(MonitorFromWindow(m_window, MONITOR_DEFAULTTONEAREST), &monitorInfo);
-        SetWindowLongPtrW(
-            m_window,
-            GWL_STYLE,
-            (GetWindowLongPtrW(m_window, GWL_STYLE) & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW)) | WS_POPUP);
-        SetWindowPos(
-            m_window,
-            HWND_TOP,
-            monitorInfo.rcMonitor.left,
-            monitorInfo.rcMonitor.top,
-            monitorInfo.rcMonitor.right - monitorInfo.rcMonitor.left,
-            monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top,
-            SWP_FRAMECHANGED | SWP_NOOWNERZORDER);
-        m_fullscreen = true;
-    }
-    else
-    {
-        SetWindowLongPtrW(
-            m_window,
-            GWL_STYLE,
-            (GetWindowLongPtrW(m_window, GWL_STYLE) & ~static_cast<LONG_PTR>(WS_POPUP)) | WS_OVERLAPPEDWINDOW);
-        SetWindowPlacement(m_window, &m_windowedPlacement);
-        SetWindowPos(
-            m_window,
-            nullptr,
-            0,
-            0,
-            0,
-            0,
-            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOSIZE | SWP_NOZORDER);
-        m_fullscreen = false;
-    }
-
-    UpdateWindowTitle();
-}
-
 void Application::UpdateWindowTitle() const
 {
-    const wchar_t* displayState = m_fullscreen ? L"Fullscreen" : L"Windowed";
     const wchar_t* carState = m_renderer.IsStationaryCarEnabled() ? L"Stationary" : L"Animated";
     wchar_t title[512]{};
     swprintf_s(
         title,
-        L"cpp-spinning-car-test | %s | Car: %s | S: stationary car  F11: fullscreen  Esc: quit",
-        displayState,
+        L"cpp-spinning-car-test | Car: %s | S: stationary car  Esc: quit",
         carState);
     SetWindowTextW(m_window, title);
 }
