@@ -3,8 +3,11 @@
 A Rust port of [cpp-demo](../cpp-demo), to compare how fast they run. A car moves back and forth
 past a sphere while it turns, in front of a background image.
 
-It needs nothing outside of this folder except Rust, Visual Studio's C++ build tools (for the
-linker), the Windows SDK (for its shader compiler, `dxc.exe`), and the crates in `Cargo.toml`.
+Its matrices come from DirectXMath, so that they're exactly the same as cpp-demo's. DirectXMath is
+only C++ headers, so `src/matrix.cpp` makes the functions that the program uses callable from Rust.
+
+It needs nothing outside of this folder except Rust, Visual Studio's C++ build tools, the Windows
+SDK (for DirectXMath and the shader compiler, `dxc.exe`), and the crates in `Cargo.toml`.
 
 ## Build and run
 

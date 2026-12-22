@@ -11,7 +11,7 @@ use windows_bindings_raw::*;
 use windows_core::Interface;
 
 use crate::error::{Check, Error, Result};
-use crate::matrix::{self, Matrix};
+use crate::matrix::Matrix;
 use crate::orthographic::{ObjectTransforms, Projection};
 use crate::settings::Settings;
 use crate::simple_paint::GpuMaterial;
@@ -198,8 +198,8 @@ impl Renderer {
         // The sphere and the camera never move, so this is written only once.
         let sphere_radius = 0.4;
         let sphere_world =
-            matrix::scale_rotate_y_translate(sphere_radius, 0.0, [1.5, sphere_radius, -1.5]);
-        renderer.write_transforms(SPHERE_OFFSET, &sphere_world)?;
+            Matrix::scaling(sphere_radius) * Matrix::translation([1.5, sphere_radius, -1.5]);
+        renderer.write_transforms(SPHERE_OFFSET, sphere_world)?;
         Ok(renderer)
     }
 
@@ -235,10 +235,10 @@ impl Renderer {
 
     pub fn render(&mut self, frame: PreparedFrame, car_is_stationary: bool) -> Result<()> {
         let (car_x, car_angle) = self.car_position_and_angle(car_is_stationary);
-        self.write_transforms(
-            CAR_OFFSET,
-            &matrix::scale_rotate_y_translate(0.25, car_angle, [car_x, 0.0, 0.0]),
-        )?;
+        let car_world = Matrix::scaling(0.25)
+            * Matrix::rotation_y(car_angle)
+            * Matrix::translation([car_x, 0.0, 0.0]);
+        self.write_transforms(CAR_OFFSET, car_world)?;
 
         let render_target = &self.render_targets[frame.back_buffer_index as usize];
         let list = &self.gpu.list;
@@ -350,10 +350,8 @@ impl Renderer {
         (x as f32, angle as f32)
     }
 
-    fn write_transforms(&self, offset: usize, world: &Matrix) -> Result<()> {
-        let transforms = self
-            .projection
-            .object_transforms(&matrix::multiply(world, &self.view))?;
+    fn write_transforms(&self, offset: usize, world: Matrix) -> Result<()> {
+        let transforms = self.projection.object_transforms(&(world * self.view))?;
         unsafe {
             self.mapped_constants
                 .add(offset)
@@ -420,5 +418,6 @@ fn create_swap_chain(
 fn create_view() -> Matrix {
     let distance = 5.0;
     let (sin, cos) = std::f32::consts::FRAC_PI_4.sin_cos();
-    matrix::look_at_origin([distance * cos * sin, distance * sin, distance * cos * cos])
+    let eye = [distance * cos * sin, distance * sin, distance * cos * cos];
+    Matrix::look_at_rh(eye, [0.0, 0.0, 0.0], [0.0, 1.0, 0.0])
 }
