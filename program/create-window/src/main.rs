@@ -47,9 +47,7 @@ fn main() -> std::process::ExitCode {
         hInstance: instance,
         hIcon: null_mut(),
         hCursor: unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) },
-        // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
-        // color 0 from a null handle.
-        hbrBackground: (winapi::COLOR_WINDOW + 1) as usize as winapi::HBRUSH,
+        hbrBackground: (winapi::COLOR_WINDOW + 1) as winapi::HBRUSH,
         lpszMenuName: wincore::PCWSTR::null(),
         lpszClassName: APP_NAME,
         hIconSm: null_mut(),
