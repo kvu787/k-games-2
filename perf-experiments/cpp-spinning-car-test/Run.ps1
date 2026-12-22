@@ -14,11 +14,7 @@ try {
     $transcriptStarted = $true
     Write-Host "Session logs: $logFolderPath"
 
-    $presetName = if ($Configuration -ieq 'Debug') { 'RunDebug' } else { 'RunRelease' }
-    $presets = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'CMakePresets.json') -Raw | ConvertFrom-Json
-    $configurePreset = $presets.configurePresets | Where-Object { $_.name -ceq $presetName }
-    $buildDirectory = $configurePreset.binaryDir.Replace('${sourceDir}', $PSScriptRoot)
-    $applicationPath = Join-Path $buildDirectory 'cpp-spinning-car-test.exe'
+    $applicationPath = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration\cpp-spinning-car-test.exe"
     if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
         throw "No $Configuration build was found at '$applicationPath'. Run Build.cmd -Configuration $Configuration first."
     }

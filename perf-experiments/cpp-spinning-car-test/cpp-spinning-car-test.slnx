@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/ApplicationSmokeTests.vcxproj" Id="1b2b2599-81ea-418e-9bd6-a738700284a9" />
+    <Project Path="Source/SimplePaint/Tests/OrthographicTransformTests.vcxproj" Id="80ecfffc-7b17-43c9-b0ff-389472c2c751" />
+    <Project Path="Tests/PaintGeometryIntegrationTests.vcxproj" Id="ca02ff92-c1a3-4e1f-bf91-e680b4199a1f" />
+    <Project Path="Tests/RenderPipelineGpuTests.vcxproj" Id="31a118ec-8d7d-45fc-aa89-5ed4c3bd196e" />
+    <Project Path="Tests/SettingsJsonTests.vcxproj" Id="eb52302e-5c87-48c9-900b-000c539b619a" />
+    <Project Path="Tests/SettingsTests.vcxproj" Id="55e9b515-d66d-42e5-9e8f-642aa634ce26" />
+    <Project Path="Source/SimplePaint/Tests/SimplePaintGpuTests.vcxproj" Id="d74c455e-5b08-4e68-9e2a-3de806e6c468" />
+    <Project Path="Source/SimplePaint/Tests/SimplePaintTests.vcxproj" Id="4c86c31a-da9a-4701-b95a-028276455261" />
+    <Project Path="Tests/UVSphereTests.vcxproj" Id="e631537b-3556-4740-9afc-4c9c8a0d5474" />
+  </Folder>
+  <Project Path="cpp-spinning-car-test.vcxproj" Id="19c10114-9e81-4215-b84d-ee08269671f1" />
+</Solution>

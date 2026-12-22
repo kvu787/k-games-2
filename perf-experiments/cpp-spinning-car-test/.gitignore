@@ -6,3 +6,4 @@
 /MyBuildOutput/
 /MyLogOutput/
 CMakeUserPresets.json
+*.vcxproj.user

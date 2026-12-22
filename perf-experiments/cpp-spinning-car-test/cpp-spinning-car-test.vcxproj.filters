@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{58a8c7c2-b5c0-4fb5-87eb-7ee47b3b0a8e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Generated">
+      <UniqueIdentifier>{e2af7775-1122-405c-b729-5f8064e7419c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{39079745-aa09-4531-be94-513df14e713e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SimplePaint">
+      <UniqueIdentifier>{14312b74-9ddf-4f58-a44a-15c65c12b5c2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source">
+      <UniqueIdentifier>{8997bc69-cbdc-4236-929e-2fb228803e81}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Application.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Main.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\PlatformPaths.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\RenderPreparation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Renderer.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Settings.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\SettingsValidation.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\SimplePaint\Material.cpp">
+      <Filter>SimplePaint</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Application.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Generated\CarMesh.generated.h">
+      <Filter>Generated</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\JsonDeserialization.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\JsonIntegerConversion.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\PaintParameters.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\PlatformPaths.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\RenderPreparation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Renderer.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Settings.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SettingsIO.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SettingsJson.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SettingsValidation.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SimplePaint\Geometry.h">
+      <Filter>SimplePaint</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SimplePaint\Material.h">
+      <Filter>SimplePaint</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\SimplePaint\OrthographicTransforms.h">
+      <Filter>SimplePaint</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UVSphere.h">
+      <Filter>Source</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Source\Shaders\BackgroundPS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\BackgroundVS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\SimplePaintPS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\SimplePaintVS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Shaders\Background.hlsl">
+      <Filter>Shaders</Filter>
+    </None>
+    <None Include="Source\SimplePaint\SimplePaint.hlsl">
+      <Filter>SimplePaint</Filter>
+    </None>
+    <None Include="Source\SimplePaint\SimplePaintCore.hlsli">
+      <Filter>SimplePaint</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <CopyFileToFolders Include="Assets\SceneBackground.png">
+      <Filter>Assets</Filter>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Assets\Settings.json">
+      <Filter>Assets</Filter>
+    </CopyFileToFolders>
+  </ItemGroup>
+</Project>
