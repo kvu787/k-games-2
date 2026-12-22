@@ -45,7 +45,7 @@ fn main() -> std::process::ExitCode {
 
     let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
         cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
-        style: 0,
+        style: 0, // We intentionally use the option-less default style here
         lpfnWndProc: Some(window_proc),
         cbClsExtra: 0,
         cbWndExtra: 0,
@@ -62,9 +62,11 @@ fn main() -> std::process::ExitCode {
     }
 
     let window: winapi::HWND = unsafe { winapi::CreateWindowExW(
-        0,
+        0, // We intentionally use the option-less default style here
         APP_NAME,
         APP_NAME,
+        // WS_OVERLAPPEDWINDOW is a combination of several flags. It's essentially the default window that most apps want.
+        // WS_VISIBLE makes the window visible on startup.
         (winapi::WS_OVERLAPPEDWINDOW | winapi::WS_VISIBLE) as u32,
         winapi::CW_USEDEFAULT,
         winapi::CW_USEDEFAULT,
