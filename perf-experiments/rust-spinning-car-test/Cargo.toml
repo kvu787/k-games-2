@@ -1,0 +1,32 @@
+[package]
+name = "spinning-car-test-2"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[[bin]]
+name = "spinning-car-test-2"
+test = false
+
+[dependencies]
+graphics = { path = "../../Library/graphics" }
+gui-2 = { path = "../../Library/gui-2" }
+json = { path = "../../Library/json" }
+math = { path = "../../Library/math" }
+meshes = { path = "../../Library/meshes" }
+paint-settings = { path = "../../Library/paint-settings" }
+simple-paint = { path = "../../Library/simple-paint" }
+windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[build-dependencies]
+shader-compiler = { path = "../../Library/shader-compiler" }
+
+[lints]
+workspace = true
