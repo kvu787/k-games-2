@@ -3,9 +3,9 @@
 
 use std::ptr::null_mut;
 use windows_bindings_raw as winapi;
-use windows_core as win_core;
+use windows_core as wincore;
 
-const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
+const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
 /*
     How does entry work in Rust when you want a GUI Windows program?
@@ -29,9 +29,9 @@ const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
     - By default, Rust on Windows uses /ENTRY:mainCRTStartup, so you don't have to configure that
 */
 fn main() -> std::process::ExitCode {
-    let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(win_core::PCWSTR::null()) };
+    let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(wincore::PCWSTR::null()) };
     if instance.is_null() {
-        panic!("GetModuleHandleW: {}", win_core::Error::from_thread().to_string());
+        panic!("GetModuleHandleW: {}", wincore::Error::from_thread().to_string());
     }
 
     let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
@@ -46,12 +46,12 @@ fn main() -> std::process::ExitCode {
         // Windows accepts a system color in place of a brush handle. It needs the `+ 1` to tell
         // color 0 from a null handle.
         hbrBackground: (winapi::COLOR_WINDOW + 1) as usize as winapi::HBRUSH,
-        lpszMenuName: win_core::PCWSTR::null(),
+        lpszMenuName: wincore::PCWSTR::null(),
         lpszClassName: APP_NAME,
         hIconSm: null_mut(),
     };
     if unsafe { winapi::RegisterClassExW(&window_class) } == 0 {
-        panic!("RegisterClassExW: {}", win_core::Error::from_thread().to_string());
+        panic!("RegisterClassExW: {}", wincore::Error::from_thread().to_string());
     }
 
     let window: winapi::HWND = unsafe { winapi::CreateWindowExW(
@@ -69,7 +69,7 @@ fn main() -> std::process::ExitCode {
         null_mut(),
     ) };
     if window.is_null() {
-        panic!("CreateWindowExW: {}", win_core::Error::from_thread().to_string());
+        panic!("CreateWindowExW: {}", wincore::Error::from_thread().to_string());
     }
 
     let mut message: winapi::MSG = winapi::MSG::default();
@@ -85,7 +85,7 @@ fn main() -> std::process::ExitCode {
         let result: windows_core::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
-            panic!("GetMessageW: {}", win_core::Error::from_thread().to_string());
+            panic!("GetMessageW: {}", wincore::Error::from_thread().to_string());
         }
 
         if result.0 == 0 {
