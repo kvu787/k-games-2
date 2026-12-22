@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <vector>
 
 // The complete Settings.json contract. Members use the JSON property names.
@@ -10,18 +9,6 @@
 // No derived renderer data or JSON-library types belong in this model.
 struct Settings
 {
-    struct RenderPipeline
-    {
-        std::string Preset;
-        std::int32_t MaxGpuFramesInFlight;
-        std::int32_t MaxPresentLatency;
-        bool WaitForPresentation;
-        std::int32_t BackBufferCount;
-        bool AllowTearing;
-        std::string WaitStrategy;
-        bool operator==(const RenderPipeline&) const = default;
-    };
-
     struct SphereMesh
     {
         std::int32_t UResolution;
@@ -40,7 +27,6 @@ struct Settings
         bool operator==(const Paint&) const = default;
     };
 
-    RenderPipeline RenderPipeline;
     Paint SimplePaintShader_Axles;
     Paint SimplePaintShader_Body;
     Paint SimplePaintShader_Cabin;

@@ -299,7 +299,6 @@ void Renderer::Initialize(HWND window, const std::uint32_t width, const std::uin
     m_height = height;
 
     ValidateSettings(settings);
-    m_renderPipeline = ResolveRenderPipeline(settings.RenderPipeline);
     m_useSoftwareAdapter = useSoftwareAdapter;
     m_sphereUResolution = static_cast<std::uint32_t>(settings.Sphere.UResolution);
     m_sphereVResolution = static_cast<std::uint32_t>(settings.Sphere.VResolution);
@@ -1351,8 +1350,8 @@ std::wstring Renderer::RenderPipelineDescription() const
     const auto presentLimit = m_renderPipeline.waitForPresentation ? std::to_wstring(m_renderPipeline.maxPresentLatency) : L"inactive";
     const wchar_t* tearing = !m_renderPipeline.allowTearing ? L"not requested" :
         !m_tearingSupported ? L"unsupported" : L"on";
-    return std::format(L"{} | GPU:{} Present:{} Buffers:{} | {} | Tearing:{}",
-        RenderPipelinePresetName(m_renderPipeline.preset), m_renderPipeline.maxGpuFramesInFlight, presentLimit,
+    return std::format(L"GPU:{} Present:{} Buffers:{} | {} | Tearing:{}",
+        m_renderPipeline.maxGpuFramesInFlight, presentLimit,
         m_renderPipeline.backBufferCount, m_renderPipeline.waitStrategy == WaitStrategy::Event ? L"Event" : L"Spin", tearing);
 }
 

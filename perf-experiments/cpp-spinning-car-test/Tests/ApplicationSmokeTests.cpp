@@ -7,11 +7,8 @@
 #include <string>
 #include <thread>
 
-int main(int argc, char** argv)
+int main()
 {
-    const bool maximizeFps = argc > 1 && std::string_view(argv[1]) == "--maximize-fps";
-    const auto expectedRenderPipeline = maximizeFps ? L"MaximizeFps | GPU:3 Present:inactive Buffers:4 | Spin" :
-        L"Standard | GPU:2 Present:2 Buffers:3 | Event";
     const DWORD uiThread = GetCurrentThreadId();
     std::atomic<bool> done = false;
     std::string failure;
@@ -41,9 +38,8 @@ int main(int argc, char** argv)
                     *reinterpret_cast<HWND*>(target) = candidate;
                     return FALSE;
                 }, reinterpret_cast<LPARAM>(&window));
-                return window && titleContains(expectedRenderPipeline); }))
-                throw std::runtime_error("Application did not initialize the configured render pipeline");
-            if (!titleContains(L"Fullscreen")) throw std::runtime_error("Application did not start in fullscreen");
+                return window && titleContains(L"Fullscreen"); }))
+                throw std::runtime_error("Application did not start in fullscreen");
             PostMessageW(window, WM_KEYDOWN, VK_F11, 0);
             if (!wait([&] { return titleContains(L"Windowed"); })) throw std::runtime_error("Windowed resize failed");
             ShowWindowAsync(window, SW_MINIMIZE);
@@ -63,8 +59,7 @@ int main(int argc, char** argv)
     try
     {
         Application application;
-        auto settings = MakeTestSettings();
-        settings.RenderPipeline.Preset = maximizeFps ? "MaximizeFps" : "Standard";
+        const auto settings = MakeTestSettings();
         const int result = application.Run(GetModuleHandleW(nullptr), SW_SHOWNOACTIVATE, settings);
         done = true;
         driver.join();

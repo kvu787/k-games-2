@@ -101,7 +101,7 @@ private:
     bool m_stationaryCarEnabled = false;
     bool m_tearingSupported = false;
     bool m_useSoftwareAdapter = false;
-    ResolvedRenderPipeline m_renderPipeline = StandardRenderPipeline;
+    ResolvedRenderPipeline m_renderPipeline;
     UINT m_swapChainFlags = 0;
     HANDLE m_presentationEvent = nullptr;
     bool m_presentationAdmitted = false;

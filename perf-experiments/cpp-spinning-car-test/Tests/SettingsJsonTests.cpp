@@ -12,7 +12,6 @@
 
 // Settings and every nested model expose input conversion only.
 static_assert(!std::is_constructible_v<JsonIO::Json, Settings>);
-static_assert(!std::is_constructible_v<JsonIO::Json, struct Settings::RenderPipeline>);
 static_assert(!std::is_constructible_v<JsonIO::Json, Settings::SphereMesh>);
 static_assert(!std::is_constructible_v<JsonIO::Json, Settings::Paint>);
 
@@ -51,40 +50,22 @@ std::string WithIntegerToken(const nlohmann::json& document, const char* section
 
 void CheckIntegerConversion(const nlohmann::json& document)
 {
-    // This exercises nested macro mappings for every count, including controls
-    // whose application ranges are inactive for the shipped fixed preset.
-    for (const auto& preset : {"Custom", "MinimizeInputLatency"})
+    for (const auto* field : {"UResolution", "VResolution"})
     {
-        auto configured = document;
-        configured["RenderPipeline"]["Preset"] = preset;
-        for (const auto& [section, field] : {
-            std::pair{"RenderPipeline", "MaxGpuFramesInFlight"},
-            std::pair{"RenderPipeline", "MaxPresentLatency"},
-            std::pair{"RenderPipeline", "BackBufferCount"},
-            std::pair{"Sphere", "UResolution"}, std::pair{"Sphere", "VResolution"}})
+        for (const auto* token : {"8.0", "64.0", "64.", "64.5", "8e0", "8E+0", "-0.0",
+            "1e-999", "\"64\"", "\"64.0\"", "\"64.\"", "true", "false", "null",
+            "[]", "{}", "+8", "08", "0x8", "2147483648", "-2147483649",
+            "4294967304", "18446744073709551615", "18446744073709551616",
+            "-9223372036854775809", "1e999"})
+            Reject([&] { Parse(WithIntegerToken(document, "Sphere", field, token)); });
+        ValidateSettings(Parse(WithIntegerToken(document, "Sphere", field, "8")));
+        // Values that fit int32_t must reach the independent domain validator unchanged.
+        for (const auto* token : {"-2147483648", "2147483647", "-1", "-0"})
         {
-            for (const auto* token : {"8.0", "64.0", "64.", "64.5", "8e0", "8E+0", "-0.0",
-                "1e-999", "\"64\"", "\"64.0\"", "\"64.\"", "true", "false", "null",
-                "[]", "{}", "+8", "08", "0x8", "2147483648", "-2147483649",
-                "4294967304", "18446744073709551615", "18446744073709551616",
-                "-9223372036854775809", "1e999"})
-                Reject([&] { Parse(WithIntegerToken(configured, section, field, token)); });
-            ValidateSettings(Parse(WithIntegerToken(configured, section, field, "8")));
-            // Values that fit int32_t must reach the independent domain validator unchanged.
-            for (const auto* token : {"-2147483648", "2147483647", "-1", "-0"})
-            {
-                const auto parsed = Parse(WithIntegerToken(configured, section, field, token));
-                const auto actual = std::string_view(section) == "Sphere"
-                    ? (std::string_view(field) == "UResolution" ? parsed.Sphere.UResolution : parsed.Sphere.VResolution)
-                    : (std::string_view(field) == "MaxGpuFramesInFlight" ? parsed.RenderPipeline.MaxGpuFramesInFlight
-                        : std::string_view(field) == "MaxPresentLatency" ? parsed.RenderPipeline.MaxPresentLatency
-                        : parsed.RenderPipeline.BackBufferCount);
-                Require(actual == std::stoll(token));
-                if (std::string_view(section) == "Sphere" || std::string_view(preset) == "Custom")
-                    Reject([&] { ValidateSettings(parsed); });
-                else
-                    ValidateSettings(parsed);
-            }
+            const auto parsed = Parse(WithIntegerToken(document, "Sphere", field, token));
+            Require((std::string_view(field) == "UResolution" ? parsed.Sphere.UResolution : parsed.Sphere.VResolution) ==
+                std::stoll(token));
+            Reject([&] { ValidateSettings(parsed); });
         }
     }
 
@@ -115,7 +96,7 @@ int main()
         CheckIntegerConversion(document);
         const auto shipped = LoadSettings("Assets/Settings.json");
         Require(Parse(document.dump()) == shipped);
-        // Every root section and every nested field is required, including inactive controls.
+        // Every root section and every nested field is required, and none may be null.
         for (auto section = document.begin(); section != document.end(); ++section)
         {
             auto missing = document;
@@ -150,9 +131,6 @@ int main()
         tiny.replace(shift, 11, "\"Shift\":1e-999");
         ValidateSettings(Parse(tiny));
         auto custom = shipped;
-        custom.RenderPipeline = {.Preset="Custom", .MaxGpuFramesInFlight=7,
-            .MaxPresentLatency=4, .WaitForPresentation=false, .BackBufferCount=8,
-            .AllowTearing=true, .WaitStrategy="Spin"};
         custom.Sphere = {.UResolution=80, .VResolution=40};
         for (auto member : {&Settings::SimplePaintShader_Axles, &Settings::SimplePaintShader_Body,
             &Settings::SimplePaintShader_Cabin, &Settings::SimplePaintShader_Headlights,
@@ -160,9 +138,6 @@ int main()
             custom.*member = {.BaseColor={.2,.4,.6}, .Brightness=.7, .Shift=.3,
                 .RotationDegrees=123, .DarkPoint=.8, .LightPoint=.2};
         auto customDocument = document;
-        customDocument["RenderPipeline"] = {{"Preset", "Custom"},
-            {"MaxGpuFramesInFlight", 7}, {"MaxPresentLatency", 4}, {"WaitForPresentation", false},
-            {"BackBufferCount", 8}, {"AllowTearing", true}, {"WaitStrategy", "Spin"}};
         customDocument["Sphere"] = {{"UResolution", 80}, {"VResolution", 40}};
         for (const auto* section : {"SimplePaintShader_Axles", "SimplePaintShader_Body",
             "SimplePaintShader_Cabin", "SimplePaintShader_Headlights", "SimplePaintShader_Wheels",
@@ -184,9 +159,9 @@ int main()
         Require(parsed.SimplePaintShader_Body.BaseColor.size() == 4);
         Reject([&] { ValidateSettings(parsed); });
         extra = document;
-        extra["RenderPipeline"]["Preset"] = "Typo";
+        extra["Sphere"]["UResolution"] = 1;
         parsed = Parse(extra.dump());
-        Require(parsed.RenderPipeline.Preset == "Typo");
+        Require(parsed.Sphere.UResolution == 1);
         Reject([&] { ValidateSettings(parsed); });
 
         const auto path = std::filesystem::temp_directory_path() /

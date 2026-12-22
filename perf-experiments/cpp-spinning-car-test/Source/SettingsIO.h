@@ -3,5 +3,5 @@
 #include "Settings.h"
 #include <filesystem>
 
-// Reads the complete file model, validates it, and returns it without resolving presets.
+// Reads the complete file model and validates it.
 [[nodiscard]] Settings LoadSettings(const std::filesystem::path& path);

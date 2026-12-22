@@ -82,40 +82,20 @@ int main(int argc, char** argv)
             30, 30, 360, 220, nullptr, nullptr, wc.hInstance, nullptr)};
         Require(window.handle != nullptr, "Cannot create test window");
         ShowWindow(window.handle, SW_SHOWNOACTIVATE);
-        auto settings = MakeTestSettings();
-        const ResolvedRenderPipeline configurations[] = {
-            MinimizeInputLatencyRenderPipeline, StandardRenderPipeline, MaximizeFpsRenderPipeline,
-            {.maxGpuFramesInFlight=3, .maxPresentLatency=1, .waitForPresentation=false, .backBufferCount=2, .allowTearing=true, .waitStrategy=WaitStrategy::Spin},
-            {.maxGpuFramesInFlight=1, .maxPresentLatency=2, .waitForPresentation=true, .backBufferCount=3, .allowTearing=true, .waitStrategy=WaitStrategy::Event},
-            {.maxGpuFramesInFlight=1, .maxPresentLatency=1, .waitForPresentation=false, .backBufferCount=2, .allowTearing=false, .waitStrategy=WaitStrategy::Event},
-            {.maxGpuFramesInFlight=16, .maxPresentLatency=16, .waitForPresentation=true, .backBufferCount=16, .allowTearing=true, .waitStrategy=WaitStrategy::Event},
-        };
-        for (const auto& renderPipeline : configurations)
+        const auto settings = MakeTestSettings();
         {
-            settings.RenderPipeline = {
-                .Preset = renderPipeline.preset == RenderPipelinePreset::MinimizeInputLatency ? "MinimizeInputLatency" :
-                    renderPipeline.preset == RenderPipelinePreset::Standard ? "Standard" :
-                    renderPipeline.preset == RenderPipelinePreset::MaximizeFps ? "MaximizeFps" : "Custom",
-                .MaxGpuFramesInFlight = static_cast<std::int32_t>(renderPipeline.maxGpuFramesInFlight),
-                .MaxPresentLatency = static_cast<std::int32_t>(renderPipeline.maxPresentLatency),
-                .WaitForPresentation = renderPipeline.waitForPresentation,
-                .BackBufferCount = static_cast<std::int32_t>(renderPipeline.backBufferCount),
-                .AllowTearing = renderPipeline.allowTearing,
-                .WaitStrategy = renderPipeline.waitStrategy == WaitStrategy::Event ? "Event" : "Spin"
-            };
             Renderer renderer;
             renderer.Initialize(window.handle, 320, 180, settings, warp);
             RendererTestAccess::VerifyStationaryCar(renderer);
-            Require(RendererTestAccess::HasPresentationWait(renderer) == renderPipeline.waitForPresentation,
-                "Swap-chain presentation wait does not match the selected render pipeline");
+            Require(RendererTestAccess::HasPresentationWait(renderer), "The swap chain has no presentation wait");
             for (int frame = 0; frame < 24; ++frame)
             {
                 if (frame == 7) renderer.SetStationaryCarEnabled(true);
                 if (frame == 18) renderer.SetStationaryCarEnabled(false);
                 Require(renderer.PrepareFrame(Pump), "Unexpected preparation cancellation");
-                Require(renderer.PendingGpuFrames() < renderPipeline.maxGpuFramesInFlight, "GPU budget exceeded at admission");
+                Require(renderer.PendingGpuFrames() == 0, "A frame was still on the GPU at admission");
                 renderer.Render();
-                Require(renderer.PendingGpuFrames() <= renderPipeline.maxGpuFramesInFlight, "GPU budget exceeded after submission");
+                Require(renderer.PendingGpuFrames() <= 1, "More than one frame is on the GPU");
                 if (frame == 8)
                 {
                     // Cancel after an admission permit may have been consumed, then resize and resume.
@@ -136,11 +116,7 @@ int main(int argc, char** argv)
             renderer.CheckDebugMessages();
             std::wcout << renderer.RenderPipelineDescription() << L" passed\n";
         }
-        for (const auto strategy : {WaitStrategy::Event, WaitStrategy::Spin})
         {
-            settings.RenderPipeline = {.Preset = "Custom", .MaxGpuFramesInFlight = 1,
-                .MaxPresentLatency = 1, .WaitForPresentation = true, .BackBufferCount = 2, .AllowTearing = true,
-                .WaitStrategy = strategy == WaitStrategy::Event ? "Event" : "Spin"};
             Renderer renderer;
             renderer.Initialize(window.handle, 320, 180, settings, warp);
             Require(renderer.PrepareFrame(Pump), "Initial admission failed");
@@ -166,7 +142,7 @@ int main(int argc, char** argv)
             RendererTestAccess::Flush(renderer);
             renderer.CheckDebugMessages();
         }
-        std::cout << "All render pipeline queue budgets, buffer counts, resize/restore, and wait cancellation checks passed.\n";
+        std::cout << "Frame queueing, resize/restore, and wait cancellation checks passed.\n";
         return 0;
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

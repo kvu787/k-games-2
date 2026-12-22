@@ -1,13 +1,4 @@
 {
-    "RenderPipeline": {
-        "Preset": "MinimizeInputLatency",
-        "MaxGpuFramesInFlight": 2,
-        "MaxPresentLatency": 2,
-        "WaitForPresentation": true,
-        "BackBufferCount": 3,
-        "AllowTearing": false,
-        "WaitStrategy": "Event"
-    },
     "SimplePaintShader_Axles": {
         "BaseColor": [0.2159017, 0.21590173, 0.2159017],
         "Brightness": 0.5,
