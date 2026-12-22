@@ -86,7 +86,7 @@ fn main() -> std::process::ExitCode {
         //
         // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getmessagew
         //
-        let result: windows_core::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
+        let result: wincore::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
             win_error_quit("GetMessageW");
