@@ -78,8 +78,8 @@ def _engine_vector(vector) -> tuple[float, float, float]:
 
 def _generate_car_header(output_path: Path) -> tuple[int, int, str]:
     objects = [item for item in bpy.context.scene.objects if item.type == "MESH"]
-    if len(objects) != 1 or objects[0].name != "Car":
-        raise RuntimeError("Car.blend must contain exactly one mesh object named 'Car'.")
+    if len(objects) != 1 or objects[0].name != "SlopeCarBlue":
+        raise RuntimeError("Car.blend must contain exactly one mesh object named 'SlopeCarBlue'.")
 
     source_object = objects[0]
     material_names = tuple(slot.material.name for slot in source_object.material_slots)
