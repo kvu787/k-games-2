@@ -60,7 +60,7 @@ The provided transform helper accepts finite orthographic dimensions in [1e-4,1e
 | SimplePaintCore.hlsli     | Reusable paint math without bindings               |
 | SimplePaint.hlsl          | Configurable DX12 VS/PS adapter                    |
 
-The facing-lobe and anchored color-curve mathematical construction is credited to Kevin Vu. [Build and verification instructions](Usage.md#build-and-verify) run the included tests with those of `cpp-spinning-car-test`.
+The facing-lobe and anchored color-curve mathematical construction is credited to Kevin Vu. [Build and verification instructions](Usage.md#build-and-verify) run the included tests with those of `cpp-demo`.
 
 `ValidateParameters(parameters)` checks the material domain without computing GPU
 constants. `Material::Compile` also calls it before computing constants. Both APIs

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings that every project in cpp-spinning-car-test.slnx shares. -->
+<!-- Settings that every project in cpp-demo.slnx shares. -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <RootDir>$(MSBuildThisFileDirectory)</RootDir>

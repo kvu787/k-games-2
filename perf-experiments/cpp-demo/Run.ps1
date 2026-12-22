@@ -14,18 +14,18 @@ try {
     $transcriptStarted = $true
     Write-Host "Session logs: $logFolderPath"
 
-    $applicationPath = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration\cpp-spinning-car-test.exe"
+    $applicationPath = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration\cpp-demo.exe"
     if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
         throw "No $Configuration build was found at '$applicationPath'. Run Build.cmd -Configuration $Configuration first."
     }
 
-    $previousLogDirectory = $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY
+    $previousLogDirectory = $env:CPP_DEMO_LOG_DIRECTORY
     try {
-        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $logFolderPath
+        $env:CPP_DEMO_LOG_DIRECTORY = $logFolderPath
         $applicationProcess = Start-Process -FilePath $applicationPath -WorkingDirectory $PSScriptRoot -Wait -PassThru
     }
     finally {
-        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $previousLogDirectory
+        $env:CPP_DEMO_LOG_DIRECTORY = $previousLogDirectory
     }
     if ($applicationProcess.ExitCode -ne 0) {
         throw "Application exited with code $($applicationProcess.ExitCode)."

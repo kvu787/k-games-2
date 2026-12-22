@@ -101,7 +101,7 @@ void Application::CreateMainWindow(HINSTANCE instance)
     m_window = CreateWindowExW(
         0,
         WindowClassName,
-        L"cpp-spinning-car-test",
+        L"cpp-demo",
         WS_POPUP,
         monitor.left,
         monitor.top,
@@ -202,7 +202,7 @@ void Application::UpdateWindowTitle() const
     wchar_t title[512]{};
     swprintf_s(
         title,
-        L"cpp-spinning-car-test | Car: %s | S: stationary car  Esc: quit",
+        L"cpp-demo | Car: %s | S: stationary car  Esc: quit",
         carState);
     SetWindowTextW(m_window, title);
 }

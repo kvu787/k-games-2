@@ -94,8 +94,8 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 ## Build and verify
 
-The test projects in [Tests](Tests) are part of `cpp-spinning-car-test.slnx`. From the
-`cpp-spinning-car-test` folder, this builds everything and runs all of its tests:
+The test projects in [Tests](Tests) are part of `cpp-demo.slnx`. From the
+`cpp-demo` folder, this builds everything and runs all of its tests:
 
 ```powershell
 .\Build.cmd -Test

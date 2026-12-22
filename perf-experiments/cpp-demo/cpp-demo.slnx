@@ -13,5 +13,5 @@
     <Project Path="Source/SimplePaint/Tests/SimplePaintTests.vcxproj" Id="4c86c31a-da9a-4701-b95a-028276455261" />
     <Project Path="Tests/UVSphereTests.vcxproj" Id="e631537b-3556-4740-9afc-4c9c8a0d5474" />
   </Folder>
-  <Project Path="cpp-spinning-car-test.vcxproj" Id="19c10114-9e81-4215-b84d-ee08269671f1" />
+  <Project Path="cpp-demo.vcxproj" Id="19c10114-9e81-4215-b84d-ee08269671f1" />
 </Solution>

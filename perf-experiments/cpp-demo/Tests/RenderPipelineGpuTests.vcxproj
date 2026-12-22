@@ -13,7 +13,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{D74C455E-5B08-4E68-9E2A-3DE806E6C468}</ProjectGuid>
+    <ProjectGuid>{31A118EC-8D7D-45FC-AA89-5ED4C3BD196E}</ProjectGuid>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -28,7 +28,7 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="PropertySheets">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
-    <Import Project="..\..\..\Common.props" />
+    <Import Project="..\Common.props" />
   </ImportGroup>
   <ItemDefinitionGroup>
     <Link>
@@ -36,15 +36,19 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="SimplePaintGpuTests.cpp" />
-    <ClCompile Include="..\..\..\Source\SimplePaint\Material.cpp" />
+    <ClCompile Include="RenderPipelineGpuTests.cpp" />
+    <ClCompile Include="..\Source\PlatformPaths.cpp" />
+    <ClCompile Include="..\Source\RenderPreparation.cpp" />
+    <ClCompile Include="..\Source\Renderer.cpp" />
+    <ClCompile Include="..\Source\SettingsValidation.cpp" />
+    <ClCompile Include="..\Source\SimplePaint\Material.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="SimplePaintReference.h" />
+    <ClInclude Include="SettingsTestData.h" />
   </ItemGroup>
   <!-- Builds the app first, whose shaders and Assets folder this test uses. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\..\cpp-spinning-car-test.vcxproj">
+    <ProjectReference Include="..\cpp-demo.vcxproj">
       <Project>{19C10114-9E81-4215-B84D-EE08269671F1}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>

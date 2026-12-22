@@ -19,7 +19,7 @@ private:
     void CreateMainWindow(HINSTANCE instance);
     void UpdateWindowTitle() const;
 
-    static constexpr wchar_t WindowClassName[] = L"CppSpinningCarTestWindow";
+    static constexpr wchar_t WindowClassName[] = L"CppDemoWindow";
 
     HWND m_window = nullptr;
     Renderer m_renderer;

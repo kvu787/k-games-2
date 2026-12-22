@@ -80,7 +80,7 @@ try {
     }
 
     # Route native output through PowerShell so Start-Transcript records it.
-    & $msbuild 'cpp-spinning-car-test.slnx' -maxCpuCount -nologo -verbosity:minimal "-property:Configuration=$Configuration" '-property:Platform=x64' | Out-Host
+    & $msbuild 'cpp-demo.slnx' -maxCpuCount -nologo -verbosity:minimal "-property:Configuration=$Configuration" '-property:Platform=x64' | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "MSBuild exited with code $LASTEXITCODE."
     }

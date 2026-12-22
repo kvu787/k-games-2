@@ -49,7 +49,7 @@
   </ItemGroup>
   <!-- Builds the app first, whose shaders and Assets folder this test uses. -->
   <ItemGroup>
-    <ProjectReference Include="..\cpp-spinning-car-test.vcxproj">
+    <ProjectReference Include="..\cpp-demo.vcxproj">
       <Project>{19C10114-9E81-4215-B84D-EE08269671F1}</Project>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
