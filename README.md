@@ -24,6 +24,41 @@ This decision was primarily motivated by my experience working with those depend
 - Use a minimally buffered input-to-display pipeline to minimize input latency.
 - Experiment with a primarily Rust stack.
 
+# Stuff that the development machine should have
+
+- Blender
+  - Download the portable ZIP from https://www.blender.org/download/lts/
+  - Extract into `%UserProfile\program`
+- LLVM
+  - Get the Windows x64 MSI installer from https://github.com/llvm/llvm-project/releases
+  - Not all releases have an MSI for Windows x64, so use the latest one that does
+  - After running the MSI, ensure these are added to PATH:
+    - C:\Program Files\LLVM\bin
+    - %UserProfile%\AppData\Local\Python\pythoncore-3.15-64
+- Microsoft GameInput
+  - Download from https://www.nuget.org/packages/Microsoft.GameInput
+  - Extract into `%UserProfile\program`
+- Microsoft Sysinternals
+  - Download SysinternalsSuite.zip from https://learn.microsoft.com/en-us/sysinternals/downloads/
+  - Extract into `%UserProfile\program`
+- Nvidia Streamline
+  - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
+  - Extract into `%UserProfile\program`
+- PIX
+  - Download from https://devblogs.microsoft.com/pix/download/
+  - Run the MSI installer
+- PowerShell 7 or newer
+- PresentMon
+  - Download the x64 EXE from https://github.com/GameTechDev/PresentMon/releases
+  - Copy into `%UserProfile\program`
+- Python
+- Visual Studio 2026
+  - Workloads:
+    - .NET desktop development
+    - Desktop development with C++
+    - WinUI application development
+    - Game development with C++
+
 # Development rules
 
 ## Style
