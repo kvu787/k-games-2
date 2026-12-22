@@ -1,0 +1,7 @@
+/.vs/
+/Build/
+/cmake-build-*/
+/Out/
+
+/MyBuildOutput/
+/MyLogOutput/
