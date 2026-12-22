@@ -1,3 +1,5 @@
+# work in progress, don't run this
+
 # Records the frame times of cpp-spinning-car-test with PresentMon.
 #
 # Starts the app three times. Each time, it makes one recording of each condition:
@@ -93,16 +95,9 @@ public static class AppWindow
 '@
 
 function Start-App {
-    $previousLogDirectory = $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY
-    try {
-        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $outputFolder
-        # Start it hidden, because a normal start would give it keyboard focus.
-        return Start-Process -FilePath $ApplicationPath `
-            -WorkingDirectory (Split-Path $ApplicationPath) -WindowStyle Hidden -PassThru
-    }
-    finally {
-        $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $previousLogDirectory
-    }
+    $env:CPP_SPINNING_CAR_TEST_LOG_DIRECTORY = $outputFolder
+    # Start it hidden, because a normal start would give it keyboard focus.
+    return Start-Process -FilePath $ApplicationPath -WorkingDirectory (Split-Path $ApplicationPath) -PassThru
 }
 
 function Wait-AppWindow {
