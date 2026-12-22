@@ -8,6 +8,8 @@ use windows_core as win_core;
 const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
 
 /*
+    How does entry work in Rust when you want a GUI Windows program?
+
     The traditional entry for a C/C++ Windows program does this:
     - Entry function: int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, PWSTR pCmdLine, int nCmdShow)
     - Linker option: /ENTRY:wWinMainCRTStartup
