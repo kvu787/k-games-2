@@ -30,7 +30,7 @@ This decision was primarily motivated by my experience working with those depend
   - Download the portable ZIP from https://www.blender.org/download/lts/
   - Extract into `%UserProfile\program`
 - LLVM
-  - Get the Windows x64 MSI installer from https://github.com/llvm/llvm-project/releases
+  - Download and install the Windows x64 MSI from https://github.com/llvm/llvm-project/releases
   - Not all releases have an MSI for Windows x64, so use the latest one that does
   - After running the MSI, ensure these are added to PATH:
     - C:\Program Files\LLVM\bin
@@ -47,12 +47,14 @@ This decision was primarily motivated by my experience working with those depend
   - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
   - Extract into `%UserProfile\program`
 - PIX
-  - Download from https://devblogs.microsoft.com/pix/download/
-  - Run the MSI installer
+  - Download and install the MSI from https://devblogs.microsoft.com/pix/download/
 - PowerShell 7 or newer
-- PresentMon
+- PresentMon CLI
   - Download the x64 EXE from https://github.com/GameTechDev/PresentMon/releases
   - Copy into `%UserProfile\program`
+  - Also download and install the MSI to get the GUI app
+- PresentMon GUI
+  - Download and install the x64 MSI from https://github.com/GameTechDev/PresentMon/releases
 - Python
 - Visual Studio 2026
   - Workloads:
