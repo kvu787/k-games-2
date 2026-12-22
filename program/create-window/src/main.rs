@@ -1,5 +1,3 @@
-//! Opens an empty window, and exits when the user closes it.
-
 // Use the CUI subsystem so that a console is attached to output log messages.
 #![windows_subsystem = "console"]
 
