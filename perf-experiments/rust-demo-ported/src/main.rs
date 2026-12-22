@@ -66,7 +66,7 @@ fn open_log() -> Result<File> {
 }
 
 fn log_directory() -> PathBuf {
-    match std::env::var_os("RUST_SPINNING_CAR_TEST_PORTED_LOG_DIRECTORY") {
+    match std::env::var_os("RUST_DEMO_PORTED_LOG_DIRECTORY") {
         Some(directory) if !directory.is_empty() => directory.into(),
         _ => Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("MyLogOutput")
@@ -94,7 +94,7 @@ fn show_error(error: &Error) {
         MessageBoxW(
             std::ptr::null_mut(),
             PCWSTR(message.as_ptr()),
-            w!("rust-spinning-car-test-ported"),
+            w!("rust-demo-ported"),
             (MB_OK | MB_ICONERROR) as u32,
         )
     };

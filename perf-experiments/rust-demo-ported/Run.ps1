@@ -6,7 +6,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$applicationPath = Join-Path $PSScriptRoot "target\$($Configuration.ToLowerInvariant())\rust-spinning-car-test-ported.exe"
+$applicationPath = Join-Path $PSScriptRoot "target\$($Configuration.ToLowerInvariant())\rust-demo-ported.exe"
 if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
     Write-Host "'$applicationPath' was not found. Run Build.cmd -Configuration $Configuration first." -ForegroundColor Red
     exit 1
