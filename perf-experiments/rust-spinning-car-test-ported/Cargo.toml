@@ -1,0 +1,16 @@
+[workspace]
+members = [
+    "library/*",
+    "program/*",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+windows-bindgen = "0.104.0"
+windows-bindings-raw = { path = "library/windows-bindings-raw" }
+# Without its proc macros, which are for implementing COM interfaces.
+windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
