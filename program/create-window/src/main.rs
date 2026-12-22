@@ -7,6 +7,10 @@ use windows_core as wincore;
 
 const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
+fn win_error_quit(function_name: &str) {
+    panic!("Exiting because Windows function '{}' got this error: '{}'", function_name, wincore::Error::from_thread().to_string());
+}
+
 /*
     How does entry work in Rust when you want a GUI Windows program?
 
@@ -31,7 +35,7 @@ const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 fn main() -> std::process::ExitCode {
     let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(wincore::PCWSTR::null()) };
     if instance.is_null() {
-        panic!("GetModuleHandleW: {}", wincore::Error::from_thread().to_string());
+        win_error_quit("GetModuleHandleW");
     }
 
     let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
@@ -51,7 +55,7 @@ fn main() -> std::process::ExitCode {
         hIconSm: null_mut(),
     };
     if unsafe { winapi::RegisterClassExW(&window_class) } == 0 {
-        panic!("RegisterClassExW: {}", wincore::Error::from_thread().to_string());
+        win_error_quit("RegisterClassExW");
     }
 
     let window: winapi::HWND = unsafe { winapi::CreateWindowExW(
@@ -69,7 +73,7 @@ fn main() -> std::process::ExitCode {
         null_mut(),
     ) };
     if window.is_null() {
-        panic!("CreateWindowExW: {}", wincore::Error::from_thread().to_string());
+        win_error_quit("CreateWindowExW");
     }
 
     let mut message: winapi::MSG = winapi::MSG::default();
@@ -85,7 +89,7 @@ fn main() -> std::process::ExitCode {
         let result: windows_core::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
 
         if result.0 == -1 {
-            panic!("GetMessageW: {}", wincore::Error::from_thread().to_string());
+            win_error_quit("GetMessageW");
         }
 
         if result.0 == 0 {
