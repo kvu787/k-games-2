@@ -23,7 +23,7 @@ const APP_NAME: win_core::PCWSTR = win_core::w!("create-window");
         - nCmdShow: GetStartupInfoW
     - Linker option: /ENTRY:mainCRTStartup
 
-    Translate this entry into Rust with this:
+    Translate the "plain main" entry into Rust with this:
     - `int main()` becomes `fn main() -> std::process::ExitCode`
     - Use the windows-bindgen bindings for GetModuleHandleW, GetCommandLineW, and GetStartupInfoW
     - By default, Rust on Windows uses /ENTRY:mainCRTStartup, so you don't have to configure that
