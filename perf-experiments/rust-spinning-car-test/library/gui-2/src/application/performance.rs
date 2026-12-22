@@ -1,0 +1,217 @@
+// What the PerfBar shows: the frame rate, and the input latency, from when
+// GameInput got each reading that a frame took to when the display took the
+// first frame that shows it, both on the performance counter's clock.
+
+use std::collections::VecDeque;
+
+use present_timing::{Present, PresentMode, PresentTiming, StartError};
+
+use crate::platform::clock;
+
+// How far back the stats look.
+pub const WINDOW_SECONDS: f64 = 1.0;
+// How late Windows' events about presents can come: ETW's flush timer can hand
+// them over 1 to 2 seconds late. After this, a frame's present is taken as
+// lost, and so are readings that no frame has shown.
+const LATE_SECONDS: f64 = 5.0;
+// How far before its Present call's start a frame's own present time can be,
+// to be the same present.
+const MATCH_SECONDS: f64 = 0.005;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Frame {
+    // The times of the readings that the frame took, in the counter's ticks.
+    pub inputs: Vec<i64>,
+    // Right before the frame's Present call.
+    pub present: i64,
+}
+
+// One reading's input latency, in the counter's ticks.
+struct Sample {
+    // When the display took the frame that showed the reading.
+    screen: i64,
+    latency: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum LatencyState {
+    #[default]
+    Starting,
+    // Why there's none.
+    Unavailable(String),
+    Measuring,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Summary {
+    pub frames_per_second: f64,
+    // In milliseconds.
+    pub frame_time: f64,
+    pub latency: LatencyState,
+    // The input latency's samples, and their mean, in milliseconds.
+    pub samples: usize,
+    pub mean: f64,
+    // How the newest frame on the screen got there, and whether the display
+    // took it at once, instead of at its next refresh.
+    pub mode: PresentMode,
+    pub immediate: bool,
+}
+
+enum Source {
+    Timing(PresentTiming),
+    // By `known`, in tests.
+    Given,
+    Unavailable(String),
+}
+
+pub struct Performance {
+    source: Source,
+    // The frames' start times, in seconds.
+    frame_times: VecDeque<f64>,
+    // Frames whose presents aren't known yet, oldest first.
+    presented: VecDeque<Frame>,
+    // The readings of frames that didn't reach the screen, which count with
+    // the next frame that does.
+    carried: Vec<i64>,
+    samples: VecDeque<Sample>,
+    // The sum of the samples' latencies.
+    total: i64,
+    mode: PresentMode,
+    immediate: bool,
+    known: bool,
+    summary: Summary,
+}
+
+impl Performance {
+    pub fn measure(name: &str) -> Performance {
+        let source = match PresentTiming::start(name, std::process::id()) {
+            Ok(timing) => Source::Timing(timing),
+            Err(StartError::AccessDenied) => Source::Unavailable("needs the Performance Log Users group".to_string()),
+            Err(StartError::Failed(message)) => Source::Unavailable(format!("unavailable: {message}")),
+        };
+        Performance::new(source)
+    }
+
+    pub fn without_latency(reason: &str) -> Performance {
+        Performance::new(Source::Unavailable(reason.to_string()))
+    }
+
+    // For tests, which say what's known about the presents with `known`.
+    pub fn given() -> Performance {
+        Performance::new(Source::Given)
+    }
+
+    fn new(source: Source) -> Performance {
+        Performance {
+            source,
+            frame_times: VecDeque::new(),
+            presented: VecDeque::new(),
+            carried: Vec::new(),
+            samples: VecDeque::new(),
+            total: 0,
+            mode: PresentMode::Unknown,
+            immediate: false,
+            known: false,
+            summary: Summary::default(),
+        }
+    }
+
+    pub fn frame_started(&mut self, time: f64) {
+        self.frame_times.push_back(time);
+        while self.frame_times.front().is_some_and(|start| *start < time - WINDOW_SECONDS) {
+            self.frame_times.pop_front();
+        }
+    }
+
+    pub fn presented(&mut self, frame: Frame) {
+        if !matches!(self.source, Source::Unavailable(_)) {
+            self.presented.push_back(frame);
+        }
+    }
+
+    // `presents` are in the order they started.
+    pub fn known(&mut self, presents: Vec<Present>) {
+        for present in presents {
+            self.present(present);
+        }
+    }
+
+    pub fn update(&mut self) {
+        self.update_at(clock::now());
+    }
+
+    pub fn update_at(&mut self, now: i64) {
+        if let Source::Timing(timing) = &mut self.source {
+            let presents = timing.take();
+            self.known(presents);
+        }
+        let late = now - (LATE_SECONDS * clock::frequency() as f64) as i64;
+        while self.presented.front().is_some_and(|frame| frame.present < late) {
+            self.presented.pop_front();
+        }
+        self.carried.retain(|input| *input >= late);
+        let oldest = now - (WINDOW_SECONDS * clock::frequency() as f64) as i64;
+        while let Some(sample) = self.samples.pop_front_if(|sample| sample.screen <= oldest) {
+            self.total -= sample.latency;
+        }
+        self.summary = self.summarize();
+    }
+
+    pub fn summary(&self) -> &Summary {
+        &self.summary
+    }
+
+    fn present(&mut self, present: Present) {
+        let slack = (MATCH_SECONDS * clock::frequency() as f64) as i64;
+        // Frames that no present came for.
+        while self.presented.front().is_some_and(|frame| frame.present < present.start - slack) {
+            self.presented.pop_front();
+        }
+        // At more than a frame in MATCH_SECONDS, one could still be in front,
+        // and would take the next frame's present. A frame's present starts in
+        // its call, before the next frame's call.
+        while self.presented.get(1).is_some_and(|next| next.present <= present.start) {
+            self.presented.pop_front();
+        }
+        // None if the present isn't one of the main loop's.
+        let Some(frame) = self.presented.pop_front_if(|frame| frame.present <= present.start) else {
+            return;
+        };
+        self.known = true;
+        let Some(screen) = present.screen else {
+            self.carried.extend(frame.inputs);
+            return;
+        };
+        self.mode = present.mode;
+        // PresentTiming calls an immediate flip tearing, as PresentMon does.
+        self.immediate = present.tearing;
+        for input in self.carried.drain(..).chain(frame.inputs) {
+            let latency = screen - input;
+            self.samples.push_back(Sample { screen, latency });
+            self.total += latency;
+        }
+    }
+
+    fn summarize(&self) -> Summary {
+        let mut summary = Summary::default();
+        if let (Some(first), Some(last)) = (self.frame_times.front(), self.frame_times.back()) {
+            let count = self.frame_times.len() - 1;
+            if count > 0 && last > first {
+                summary.frames_per_second = count as f64 / (last - first);
+                summary.frame_time = (last - first) * 1000.0 / count as f64;
+            }
+        }
+        summary.latency = match &self.source {
+            Source::Unavailable(reason) => LatencyState::Unavailable(reason.clone()),
+            _ if !self.known => LatencyState::Starting,
+            _ => LatencyState::Measuring,
+        };
+        summary.mode = self.mode;
+        summary.immediate = self.immediate;
+        summary.samples = self.samples.len();
+        if !self.samples.is_empty() {
+            summary.mean = clock::milliseconds(self.total) / self.samples.len() as f64;
+        }
+        summary
+    }
+}

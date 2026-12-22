@@ -1,0 +1,23 @@
+[package]
+name = "simple-paint"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+# Nothing is linked. This only gives the build scripts of packages that depend
+# on this one DEP_SIMPLE_PAINT_SHADERS.
+links = "simple_paint"
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+graphics = { path = "../graphics" }
+math = { path = "../math" }
+windows-bindings-raw = { path = "../windows-bindings-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[lints]
+workspace = true
