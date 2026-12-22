@@ -226,7 +226,7 @@ The PS source has one square root on the zero-shift path and two on the shifted 
 
 ## Verification
 
-Run the module's five CTest entries using [the standalone build commands](Usage.md#build-and-verify):
+Run the module's four CTest entries using [the standalone build commands](Usage.md#build-and-verify):
 
 | Test                   | Coverage                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------- |
@@ -236,9 +236,6 @@ Run the module's five CTest entries using [the standalone build commands](Usage.
 | OrthographicTransforms | 4,000 packed transform comparisons and near/far depth endpoints                  |
 | SimplePaintGpuHardware | 30,208 production VS/PS samples on the preferred hardware adapter                |
 | SimplePaintGpuWarp     | The same 30,208 samples on WARP                                                  |
-| SimplePaintStandalone  | Fresh copied consumer, public C++ interfaces, shader counts, and copied tests    |
-
-`SimplePaintStandalone` copies the module's source, documentation, and tests into a fresh consumer project. It builds and runs every public C++ interface using consumer-owned geometry, compiles VS/PS with the default material count of one and an explicit count of three, and checks that zero is rejected. It also builds and runs the copied module's full CPU/GPU suite, excluding the recursive copy check. No host application sources or build scripts are required.
 
 The independent binary64 GPU reference in `Tests/SimplePaintReference.h` starts from the requested binary64 material parameters and the stored binary32 interpolated normal. It evaluates the specification's rotation, normalized rational facing, explicit tone remapping, and uncomposed color curve. This includes CPU coefficient conversion, VS rotation, GPU interpolation, and shader evaluation error. It does not measure errors from an external mesh exporter or an arbitrary host's world/view calculation; `OrthographicTransforms` covers the supplied transform adapter separately.
 

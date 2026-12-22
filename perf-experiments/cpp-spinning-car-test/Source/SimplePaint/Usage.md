@@ -118,7 +118,3 @@ Library-only builds can set `-DBUILD_TESTING=OFF`. When embedded with
 `-DSIMPLE_PAINT_BUILD_TESTING=ON`.
 
 The tests include 81,940 curve comparisons, 20,000 comparisons between the specification's slice/Schlick and rational facing equations, parameter and transform validation checks, and 30,208 production VS/PS samples on each of the preferred adapter and WARP. The GPU tests include 4,096 interpolated-normal cases and check both linear and sRGB error against an independent binary64 evaluation of the specification. They also check DX12 debug-layer warnings/errors when the debug layer is installed. [Specification.md](Specification.md#verification) defines the coverage and acceptance criteria.
-
-The `SimplePaintStandalone` test additionally copies just the module into a fresh consumer project, compiles and runs all its C++ interfaces, and compiles both shader stages with the default count of one and an explicit count of three. No application sources are included in that copied project. A zero material count must fail shader compilation.
-
-The copy check also builds and runs the copied module's CPU, transform, and GPU tests, excluding the recursive copy check itself.

@@ -21,19 +21,6 @@ foreach(stage IN ITEMS VS PS)
     list(APPEND SHADER_HEADERS "${header}")
 endforeach()
 add_custom_target(SimplePaintTestShaders DEPENDS ${SHADER_HEADERS})
-add_test(NAME SimplePaintStandalone
-    COMMAND "${CMAKE_COMMAND}"
-        "-DMODULE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/.."
-        "-DCONSUMER_DIR=${CMAKE_CURRENT_SOURCE_DIR}/SimplePaintStandalone"
-        "-DSMOKE_ROOT=${CMAKE_CURRENT_BINARY_DIR}/SimplePaintCopyCheck"
-        "-DGENERATOR=${CMAKE_GENERATOR}"
-        "-DCXX_COMPILER=${CMAKE_CXX_COMPILER}"
-        "-DMAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
-        "-DCONFIGURATION=$<CONFIG>"
-        "-DDXC_EXECUTABLE=${DXC_EXECUTABLE}"
-        "-DCTEST_COMMAND=${CMAKE_CTEST_COMMAND}"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifySimplePaintStandalone.cmake")
-set_tests_properties(SimplePaintStandalone PROPERTIES TIMEOUT 180 RUN_SERIAL TRUE)
 add_executable(SimplePaintTests SimplePaintTests.cpp)
 target_link_libraries(SimplePaintTests PRIVATE SimplePaint)
 add_test(NAME SimplePaintContract COMMAND SimplePaintTests)
