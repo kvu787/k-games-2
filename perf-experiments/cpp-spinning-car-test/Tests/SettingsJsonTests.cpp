@@ -150,7 +150,7 @@ int main()
         tiny.replace(shift, 11, "\"Shift\":1e-999");
         ValidateSettings(Parse(tiny));
         auto custom = shipped;
-        custom.RenderPipeline = {.Preset="Custom", .VSync=true, .MaxGpuFramesInFlight=7,
+        custom.RenderPipeline = {.Preset="Custom", .MaxGpuFramesInFlight=7,
             .MaxPresentLatency=4, .WaitForPresentation=false, .BackBufferCount=8,
             .AllowTearing=true, .WaitStrategy="Spin"};
         custom.Sphere = {.UResolution=80, .VResolution=40};
@@ -160,7 +160,7 @@ int main()
             custom.*member = {.BaseColor={.2,.4,.6}, .Brightness=.7, .Shift=.3,
                 .RotationDegrees=123, .DarkPoint=.8, .LightPoint=.2};
         auto customDocument = document;
-        customDocument["RenderPipeline"] = {{"Preset", "Custom"}, {"VSync", true},
+        customDocument["RenderPipeline"] = {{"Preset", "Custom"},
             {"MaxGpuFramesInFlight", 7}, {"MaxPresentLatency", 4}, {"WaitForPresentation", false},
             {"BackBufferCount", 8}, {"AllowTearing", true}, {"WaitStrategy", "Spin"}};
         customDocument["Sphere"] = {{"UResolution", 80}, {"VResolution", 40}};

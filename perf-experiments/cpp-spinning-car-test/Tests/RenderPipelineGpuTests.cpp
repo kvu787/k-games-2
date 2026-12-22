@@ -96,7 +96,6 @@ int main(int argc, char** argv)
                 .Preset = renderPipeline.preset == RenderPipelinePreset::MinimizeInputLatency ? "MinimizeInputLatency" :
                     renderPipeline.preset == RenderPipelinePreset::Standard ? "Standard" :
                     renderPipeline.preset == RenderPipelinePreset::MaximizeFps ? "MaximizeFps" : "Custom",
-                .VSync = renderPipeline.waitStrategy == WaitStrategy::Event,
                 .MaxGpuFramesInFlight = static_cast<std::int32_t>(renderPipeline.maxGpuFramesInFlight),
                 .MaxPresentLatency = static_cast<std::int32_t>(renderPipeline.maxPresentLatency),
                 .WaitForPresentation = renderPipeline.waitForPresentation,
@@ -107,15 +106,12 @@ int main(int argc, char** argv)
             Renderer renderer;
             renderer.Initialize(window.handle, 320, 180, settings, warp);
             RendererTestAccess::VerifyStationaryCar(renderer);
-            Require(renderer.IsVsyncEnabled() == settings.RenderPipeline.VSync, "Configured VSync ignored during initialization");
             Require(RendererTestAccess::HasPresentationWait(renderer) == renderPipeline.waitForPresentation,
                 "Swap-chain presentation wait does not match the selected render pipeline");
             for (int frame = 0; frame < 24; ++frame)
             {
-                if (frame == 6) renderer.SetVsyncEnabled(true);
                 if (frame == 7) renderer.SetStationaryCarEnabled(true);
                 if (frame == 18) renderer.SetStationaryCarEnabled(false);
-                if (frame == 12) renderer.SetVsyncEnabled(false);
                 Require(renderer.PrepareFrame(Pump), "Unexpected preparation cancellation");
                 Require(renderer.PendingGpuFrames() < renderPipeline.maxGpuFramesInFlight, "GPU budget exceeded at admission");
                 renderer.Render();
@@ -142,7 +138,7 @@ int main(int argc, char** argv)
         }
         for (const auto strategy : {WaitStrategy::Event, WaitStrategy::Spin})
         {
-            settings.RenderPipeline = {.Preset = "Custom", .VSync = false, .MaxGpuFramesInFlight = 1,
+            settings.RenderPipeline = {.Preset = "Custom", .MaxGpuFramesInFlight = 1,
                 .MaxPresentLatency = 1, .WaitForPresentation = true, .BackBufferCount = 2, .AllowTearing = true,
                 .WaitStrategy = strategy == WaitStrategy::Event ? "Event" : "Spin"};
             Renderer renderer;
@@ -170,7 +166,7 @@ int main(int argc, char** argv)
             RendererTestAccess::Flush(renderer);
             renderer.CheckDebugMessages();
         }
-        std::cout << "All render pipeline queue budgets, buffer counts, VSync changes, resize/restore, and wait cancellation checks passed.\n";
+        std::cout << "All render pipeline queue budgets, buffer counts, resize/restore, and wait cancellation checks passed.\n";
         return 0;
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

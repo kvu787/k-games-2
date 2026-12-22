@@ -40,7 +40,7 @@ int main()
                 std::string_view(name) == "MaximizeFps" ? MaximizeFpsRenderPipeline : MinimizeInputLatencyRenderPipeline));
         }
         settings = MakeTestSettings();
-        settings.RenderPipeline = {.Preset="Custom", .VSync=true, .MaxGpuFramesInFlight=16,
+        settings.RenderPipeline = {.Preset="Custom", .MaxGpuFramesInFlight=16,
             .MaxPresentLatency=1, .WaitForPresentation=false, .BackBufferCount=2,
             .AllowTearing=true, .WaitStrategy="Spin"};
         const auto resolved = ResolveRenderPipeline(settings.RenderPipeline);

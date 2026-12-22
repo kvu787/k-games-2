@@ -300,7 +300,6 @@ void Renderer::Initialize(HWND window, const std::uint32_t width, const std::uin
 
     ValidateSettings(settings);
     m_renderPipeline = ResolveRenderPipeline(settings.RenderPipeline);
-    m_vsyncEnabled = settings.RenderPipeline.VSync;
     m_useSoftwareAdapter = useSoftwareAdapter;
     m_sphereUResolution = static_cast<std::uint32_t>(settings.Sphere.UResolution);
     m_sphereVResolution = static_cast<std::uint32_t>(settings.Sphere.VResolution);
@@ -1225,8 +1224,9 @@ void Renderer::Render()
     m_commandQueue->ExecuteCommandLists(1, commandLists);
 
     const std::uint32_t presentFlags =
-        !m_vsyncEnabled && m_renderPipeline.allowTearing && m_tearingSupported ? DXGI_PRESENT_ALLOW_TEARING : 0;
-    const HRESULT presentResult = m_swapChain->Present(m_vsyncEnabled ? 1 : 0, presentFlags);
+        m_renderPipeline.allowTearing && m_tearingSupported ? DXGI_PRESENT_ALLOW_TEARING : 0;
+    // A sync interval of 0: VSync is always off.
+    const HRESULT presentResult = m_swapChain->Present(0, presentFlags);
     if (FAILED(presentResult))
     {
         if (presentResult == DXGI_ERROR_DEVICE_REMOVED || presentResult == DXGI_ERROR_DEVICE_RESET)
@@ -1350,7 +1350,7 @@ std::wstring Renderer::RenderPipelineDescription() const
 {
     const auto presentLimit = m_renderPipeline.waitForPresentation ? std::to_wstring(m_renderPipeline.maxPresentLatency) : L"inactive";
     const wchar_t* tearing = !m_renderPipeline.allowTearing ? L"not requested" :
-        !m_tearingSupported ? L"unsupported" : m_vsyncEnabled ? L"inactive (VSync)" : L"on";
+        !m_tearingSupported ? L"unsupported" : L"on";
     return std::format(L"{} | GPU:{} Present:{} Buffers:{} | {} | Tearing:{}",
         RenderPipelinePresetName(m_renderPipeline.preset), m_renderPipeline.maxGpuFramesInFlight, presentLimit,
         m_renderPipeline.backBufferCount, m_renderPipeline.waitStrategy == WaitStrategy::Event ? L"Event" : L"Spin", tearing);

@@ -10,7 +10,7 @@
     inline void from_json(const JsonIO::Json& nlohmann_json_j, Type& nlohmann_json_t) \
     { NLOHMANN_JSON_EXPAND(NLOHMANN_JSON_PASTE(NLOHMANN_JSON_FROM, __VA_ARGS__)) }
 DEFINE_SETTINGS_FROM_JSON(struct Settings::RenderPipeline,
-    Preset, VSync, MaxGpuFramesInFlight, MaxPresentLatency, WaitForPresentation,
+    Preset, MaxGpuFramesInFlight, MaxPresentLatency, WaitForPresentation,
     BackBufferCount, AllowTearing, WaitStrategy)
 
 DEFINE_SETTINGS_FROM_JSON(Settings::SphereMesh,

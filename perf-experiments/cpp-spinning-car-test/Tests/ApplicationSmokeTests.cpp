@@ -44,9 +44,6 @@ int main(int argc, char** argv)
                 return window && titleContains(expectedRenderPipeline); }))
                 throw std::runtime_error("Application did not initialize the configured render pipeline");
             if (!titleContains(L"Fullscreen")) throw std::runtime_error("Application did not start in fullscreen");
-            if (!titleContains(L"VSync: Off")) throw std::runtime_error("Initial VSync was not applied from settings");
-            PostMessageW(window, WM_KEYDOWN, 'V', 0);
-            if (!wait([&] { return titleContains(L"VSync: On"); })) throw std::runtime_error("VSync hotkey failed");
             PostMessageW(window, WM_KEYDOWN, VK_F11, 0);
             if (!wait([&] { return titleContains(L"Windowed"); })) throw std::runtime_error("Windowed resize failed");
             ShowWindowAsync(window, SW_MINIMIZE);
@@ -55,9 +52,6 @@ int main(int argc, char** argv)
             if (!wait([&] { return IsIconic(window) == FALSE; })) throw std::runtime_error("Restore failed");
             PostMessageW(window, WM_KEYDOWN, VK_F11, 0);
             if (!wait([&] { return titleContains(L"Fullscreen"); })) throw std::runtime_error("Fullscreen restore failed");
-            PostMessageW(window, WM_KEYDOWN, 'V', 0);
-            if (!wait([&] { return titleContains(L"VSync: Off") && titleContains(expectedRenderPipeline); }))
-                throw std::runtime_error("VSync toggle changed the render pipeline preset");
             PostMessageW(window, WM_CLOSE, 0, 0);
         }
         catch (const std::exception& e)
@@ -76,7 +70,7 @@ int main(int argc, char** argv)
         driver.join();
         if (!failure.empty()) throw std::runtime_error(failure);
         if (result != 0) throw std::runtime_error("Application returned failure");
-        std::cout << "Application initialization, VSync hotkeys, fullscreen, minimize/restore, and close passed.\n";
+        std::cout << "Application initialization, fullscreen, minimize/restore, and close passed.\n";
         return 0;
     }
     catch (const std::exception& e)

@@ -13,7 +13,6 @@ struct Settings
     struct RenderPipeline
     {
         std::string Preset;
-        bool VSync;
         std::int32_t MaxGpuFramesInFlight;
         std::int32_t MaxPresentLatency;
         bool WaitForPresentation;

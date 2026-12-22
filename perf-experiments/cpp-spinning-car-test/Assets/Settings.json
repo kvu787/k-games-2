@@ -1,6 +1,5 @@
 {
     "RenderPipeline": {
-        "VSync": false,
         "Preset": "MinimizeInputLatency",
         "MaxGpuFramesInFlight": 2,
         "MaxPresentLatency": 2,
