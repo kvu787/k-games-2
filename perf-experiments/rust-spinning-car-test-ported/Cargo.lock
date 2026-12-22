@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "app"
+version = "0.1.0"
+dependencies = [
+ "windows-bindings-raw",
+ "windows-core",
+]
+
+[[package]]
 name = "generate-windows-bindings"
 version = "0.1.0"
 dependencies = [
