@@ -22,7 +22,7 @@ inverts the ramp, and equal ones give a constant color.
 ## Use from a Rust package
 
 Depend on the crate, and compile the shaders in your `build.rs`, with
-[Library/shader-compiler](../shader-compiler/README.md) and the number of materials that you bind:
+[library/shader-compiler](../shader-compiler/README.md) and the number of materials that you bind:
 
 ```rust
 let shaders = PathBuf::from(std::env::var("DEP_SIMPLE_PAINT_SHADERS").unwrap());

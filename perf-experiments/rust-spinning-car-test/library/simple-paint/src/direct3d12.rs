@@ -1,5 +1,5 @@
 // The pipelines of SimplePaint.hlsl and Unlit.hlsl, and meshes in GPU memory,
-// for hosts that draw with Library/graphics. The host owns the constant
+// for hosts that draw with library/graphics. The host owns the constant
 // buffers, and keeps them from changing while the GPU reads them.
 
 use graphics::{Gpu, UploadBuffer, bytecode, create_buffer, transition};

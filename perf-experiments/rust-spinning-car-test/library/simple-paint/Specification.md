@@ -1,6 +1,6 @@
 # SimplePaint specification
 
-This is the specification for the SimplePaint module in this folder. It defines the real-number appearance, accepted machine inputs, finite-precision evaluation, geometry requirements, GPU layout, and verification criteria. The Rust/HLSL sources implement this contract; [Test/simple-paint](../../Test/simple-paint) verifies it. [Usage.md](Usage.md) explains the controls and integration.
+This is the specification for the SimplePaint module in this folder. It defines the real-number appearance, accepted machine inputs, finite-precision evaluation, geometry requirements, GPU layout, and verification criteria. The Rust/HLSL sources implement this contract; `Test/simple-paint` verifies it. [Usage.md](Usage.md) explains the controls and integration.
 
 ## Purpose and abstract interface
 
@@ -204,7 +204,7 @@ Combined with the mesh cone condition, these transforms keep interpolated normal
 
 ## Encapsulation, layout, and DX12 integration
 
-This folder is the complete module: the `simple_paint` crate, its shaders, and its documentation. `src/material.rs` owns parameters, validation, sRGB conversion, coefficient construction, and the GPU ABI, independent of DirectX types and scene settings. `src/geometry.rs` owns reusable mesh validation. `src/orthographic.rs` owns the optional transform adapter, built on [Library/math](../math/README.md), which follows DirectXMath's conventions. `src/direct3d12.rs` owns the optional pipeline and mesh helpers for hosts that draw with [Library/graphics](../graphics/README.md). `SimplePaintCore.hlsli` owns rotation, facing, and color evaluation and declares no bindings or material counts. `SimplePaint.hlsl` provides a reusable DX12 adapter whose `SIMPLE_PAINT_MATERIAL_COUNT` defaults to one; the host configures the count for both stages. Serialization, constant buffers, and synchronization belong to the host.
+This folder is the complete module: the `simple_paint` crate, its shaders, and its documentation. `src/material.rs` owns parameters, validation, sRGB conversion, coefficient construction, and the GPU ABI, independent of DirectX types and scene settings. `src/geometry.rs` owns reusable mesh validation. `src/orthographic.rs` owns the optional transform adapter, built on [library/math](../math/README.md), which follows DirectXMath's conventions. `src/direct3d12.rs` owns the optional pipeline and mesh helpers for hosts that draw with [library/graphics](../graphics/README.md). `SimplePaintCore.hlsli` owns rotation, facing, and color evaluation and declares no bindings or material counts. `SimplePaint.hlsl` provides a reusable DX12 adapter whose `SIMPLE_PAINT_MATERIAL_COUNT` defaults to one; the host configures the count for both stages. Serialization, constant buffers, and synchronization belong to the host.
 
 | Byte offset | Rust field         | HLSL field      | Meaning                                   |
 | ----------- | ------------------ | --------------- | ----------------------------------------- |

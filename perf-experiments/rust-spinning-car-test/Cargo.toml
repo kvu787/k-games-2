@@ -1,3 +1,20 @@
+[workspace]
+members = ["library/*"]
+
+[workspace.package]
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+# Without its proc macros, which are for implementing COM interfaces.
+windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
+
+[workspace.lints.clippy]
+# Most are unsafe because they call the Windows API, not for what their callers must
+# do.
+missing_safety_doc = "allow"
+# Windows checks its handles, and never lets its callers dereference them.
+not_unsafe_ptr_arg_deref = "allow"
+
 [package]
 name = "spinning-car-test-2"
 version = "0.1.0"
@@ -13,20 +30,20 @@ name = "spinning-car-test-2"
 test = false
 
 [dependencies]
-graphics = { path = "../../Library/graphics" }
-gui-2 = { path = "../../Library/gui-2" }
-json = { path = "../../Library/json" }
-math = { path = "../../Library/math" }
-meshes = { path = "../../Library/meshes" }
-paint-settings = { path = "../../Library/paint-settings" }
-simple-paint = { path = "../../Library/simple-paint" }
-windows-bindings-raw = { path = "../../Library/windows-bindings-raw" }
+graphics = { path = "library/graphics" }
+gui-2 = { path = "library/gui-2" }
+json = { path = "library/json" }
+math = { path = "library/math" }
+meshes = { path = "library/meshes" }
+paint-settings = { path = "library/paint-settings" }
+simple-paint = { path = "library/simple-paint" }
+windows-bindings-raw = { path = "library/windows-bindings-raw" }
 
 [dependencies.windows-core]
 workspace = true
 
 [build-dependencies]
-shader-compiler = { path = "../../Library/shader-compiler" }
+shader-compiler = { path = "library/shader-compiler" }
 
 [lints]
 workspace = true

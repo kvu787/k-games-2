@@ -1,5 +1,5 @@
 // Additions to the Windows API bindings, which go in
-// Library/windows-bindings-raw.
+// library/windows-bindings-raw.
 
 use core::ffi::c_void;
 

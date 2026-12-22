@@ -4,8 +4,8 @@
 use std::fmt::Write;
 use std::path::PathBuf;
 
-// From the repository's root.
-const MODEL: &str = "Program/veehiicuul/Models/SlopeCar.glb";
+// From the project's root.
+const MODEL: &str = "library/meshes/models/SlopeCar.glb";
 
 // Each part's constant, and its material's name in the file. A constant's value
 // is its place here.
@@ -59,7 +59,7 @@ fn main() {
         code.push_str(text);
         code.push('\n');
     };
-    line("// Made by Library/meshes/build.rs from Program/veehiicuul/Models/SlopeCar.glb.");
+    line("// Made by library/meshes/build.rs from library/meshes/models/SlopeCar.glb.");
     line("");
     line("use simple_paint::Vertex;");
     line("");

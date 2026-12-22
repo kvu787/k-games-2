@@ -2,8 +2,8 @@
 
 NVIDIA Reflex for a Direct3D 12 program, through NVIDIA's
 [Streamline](https://github.com/NVIDIA-RTX/Streamline) SDK 2.14.16, hooked by hand.
-[Library/graphics](../graphics/README.md) starts its session, and
-[Library/gui-2](../gui-2/README.md) paces every frame with it.
+[library/graphics](../graphics/README.md) starts its session, and
+[library/gui-2](../gui-2/README.md) paces every frame with it.
 
 ## What's in `bin`
 

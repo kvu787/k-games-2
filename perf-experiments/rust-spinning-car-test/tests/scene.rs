@@ -83,7 +83,7 @@ fn close(a: [u8; 4], b: [u8; 4]) -> bool {
 fn a_frame_draws_the_scene_under_the_card() {
     let mut gpu = Gpu::new(AdapterChoice::HighPerformance).unwrap();
     let mut app = car();
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/TestOutput");
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/TestOutput");
     std::fs::create_dir_all(&folder).unwrap();
     let background = BACKGROUND.map(|channel| (channel * 255.0).round() as u8);
     let height = WINDOW_HEIGHT;

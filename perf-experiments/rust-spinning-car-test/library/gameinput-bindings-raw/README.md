@@ -2,7 +2,7 @@
 
 Rust bindings for the whole GameInput API, as the Microsoft.GameInput 4.1.327 NuGet package declares
 it. This crate holds only what `windows-bindgen` generates, and `GameInputCreate`, the counterpart
-of the inline function in `GameInput.h`. [Library/game-input](../game-input/README.md) starts
+of the inline function in `GameInput.h`. [library/game-input](../game-input/README.md) starts
 GameInput.
 
 GameInput has C++ headers but no Windows metadata, which `windows-bindgen` reads. So the `.rdl`

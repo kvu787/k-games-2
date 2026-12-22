@@ -1,4 +1,4 @@
-// The car in Program/veehiicuul/Models/SlopeCar.glb. Y is up, its front is
+// The car in models/SlopeCar.glb. Y is up, its front is
 // toward +Z, and its wheels are on Y = 0.
 pub mod car {
     include!(concat!(env!("OUT_DIR"), "/car.rs"));

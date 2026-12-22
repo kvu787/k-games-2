@@ -1,7 +1,7 @@
 # Antialiasing
 
 Draws pixel art anywhere between the screen's pixels, antialiased, into
-[Library/graphics](../graphics/README.md)' frames.
+[library/graphics](../graphics/README.md)' frames.
 
 ```rust
 use antialiasing::AntialiasedSprite;
