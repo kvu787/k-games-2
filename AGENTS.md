@@ -8,6 +8,10 @@
 - Various programs: `%UserProfile%\Program\`
 - Various external repositories: `%UserProfile%\RepositoryExternal\`
 
+# Tools
+
+The tools you can use include but are not limited to "[Stuff that the development machine should have](README.md#stuff-that-the-development-machine-should-have)".
+
 # Ignore human notes
 
 You must ignore `human_notes.md`.
