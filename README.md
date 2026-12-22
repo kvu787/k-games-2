@@ -44,7 +44,7 @@ This decision was primarily motivated by my experience working with those depend
   - Download SysinternalsSuite.zip from https://learn.microsoft.com/en-us/sysinternals/downloads/
   - Extract into `%UserProfile\program`
 - Nvidia FrameView
-  - Download from https://www.nvidia.com/en-us/geforce/technologies/frameview/
+  - Download and install from https://www.nvidia.com/en-us/geforce/technologies/frameview/
 - Nvidia Streamline
   - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
   - Extract into `%UserProfile\program`
