@@ -204,7 +204,7 @@ Combined with the mesh cone condition, these transforms keep interpolated normal
 
 ## Encapsulation, layout, and DX12 integration
 
-This folder is the complete copyable module, with its own CMake target and integration README. `Material.*` owns parameters, validation, sRGB conversion, coefficient construction, and the GPU ABI. It is a C++20 library independent of DirectX types and scene settings. `Geometry.h` owns reusable mesh validation. `OrthographicTransforms.h` owns the optional DirectXMath transform adapter. `SimplePaintCore.hlsli` owns rotation, facing, and color evaluation and declares no bindings or material counts. `SimplePaint.hlsl` provides a reusable DX12 adapter whose `SIMPLE_PAINT_MATERIAL_COUNT` defaults to one; the host configures the count for both stages. Serialization, GPU resources, and synchronization belong to the host.
+This folder is the complete copyable module, with its own integration README. `Material.*` owns parameters, validation, sRGB conversion, coefficient construction, and the GPU ABI. It is a C++20 library independent of DirectX types and scene settings. `Geometry.h` owns reusable mesh validation. `OrthographicTransforms.h` owns the optional DirectXMath transform adapter. `SimplePaintCore.hlsli` owns rotation, facing, and color evaluation and declares no bindings or material counts. `SimplePaint.hlsl` provides a reusable DX12 adapter whose `SIMPLE_PAINT_MATERIAL_COUNT` defaults to one; the host configures the count for both stages. Serialization, GPU resources, and synchronization belong to the host.
 
 | Byte offset | C++ / HLSL field | Meaning                                   |
 | ----------- | ---------------- | ----------------------------------------- |
@@ -226,7 +226,7 @@ The PS source has one square root on the zero-shift path and two on the shifted 
 
 ## Verification
 
-Run the module's four CTest entries using [the standalone build commands](Usage.md#build-and-verify):
+Run the module's four tests using [the build command](Usage.md#build-and-verify):
 
 | Test                   | Coverage                                                                         |
 | ---------------------- | -------------------------------------------------------------------------------- |
@@ -243,4 +243,4 @@ The regression acceptance criterion is finite output in [0,1], alpha exactly one
 
 The deterministic suite covers boundaries, peaks, poles, both sides of the silhouette, inverted and constant tone ranges, scaled normals, interpolation, and random cases. It is not an exhaustive proof over all binary64 parameter combinations or a promise of bitwise identity across GPU drivers. The abstract equivalence and positive-denominator arguments are analytic; the finite-precision error criterion is tested. Rerun the GPU tests when changing the compiler, arithmetic, accepted limits, or target hardware. Host applications must additionally test their own mesh validation and rendering integration.
 
-An optional GPU-timestamp microbenchmark is available as `BuildOutput/Tests/SimplePaintGpuTests.exe --benchmark` after the standalone Ninja build described in Usage.md. It times 128 warmed 1024x1024 draws for Shift=0 and Shift=0.6, using constant normals and a float4 render target. It excludes CPU submission, setup, and readback; its output is not a whole-scene FPS prediction.
+An optional GPU-timestamp microbenchmark is available as `MyBuildOutput\Release\SimplePaintGpuTests.exe --benchmark` in the `cpp-spinning-car-test` folder after the build described in Usage.md. It times 128 warmed 1024x1024 draws for Shift=0 and Shift=0.6, using constant normals and a float4 render target. It excludes CPU submission, setup, and readback; its output is not a whole-scene FPS prediction.

@@ -40,21 +40,14 @@ There is no positive facing cutoff. Back-facing normals and exact silhouette nor
 
 ## Embed in a C++/DX12 project
 
-Copy the entire [SimplePaint](README.md) folder into your project's source or vendor directory. It includes every C++ and HLSL dependency, its own CMake target, and the specification, usage guide, and tests:
+Copy the entire [SimplePaint](README.md) folder into your project's source or vendor directory. It includes every C++ and HLSL dependency, and the specification, usage guide, and tests:
 
 - [Material.h](Material.h) and [Material.cpp](Material.cpp): validated C++20 parameters and GPU constant compilation, with no DirectX dependencies.
 - [Geometry.h](Geometry.h): validation for indexed triangle meshes.
 - [SimplePaintCore.hlsli](SimplePaintCore.hlsli): the binding-independent HLSL functions.
 - [OrthographicTransforms.h](OrthographicTransforms.h) and [SimplePaint.hlsl](SimplePaint.hlsl): DirectXMath transform helper and configurable DX12 vertex/pixel shader adapter.
 
-Keep the copied folder named `SimplePaint` and use its CMake target:
-
-```cmake
-add_subdirectory(Vendor/SimplePaint)
-target_link_libraries(MyApp PRIVATE SimplePaint)
-```
-
-Without CMake, compile the copied `Material.cpp` as C++20 and add the folder's parent directory to your C++ include paths. Only the optional transform helper needs DirectXMath from the Windows SDK. The host owns DXC compilation and GPU resource setup. Compile each material once when its settings change:
+Keep the copied folder named `SimplePaint`, compile its `Material.cpp` as C++20, and add the folder's parent directory to your C++ include paths. Only the optional transform helper needs DirectXMath from the Windows SDK. The host owns DXC compilation and GPU resource setup. Compile each material once when its settings change:
 
 ```cpp
 #include "SimplePaint/Material.h"
@@ -101,20 +94,15 @@ The shader returns **linear RGB**, with alpha 1 supplied by the adapter. Encode 
 
 ## Build and verify
 
-From a Visual Studio x64 developer shell with Windows SDK DXC available, run
-these commands from the SimplePaint folder (CMake 3.21 or newer):
+The test projects in [Tests](Tests) are part of `cpp-spinning-car-test.slnx`. From the
+`cpp-spinning-car-test` folder, this builds everything and runs all of its tests:
 
-```text
-cmake -S . -B BuildOutput -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build BuildOutput
-ctest --test-dir BuildOutput --output-on-failure
+```powershell
+.\Build.cmd -Test
 ```
 
-Use `-B BuildOutputDebug -DCMAKE_BUILD_TYPE=Debug` for Debug checks.
+Add `-Configuration Debug` for Debug checks.
 Tests require Windows 11 x64, DirectXMath, DXC, and Shader Model 6.0 runtimes
 for the preferred hardware adapter and WARP.
-Library-only builds can set `-DBUILD_TESTING=OFF`. When embedded with
-`add_subdirectory`, tests default off; enable them with
-`-DSIMPLE_PAINT_BUILD_TESTING=ON`.
 
 The tests include 81,940 curve comparisons, 20,000 comparisons between the specification's slice/Schlick and rational facing equations, parameter and transform validation checks, and 30,208 production VS/PS samples on each of the preferred adapter and WARP. The GPU tests include 4,096 interpolated-normal cases and check both linear and sRGB error against an independent binary64 evaluation of the specification. They also check DX12 debug-layer warnings/errors when the debug layer is installed. [Specification.md](Specification.md#verification) defines the coverage and acceptance criteria.

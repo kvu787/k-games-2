@@ -6,14 +6,7 @@ Copy the **entire `SimplePaint` folder** into another project's source or vendor
 
 ## Build the C++ library
 
-With CMake, keep the folder name `SimplePaint` and add:
-
-```cmake
-add_subdirectory(Vendor/SimplePaint)
-target_link_libraries(MyApp PRIVATE SimplePaint)
-```
-
-Include headers as `#include "SimplePaint/Material.h"`. The target provides the parent include directory and requires C++20. Without CMake, compile `Material.cpp` and add the copied folder's parent to your include paths. `Material.h`, `Material.cpp`, and `Geometry.h` use only the standard library. `OrthographicTransforms.h` additionally requires DirectXMath, available in the Windows SDK for DX12 projects. The CMake target does not compile shaders automatically; the host owns shader compilation, bindings, and GPU resources.
+Include headers as `#include "SimplePaint/Material.h"`. Keep the folder name `SimplePaint`, compile `Material.cpp` as C++20, and add the copied folder's parent to your include paths. `Material.h`, `Material.cpp`, and `Geometry.h` use only the standard library. `OrthographicTransforms.h` additionally requires DirectXMath, available in the Windows SDK for DX12 projects. The host owns shader compilation, bindings, and GPU resources.
 
 ## Compile a material
 
@@ -66,9 +59,8 @@ The provided transform helper accepts finite orthographic dimensions in [1e-4,1e
 | OrthographicTransforms.h  | Validated DirectXMath transforms for the sample VS |
 | SimplePaintCore.hlsli     | Reusable paint math without bindings               |
 | SimplePaint.hlsl          | Configurable DX12 VS/PS adapter                    |
-| CMakeLists.txt            | C++ library target, usable after copying           |
 
-The facing-lobe and anchored color-curve mathematical construction is credited to Kevin Vu. [Build and verification instructions](Usage.md#build-and-verify) run the included tests without host application sources or build scripts.
+The facing-lobe and anchored color-curve mathematical construction is credited to Kevin Vu. [Build and verification instructions](Usage.md#build-and-verify) run the included tests with those of `cpp-spinning-car-test`.
 
 `ValidateParameters(parameters)` checks the material domain without computing GPU
 constants. `Material::Compile` also calls it before computing constants. Both APIs

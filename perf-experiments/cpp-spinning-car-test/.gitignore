@@ -1,9 +1,4 @@
 /.vs/
-/Build/
-/cmake-build-*/
-/Out/
-
 /MyBuildOutput/
 /MyLogOutput/
-CMakeUserPresets.json
 *.vcxproj.user
