@@ -38,6 +38,11 @@ fn main() -> std::process::ExitCode {
         win_error_quit("GetModuleHandleW");
     }
 
+    let cursor: winapi::HCURSOR = unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) };
+    if cursor.is_null() {
+        win_error_quit("LoadCursorW");
+    }
+
     let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
         cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
         style: 0,
@@ -46,7 +51,7 @@ fn main() -> std::process::ExitCode {
         cbWndExtra: 0,
         hInstance: instance,
         hIcon: null_mut(),
-        hCursor: unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) },
+        hCursor: cursor,
         hbrBackground: (winapi::COLOR_WINDOW + 1) as winapi::HBRUSH,
         lpszMenuName: wincore::PCWSTR::null(),
         lpszClassName: APP_NAME,
