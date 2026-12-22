@@ -2,8 +2,8 @@ use std::path::Path;
 
 use gui_2::{Headless, InfoCard, Settings, Startup};
 use simple_paint::Material;
-use rust_spinning_car_test::settings::SceneSettings;
-use rust_spinning_car_test::spinning_car::SpinningCar;
+use rust_demo::settings::SceneSettings;
+use rust_demo::spinning_car::SpinningCar;
 
 #[test]
 fn the_defaults_are_materials_that_simple_paint_accepts() {

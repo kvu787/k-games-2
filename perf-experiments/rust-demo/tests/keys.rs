@@ -1,10 +1,10 @@
 use std::f32::consts::FRAC_PI_2;
 
 use gui_2::{Event, Headless, InfoCard, Input, Key, Modifiers};
-use rust_spinning_car_test::controls::toggles_stationary;
-use rust_spinning_car_test::scene::car_placement;
-use rust_spinning_car_test::settings::SceneSettings;
-use rust_spinning_car_test::spinning_car::SpinningCar;
+use rust_demo::controls::toggles_stationary;
+use rust_demo::scene::car_placement;
+use rust_demo::settings::SceneSettings;
+use rust_demo::spinning_car::SpinningCar;
 
 fn car() -> Headless<SpinningCar> {
     Headless::new(SpinningCar::new(SceneSettings::default()))
@@ -27,7 +27,7 @@ fn s_keeps_the_car_in_the_middle_and_lets_it_move() {
 fn f2_hides_and_shows_the_card() {
     let mut app = car();
     assert!(app.program.text_shown);
-    assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("rust-spinning-car-test"));
+    assert_eq!(app.label(InfoCard::NAME).as_deref(), Some("rust-demo"));
     app.key(Key::F2);
     assert!(!app.program.text_shown);
     assert!(!app.shows(InfoCard::NAME));

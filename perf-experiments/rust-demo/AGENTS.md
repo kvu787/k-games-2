@@ -1,4 +1,4 @@
-# rust-spinning-car-test
+# rust-demo
 
 - Keep the widgets to the PerfBar and the card of text at the bottom left.
 - Every frame draws the whole scene. Don't bake parts of it into images.

@@ -1,4 +1,4 @@
-# rust-spinning-car-test
+# rust-demo
 
 A car that moves and spins past a sphere, on [library/gui-2](library/gui-2/README.md).
 
