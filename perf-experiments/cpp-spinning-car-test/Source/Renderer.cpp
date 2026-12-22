@@ -303,10 +303,6 @@ void Renderer::Initialize(HWND window, const std::uint32_t width, const std::uin
     m_sphereUResolution = static_cast<std::uint32_t>(settings.Sphere.UResolution);
     m_sphereVResolution = static_cast<std::uint32_t>(settings.Sphere.VResolution);
     m_paintMaterials = CompilePaintMaterials(settings);
-    m_frames.resize(m_renderPipeline.maxGpuFramesInFlight);
-    m_renderTargets.resize(m_renderPipeline.backBufferCount);
-    m_backBufferFences.resize(m_renderPipeline.backBufferCount);
-    m_materialConstantOffset = ObjectConstantStride * ObjectsPerFrame * m_renderPipeline.maxGpuFramesInFlight;
     CreateDevice();
     CreateSwapChain();
     CreateDescriptorHeaps();
@@ -319,7 +315,6 @@ void Renderer::Initialize(HWND window, const std::uint32_t width, const std::uin
 
     m_animationStart = std::chrono::steady_clock::now();
     m_initialized = true;
-    OutputDebugStringW((RenderPipelineDescription() + L"\n").c_str());
 }
 
 void Renderer::CreateDevice()
@@ -424,8 +419,8 @@ void Renderer::CreateDevice()
 
 void Renderer::CreateSwapChain()
 {
-    m_swapChainFlags = m_renderPipeline.allowTearing && m_tearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0u;
-    if (m_renderPipeline.waitForPresentation) m_swapChainFlags |= DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+    m_swapChainFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+    if (m_tearingSupported) m_swapChainFlags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
     DXGI_SWAP_CHAIN_DESC1 description{
         .Width = m_width,
         .Height = m_height,
@@ -433,7 +428,7 @@ void Renderer::CreateSwapChain()
         .Stereo = FALSE,
         .SampleDesc = {.Count = 1, .Quality = 0},
         .BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT,
-        .BufferCount = m_renderPipeline.backBufferCount,
+        .BufferCount = BackBufferCount,
         .Scaling = DXGI_SCALING_STRETCH,
         .SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD,
         .AlphaMode = DXGI_ALPHA_MODE_IGNORE,
@@ -451,12 +446,9 @@ void Renderer::CreateSwapChain()
             &swapChain),
         "CreateSwapChainForHwnd");
     Check(swapChain.As(&m_swapChain), "Query IDXGISwapChain3");
-    if (m_renderPipeline.waitForPresentation)
-    {
-        Check(m_swapChain->SetMaximumFrameLatency(m_renderPipeline.maxPresentLatency), "SetMaximumFrameLatency");
-        m_presentationEvent = m_swapChain->GetFrameLatencyWaitableObject();
-        if (m_presentationEvent == nullptr) throw std::runtime_error("DXGI did not provide a presentation wait handle.");
-    }
+    Check(m_swapChain->SetMaximumFrameLatency(MaxPresentLatency), "SetMaximumFrameLatency");
+    m_presentationEvent = m_swapChain->GetFrameLatencyWaitableObject();
+    if (m_presentationEvent == nullptr) throw std::runtime_error("DXGI did not provide a presentation wait handle.");
     Check(m_factory->MakeWindowAssociation(m_window, DXGI_MWA_NO_ALT_ENTER), "MakeWindowAssociation");
 }
 
@@ -464,7 +456,7 @@ void Renderer::CreateDescriptorHeaps()
 {
     D3D12_DESCRIPTOR_HEAP_DESC rtvDescription{
         .Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-        .NumDescriptors = m_renderPipeline.backBufferCount,
+        .NumDescriptors = BackBufferCount,
         .Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
     };
     Check(m_device->CreateDescriptorHeap(&rtvDescription, IID_PPV_ARGS(&m_rtvHeap)), "Create RTV descriptor heap");
@@ -700,20 +692,17 @@ void Renderer::CreatePipelines()
 
 void Renderer::CreateCommandObjects()
 {
-    for (std::uint32_t frameIndex = 0; frameIndex < m_renderPipeline.maxGpuFramesInFlight; ++frameIndex)
-    {
-        Check(
-            m_device->CreateCommandAllocator(
-                D3D12_COMMAND_LIST_TYPE_DIRECT,
-                IID_PPV_ARGS(&m_frames[frameIndex].allocator)),
-            "CreateCommandAllocator");
-    }
+    Check(
+        m_device->CreateCommandAllocator(
+            D3D12_COMMAND_LIST_TYPE_DIRECT,
+            IID_PPV_ARGS(&m_commandAllocator)),
+        "CreateCommandAllocator");
 
     Check(
         m_device->CreateCommandList(
             0,
             D3D12_COMMAND_LIST_TYPE_DIRECT,
-            m_frames[0].allocator.Get(),
+            m_commandAllocator.Get(),
             m_carPipelineState.Get(),
             IID_PPV_ARGS(&m_commandList)),
         "CreateCommandList");
@@ -739,10 +728,10 @@ void Renderer::CreateWindowSizeResources()
     };
 
     D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = m_rtvHeap->GetCPUDescriptorHandleForHeapStart();
-    for (std::uint32_t frameIndex = 0; frameIndex < m_renderPipeline.backBufferCount; ++frameIndex)
+    for (std::uint32_t bufferIndex = 0; bufferIndex < BackBufferCount; ++bufferIndex)
     {
-        Check(m_swapChain->GetBuffer(frameIndex, IID_PPV_ARGS(&m_renderTargets[frameIndex])), "Get swap-chain buffer");
-        m_device->CreateRenderTargetView(m_renderTargets[frameIndex].Get(), &rtvDescription, rtvHandle);
+        Check(m_swapChain->GetBuffer(bufferIndex, IID_PPV_ARGS(&m_renderTargets[bufferIndex])), "Get swap-chain buffer");
+        m_device->CreateRenderTargetView(m_renderTargets[bufferIndex].Get(), &rtvDescription, rtvHandle);
         rtvHandle.ptr += m_rtvDescriptorSize;
     }
 
@@ -956,8 +945,8 @@ void Renderer::CreateStaticResources()
     }
     textureUpload->Unmap(0, nullptr);
 
-    Check(m_frames[0].allocator->Reset(), "Reset upload command allocator");
-    Check(m_commandList->Reset(m_frames[0].allocator.Get(), nullptr), "Reset upload command list");
+    Check(m_commandAllocator->Reset(), "Reset upload command allocator");
+    Check(m_commandList->Reset(m_commandAllocator.Get(), nullptr), "Reset upload command list");
     m_commandList->CopyBufferRegion(m_sceneMesh.vertexBuffer.Get(), 0, vertexUpload.Get(), 0, vertexBytes);
     m_commandList->CopyBufferRegion(m_sceneMesh.indexBuffer.Get(), 0, indexUpload.Get(), 0, indexBytes);
 
@@ -1031,7 +1020,7 @@ void Renderer::CreateStaticResources()
 
 void Renderer::CreateConstantBuffer()
 {
-    const std::uint64_t bufferSize = m_materialConstantOffset + MaterialConstantSize;
+    const std::uint64_t bufferSize = MaterialConstantOffset + MaterialConstantSize;
     const D3D12_HEAP_PROPERTIES uploadHeap = HeapProperties(D3D12_HEAP_TYPE_UPLOAD);
     const D3D12_RESOURCE_DESC description = BufferDescription(bufferSize);
     Check(
@@ -1048,8 +1037,8 @@ void Renderer::CreateConstantBuffer()
     void* mappedData = nullptr;
     Check(m_constantBuffer->Map(0, &noCpuReads, &mappedData), "Map scene constant buffer");
     m_mappedConstants = static_cast<std::byte*>(mappedData);
-    // Settings are immutable after startup; all objects and frame contexts share them.
-    std::memcpy(m_mappedConstants + m_materialConstantOffset,
+    // Settings are immutable after startup; all objects share them.
+    std::memcpy(m_mappedConstants + MaterialConstantOffset,
         m_paintMaterials.data(), sizeof(m_paintMaterials));
 }
 
@@ -1079,10 +1068,7 @@ void Renderer::UpdateCamera()
     const XMMATRIX sphereWorld =
         DirectX::XMMatrixScaling(sphereRadius, sphereRadius, sphereRadius) *
         DirectX::XMMatrixTranslation(1.5f, sphereRadius, -1.5f);
-    for (std::uint32_t frame = 0; frame < m_renderPipeline.maxGpuFramesInFlight; ++frame)
-    {
-        WriteObjectConstants(frame, 1, sphereWorld);
-    }
+    WriteObjectConstants(1, sphereWorld);
 }
 
 Renderer::AnimationState Renderer::CurrentAnimationState() const
@@ -1110,7 +1096,6 @@ Renderer::AnimationState Renderer::CurrentAnimationState() const
 }
 
 void Renderer::WriteObjectConstants(
-    const std::uint32_t frameIndex,
     const std::uint32_t objectIndex,
     DirectX::FXMMATRIX world)
 {
@@ -1118,8 +1103,7 @@ void Renderer::WriteObjectConstants(
     const Orthographic::ObjectTransforms constants =
         Orthographic::BuildObjectTransforms(world * view, m_orthographicProjection);
     std::memcpy(
-        m_mappedConstants + (static_cast<std::size_t>(frameIndex) * ObjectsPerFrame + objectIndex) *
-            ObjectConstantStride,
+        m_mappedConstants + static_cast<std::size_t>(objectIndex) * ObjectConstantStride,
         &constants,
         sizeof(constants));
 }
@@ -1142,17 +1126,15 @@ void Renderer::DrawBackground()
     m_commandList->DrawInstanced(3, 1, 0, 0);
 }
 
-void Renderer::DrawObjects(const std::uint32_t frameIndex)
+void Renderer::DrawObjects()
 {
     m_commandList->RSSetViewports(1, &m_sceneViewport);
     m_commandList->SetPipelineState(m_carPipelineState.Get());
     m_commandList->SetGraphicsRootSignature(m_carRootSignature.Get());
-    const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress =
-        m_constantBuffer->GetGPUVirtualAddress() +
-        static_cast<std::uint64_t>(frameIndex) * ObjectsPerFrame * ObjectConstantStride;
+    const D3D12_GPU_VIRTUAL_ADDRESS constantsAddress = m_constantBuffer->GetGPUVirtualAddress();
     m_commandList->SetGraphicsRootConstantBufferView(0, constantsAddress);
     m_commandList->SetGraphicsRootConstantBufferView(
-        1, m_constantBuffer->GetGPUVirtualAddress() + m_materialConstantOffset);
+        1, constantsAddress + MaterialConstantOffset);
     m_commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     m_commandList->IASetVertexBuffers(0, 1, &m_sceneMesh.vertexView);
     m_commandList->IASetIndexBuffer(&m_sceneMesh.indexView);
@@ -1171,7 +1153,6 @@ void Renderer::Render()
 
     if (!m_framePrepared) throw std::logic_error("Render requires successful PrepareFrame.");
     m_framePrepared = false;
-    const std::uint32_t frameIndex = m_frameIndex;
     const std::uint32_t backBufferIndex = m_backBufferIndex;
 
     const AnimationState animation = CurrentAnimationState();
@@ -1180,12 +1161,12 @@ void Renderer::Render()
         DirectX::XMMatrixScaling(carScale, carScale, carScale) *
         DirectX::XMMatrixRotationY(animation.rotation) *
         DirectX::XMMatrixTranslation(animation.position, 0.0f, 0.0f);
-    WriteObjectConstants(frameIndex, 0, carWorld);
+    WriteObjectConstants(0, carWorld);
 
-    Check(m_frames[frameIndex].allocator->Reset(), "Reset command allocator");
+    Check(m_commandAllocator->Reset(), "Reset command allocator");
     Check(
         m_commandList->Reset(
-            m_frames[frameIndex].allocator.Get(),
+            m_commandAllocator.Get(),
             m_backgroundPipelineState.Get()),
         "Reset command list");
     m_commandList->RSSetViewports(1, &m_viewport);
@@ -1210,7 +1191,7 @@ void Renderer::Render()
         0,
         0,
         nullptr);
-    DrawObjects(frameIndex);
+    DrawObjects();
 
     D3D12_RESOURCE_BARRIER toPresent = TransitionBarrier(
         m_renderTargets[backBufferIndex].Get(),
@@ -1222,8 +1203,7 @@ void Renderer::Render()
     ID3D12CommandList* commandLists[] = {m_commandList.Get()};
     m_commandQueue->ExecuteCommandLists(1, commandLists);
 
-    const std::uint32_t presentFlags =
-        m_renderPipeline.allowTearing && m_tearingSupported ? DXGI_PRESENT_ALLOW_TEARING : 0;
+    const std::uint32_t presentFlags = m_tearingSupported ? DXGI_PRESENT_ALLOW_TEARING : 0;
     // A sync interval of 0: VSync is always off.
     const HRESULT presentResult = m_swapChain->Present(0, presentFlags);
     if (FAILED(presentResult))
@@ -1255,7 +1235,7 @@ void Renderer::Resize(const std::uint32_t width, const std::uint32_t height)
 
     Check(
         m_swapChain->ResizeBuffers(
-            m_renderPipeline.backBufferCount,
+            BackBufferCount,
             width,
             height,
             SwapChainFormat,
@@ -1264,7 +1244,6 @@ void Renderer::Resize(const std::uint32_t width, const std::uint32_t height)
     m_width = width;
     m_height = height;
     m_framePrepared = false;
-    std::fill(m_backBufferFences.begin(), m_backBufferFences.end(), 0);
     // Keep an already consumed presentation permit until the next Present, including across resize.
     CreateWindowSizeResources();
     UpdateCamera();
@@ -1277,62 +1256,28 @@ std::uint64_t Renderer::CompletedFence() const
     return completed;
 }
 
-std::uint32_t Renderer::PendingGpuFrames() const
-{
-    const auto completed = CompletedFence();
-    return static_cast<std::uint32_t>(std::count_if(m_frames.begin(), m_frames.end(),
-        [completed](const FrameContext& frame) { return frame.fenceValue > completed; }));
-}
-
 bool Renderer::PrepareFrame(const std::function<bool()>& serviceMessages)
 {
     m_framePrepared = false;
-    m_frameIndex = static_cast<std::uint32_t>(m_frameSequence % m_frames.size());
     m_backBufferIndex = m_swapChain->GetCurrentBackBufferIndex();
-    const auto targetFence = std::max(m_frames[m_frameIndex].fenceValue, m_backBufferFences[m_backBufferIndex]);
-    std::uint32_t polls = 0;
-    for (;;)
+    // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.
+    for (std::uint32_t polls = 0;; ++polls)
     {
-        if ((polls++ % 64 == 0 || m_renderPipeline.waitStrategy == WaitStrategy::Event) && !serviceMessages()) return false;
-        const bool gpuReady = CompletedFence() >= targetFence;
-        if (!m_renderPipeline.waitForPresentation) m_presentationAdmitted = true;
-        if (gpuReady && m_presentationAdmitted)
+        if (polls % 64 == 0 && !serviceMessages()) return false;
+        if (CompletedFence() >= m_lastFrameFence && m_presentationAdmitted)
         {
             // Sample/process input again after every potentially blocking wait.
             if (!serviceMessages()) return false;
             m_framePrepared = true;
             return true;
         }
-        if (m_renderPipeline.waitStrategy == WaitStrategy::Spin)
+        if (!m_presentationAdmitted)
         {
-            if (!m_presentationAdmitted)
-            {
-                const DWORD result = WaitForSingleObject(m_presentationEvent, 0);
-                if (result == WAIT_OBJECT_0) m_presentationAdmitted = true;
-                else if (result != WAIT_TIMEOUT) throw std::runtime_error("Presentation readiness poll failed.");
-            }
-            YieldProcessor();
-            continue;
+            const DWORD result = WaitForSingleObject(m_presentationEvent, 0);
+            if (result == WAIT_OBJECT_0) m_presentationAdmitted = true;
+            else if (result != WAIT_TIMEOUT) throw std::runtime_error("Presentation readiness poll failed.");
         }
-
-        HANDLE handles[2]{};
-        DWORD count = 0;
-        if (!m_presentationAdmitted) handles[count++] = m_presentationEvent;
-        if (!gpuReady)
-        {
-            if (m_waitFenceValue != targetFence)
-            {
-                Check(m_fence->SetEventOnCompletion(targetFence, m_fenceEvent), "Set frame readiness event");
-                m_waitFenceValue = targetFence;
-            }
-            handles[count++] = m_fenceEvent;
-        }
-        const DWORD result = MsgWaitForMultipleObjectsEx(count, handles, INFINITE, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        if (result >= WAIT_OBJECT_0 && result < WAIT_OBJECT_0 + count)
-        {
-            if (handles[result - WAIT_OBJECT_0] == m_presentationEvent) m_presentationAdmitted = true;
-        }
-        else if (result != WAIT_OBJECT_0 + count) throw std::runtime_error("Frame readiness wait failed.");
+        YieldProcessor();
     }
 }
 
@@ -1340,19 +1285,7 @@ void Renderer::SignalFrame()
 {
     const std::uint64_t fenceValue = m_nextFenceValue++;
     Check(m_commandQueue->Signal(m_fence.Get(), fenceValue), "Signal frame fence");
-    m_frames[m_frameIndex].fenceValue = fenceValue;
-    m_backBufferFences[m_backBufferIndex] = fenceValue;
-    ++m_frameSequence;
-}
-
-std::wstring Renderer::RenderPipelineDescription() const
-{
-    const auto presentLimit = m_renderPipeline.waitForPresentation ? std::to_wstring(m_renderPipeline.maxPresentLatency) : L"inactive";
-    const wchar_t* tearing = !m_renderPipeline.allowTearing ? L"not requested" :
-        !m_tearingSupported ? L"unsupported" : L"on";
-    return std::format(L"GPU:{} Present:{} Buffers:{} | {} | Tearing:{}",
-        m_renderPipeline.maxGpuFramesInFlight, presentLimit,
-        m_renderPipeline.backBufferCount, m_renderPipeline.waitStrategy == WaitStrategy::Event ? L"Event" : L"Spin", tearing);
+    m_lastFrameFence = fenceValue;
 }
 
 void Renderer::CheckDebugMessages() const

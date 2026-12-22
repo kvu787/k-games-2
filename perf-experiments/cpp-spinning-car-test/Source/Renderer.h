@@ -13,8 +13,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <string>
-#include <vector>
 
 class Renderer final
 {
@@ -29,8 +27,6 @@ public:
         const Settings& settings, bool useSoftwareAdapter = false);
     // Service messages without mutating renderer resources; return false to cancel the attempt.
     [[nodiscard]] bool PrepareFrame(const std::function<bool()>& serviceMessages);
-    [[nodiscard]] std::wstring RenderPipelineDescription() const;
-    [[nodiscard]] std::uint32_t PendingGpuFrames() const;
     void CheckDebugMessages() const;
     void Resize(std::uint32_t width, std::uint32_t height);
     void Render();
@@ -45,6 +41,10 @@ private:
     static constexpr std::uint32_t PaintMaterialCount = CarMaterialCount + 1;
     static_assert(PaintMaterialCount == SIMPLE_PAINT_MATERIAL_COUNT);
     static constexpr std::uint32_t ObjectsPerFrame = 2;
+    // For the lowest input latency: a frame starts only once the GPU has finished the last one,
+    // and DXGI queues at most one.
+    static constexpr std::uint32_t BackBufferCount = 2;
+    static constexpr std::uint32_t MaxPresentLatency = 1;
     static constexpr float BackgroundAspectRatio = 32.0f / 9.0f;
     static constexpr DXGI_FORMAT SwapChainFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
     static constexpr DXGI_FORMAT RenderTargetFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
@@ -56,6 +56,7 @@ private:
         D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
     static_assert(sizeof(Orthographic::ObjectTransforms) <= ObjectConstantStride);
     static_assert(sizeof(PaintMaterialConstants) == 80);
+    static constexpr std::uint32_t MaterialConstantOffset = ObjectConstantStride * ObjectsPerFrame;
     static constexpr std::uint32_t MaterialConstantSize =
         (sizeof(PaintMaterialConstants) * PaintMaterialCount + ObjectConstantStride - 1) /
         ObjectConstantStride * ObjectConstantStride;
@@ -86,9 +87,9 @@ private:
 
     void UpdateCamera();
     [[nodiscard]] AnimationState CurrentAnimationState() const;
-    void WriteObjectConstants(std::uint32_t frameIndex, std::uint32_t objectIndex, DirectX::FXMMATRIX world);
+    void WriteObjectConstants(std::uint32_t objectIndex, DirectX::FXMMATRIX world);
     void DrawBackground();
-    void DrawObjects(std::uint32_t frameIndex);
+    void DrawObjects();
 
     void WaitForGpu();
     void SignalFrame();
@@ -101,15 +102,12 @@ private:
     bool m_stationaryCarEnabled = false;
     bool m_tearingSupported = false;
     bool m_useSoftwareAdapter = false;
-    ResolvedRenderPipeline m_renderPipeline;
     UINT m_swapChainFlags = 0;
     HANDLE m_presentationEvent = nullptr;
     bool m_presentationAdmitted = false;
     bool m_framePrepared = false;
-    std::uint64_t m_frameSequence = 0;
-    std::uint32_t m_frameIndex = 0;
     std::uint32_t m_backBufferIndex = 0;
-    std::uint64_t m_waitFenceValue = 0;
+    std::uint64_t m_lastFrameFence = 0;
 
     Microsoft::WRL::ComPtr<IDXGIFactory4> m_factory;
     Microsoft::WRL::ComPtr<ID3D12Device> m_device;
@@ -120,20 +118,14 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> m_backgroundPipelineState;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> m_carPipelineState;
 
-    struct FrameContext
-    {
-        Microsoft::WRL::ComPtr<ID3D12CommandAllocator> allocator;
-        std::uint64_t fenceValue = 0;
-    };
-    std::vector<FrameContext> m_frames;
+    Microsoft::WRL::ComPtr<ID3D12CommandAllocator> m_commandAllocator;
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> m_commandList;
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_srvHeap;
     std::uint32_t m_rtvDescriptorSize = 0;
-    std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> m_renderTargets;
-    std::vector<std::uint64_t> m_backBufferFences;
+    std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, BackBufferCount> m_renderTargets;
     Microsoft::WRL::ComPtr<ID3D12Resource> m_depthBuffer;
     Microsoft::WRL::ComPtr<ID3D12Resource> m_backgroundTexture;
 
@@ -151,7 +143,6 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12Resource> m_constantBuffer;
     std::byte* m_mappedConstants = nullptr;
-    std::uint32_t m_materialConstantOffset = 0;
 
     Microsoft::WRL::ComPtr<ID3D12Fence> m_fence;
     std::uint64_t m_nextFenceValue = 1;

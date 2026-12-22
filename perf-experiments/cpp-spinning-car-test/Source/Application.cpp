@@ -310,8 +310,7 @@ void Application::UpdateWindowTitle() const
     wchar_t title[512]{};
     swprintf_s(
         title,
-        L"cpp-spinning-car-test | %s | %s | Car: %s | S: stationary car  F11: fullscreen  Esc: quit",
-        m_renderer.RenderPipelineDescription().c_str(),
+        L"cpp-spinning-car-test | %s | Car: %s | S: stationary car  F11: fullscreen  Esc: quit",
         displayState,
         carState);
     SetWindowTextW(m_window, title);

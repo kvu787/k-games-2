@@ -15,7 +15,7 @@ struct RendererTestAccess
         return gate;
     }
     static void Flush(Renderer& renderer) { renderer.WaitForGpu(); }
-    static bool HasPresentationWait(const Renderer& renderer) { return renderer.m_presentationEvent != nullptr; }
+    static bool LastFrameIsOnGpu(const Renderer& renderer) { return renderer.CompletedFence() < renderer.m_lastFrameFence; }
     static void VerifyStationaryCar(Renderer& renderer)
     {
         const auto start = renderer.m_animationStart;
@@ -87,15 +87,13 @@ int main(int argc, char** argv)
             Renderer renderer;
             renderer.Initialize(window.handle, 320, 180, settings, warp);
             RendererTestAccess::VerifyStationaryCar(renderer);
-            Require(RendererTestAccess::HasPresentationWait(renderer), "The swap chain has no presentation wait");
             for (int frame = 0; frame < 24; ++frame)
             {
                 if (frame == 7) renderer.SetStationaryCarEnabled(true);
                 if (frame == 18) renderer.SetStationaryCarEnabled(false);
                 Require(renderer.PrepareFrame(Pump), "Unexpected preparation cancellation");
-                Require(renderer.PendingGpuFrames() == 0, "A frame was still on the GPU at admission");
+                Require(!RendererTestAccess::LastFrameIsOnGpu(renderer), "A frame was still on the GPU at admission");
                 renderer.Render();
-                Require(renderer.PendingGpuFrames() <= 1, "More than one frame is on the GPU");
                 if (frame == 8)
                 {
                     // Cancel after an admission permit may have been consumed, then resize and resume.
@@ -114,7 +112,6 @@ int main(int argc, char** argv)
             }
             RendererTestAccess::Flush(renderer);
             renderer.CheckDebugMessages();
-            std::wcout << renderer.RenderPipelineDescription() << L" passed\n";
         }
         {
             Renderer renderer;
