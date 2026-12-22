@@ -1,5 +1,8 @@
 # Historical application reports
 
+These come from the Veehiicuul repo, where this application was `3dTestScene_CppDx12`. The
+`SavedLogOutput` folder that some of them link to is still only there, as its captures are 818 MB.
+
 - [Orthographic renderer optimization](Rendering/OrthographicOptimization.md).
 - [SimplePaint numerical reports](SimplePaint/README.md): archived analyses, example data, and INI presets from earlier implementations.
 
