@@ -48,7 +48,7 @@ Define the same positive material count for both stages and upload exactly that 
 
 Call `SimplePaint::ValidateMesh<Vertex>` before upload. It accepts spans of vertices and 32-bit indices. The host vertex exposes `positionX/Y/Z`, `normalX/Y/Z`, and `materialIndex`. Positions must be finite with component magnitudes <= 1e6; normal lengths must be in [0.5,2]. Indices must describe a nonempty triangle list, with one valid material per triangle. Every triangle normal must project at least 0.125 onto the normalized sum of its three normals, ensuring interpolation never reaches zero. Validation throws instead of repairing a mesh.
 
-The provided transform helper accepts finite orthographic dimensions in [1e-4,1e6], `0 <= near < far <= 1e6`, and a depth span >= 1e-4. Object/view transforms must be affine, bounded, and use uniform scale in [1/1024,1024]. Perspective, shear, singular scale, and nonuniform scale are rejected. A host supplying its own transforms must enforce equivalent nonzero, bounded normal conditions. Back-facing and exact silhouette normals select Dark Point; there is no positive facing cutoff.
+The provided transform helper accepts finite orthographic dimensions in [1e-4,1e6], `0 <= near < far <= 1e6`, and a depth span >= 1e-4. Object/view transforms must be affine, bounded, and use uniform scale in [1/1024,1024]. Debug builds (`_DEBUG`) reject perspective, shear, singular scale, and nonuniform scale; Release builds do not check object/view transforms. A host supplying its own transforms must enforce equivalent nonzero, bounded normal conditions. Back-facing and exact silhouette normals select Dark Point; there is no positive facing cutoff.
 
 ## Files
 
@@ -56,7 +56,7 @@ The provided transform helper accepts finite orthographic dimensions in [1e-4,1e
 | ------------------------- | -------------------------------------------------- |
 | Material.h / Material.cpp | Parameters, validation, coefficients, GPU ABI      |
 | Geometry.h                | Host-independent mesh validation                   |
-| OrthographicTransforms.h  | Validated DirectXMath transforms for the sample VS |
+| OrthographicTransforms.h  | DirectXMath transforms for the sample VS           |
 | SimplePaintCore.hlsli     | Reusable paint math without bindings               |
 | SimplePaint.hlsl          | Configurable DX12 VS/PS adapter                    |
 

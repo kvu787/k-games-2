@@ -68,12 +68,14 @@ int main()
             Require(PaintTest::Curve(c,b,0)==0 && PaintTest::Curve(c,b,1)==1,"Endpoints failed");
         }
         using namespace DirectX;
-        const auto projection = Orthographic::MakeProjection(5,5,1,20);
         Throws([&]{(void)Orthographic::MakeProjection(0,5,1,20);});
         Throws([&]{(void)Orthographic::MakeProjection(5,5,20,1);});
+#if defined(_DEBUG)
+        const auto projection = Orthographic::MakeProjection(5,5,1,20);
         Throws([&]{(void)Orthographic::BuildObjectTransforms(XMMatrixScaling(1,2,1),projection);});
         Throws([&]{(void)Orthographic::BuildObjectTransforms(XMMatrixScaling(0,0,0),projection);});
         Throws([&]{(void)Orthographic::BuildObjectTransforms(XMMatrixPerspectiveFovRH(1,1,1,20),projection);});
+#endif
         // Compare the specification's circular-slice/Schlick construction with
         // its rational facing equation away from ill-conditioned slice endpoints.
         std::mt19937 random(0x4b3132);

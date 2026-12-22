@@ -38,6 +38,8 @@ inline Projection MakeProjection(float width, float height, float nearZ, float f
 inline ObjectTransforms BuildObjectTransforms(
     DirectX::FXMMATRIX worldView, const Projection& projection)
 {
+#if defined(_DEBUG)
+    // Checked only in Debug builds, because this runs every frame for moving objects.
     if (!std::isfinite(projection.scale.x) || !std::isfinite(projection.scale.y) ||
         !std::isfinite(projection.scale.z) || !std::isfinite(projection.depthOffset) ||
         projection.scale.x <= 0.0f || projection.scale.y <= 0.0f || projection.scale.z >= 0.0f ||
@@ -71,11 +73,12 @@ inline ObjectTransforms BuildObjectTransforms(
                 throw std::invalid_argument("SimplePaint does not support sheared object/view transforms.");
         }
     }
+#endif
     const DirectX::XMMATRIX columns = DirectX::XMMatrixTranspose(worldView);
     ObjectTransforms result;
     for (unsigned axis = 0; axis < 3; ++axis)
     {
-        // Normals use XYZ only; the validated object/view scale is uniform.
+        // Normals use XYZ only; the object/view scale must be uniform.
         DirectX::XMStoreFloat4(&result.normalToView[axis], columns.r[axis]);
     }
     DirectX::XMStoreFloat4(&result.worldToClip[0],
