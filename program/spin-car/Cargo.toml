@@ -8,4 +8,3 @@ license = "GPL-3.0-or-later AND MIT"
 [dependencies]
 windows-bindings-raw = { workspace = true }
 windows-core = { workspace = true }
-

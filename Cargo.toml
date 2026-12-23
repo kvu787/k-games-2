@@ -25,8 +25,8 @@ windows-bindings-raw = { path = "library/windows-bindings-raw" }
 windows-core = "0.101.0"
 windows-rdl = "0.102.0"
 
-# For release builds, which Build.cmd makes unless it's told otherwise. Cargo's defaults apply to
-# everything that isn't set here, like the optimization level, which is the highest.
+# For release builds, such as `cargo build --release`. Cargo's defaults apply to everything that isn't
+# set here, like the optimization level, which is the highest.
 [profile.release]
 # Compile each package as one piece, not as up to 16 pieces in parallel. Builds are slower, but the
 # optimizer sees more of the code at once.
