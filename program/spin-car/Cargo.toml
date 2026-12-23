@@ -1,14 +1,9 @@
 [package]
-name = "demo-3d"
+name = "spin-car"
 version.workspace = true
 edition.workspace = true
 # DirectXMath, which src/direct_x_math.rs is ported from, is under the MIT license.
 license = "GPL-3.0-or-later AND MIT"
-
-# Cargo doesn't allow a package's name to start with a digit, but it allows a program's to.
-[[bin]]
-name = "3d-demo"
-path = "src/main.rs"
 
 [dependencies]
 windows-bindings-raw = { workspace = true }

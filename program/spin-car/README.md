@@ -1,4 +1,4 @@
-# 3d-demo
+# spin-car
 
 The program's `src/direct_x_math.rs` is a Rust port of the parts of
 [DirectXMath](https://github.com/microsoft/DirectXMath) that it needs.
@@ -33,7 +33,7 @@ It always opens in borderless fullscreen on the primary display, with VSync off.
 | `Esc` | Quits                                                    |
 
 Each run writes `Application.log` to a new folder in `MyLogOutput`, or to the folder in the
-environment variable `DEMO_3D_LOG_DIRECTORY`.
+environment variable `SPIN_CAR_LOG_DIRECTORY`.
 
 ## Assets
 
