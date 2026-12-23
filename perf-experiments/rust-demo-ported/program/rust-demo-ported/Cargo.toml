@@ -2,7 +2,8 @@
 name = "rust-demo-ported"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+# DirectXMath, which src/direct_x_math.rs is ported from, is under the MIT license.
+license = "GPL-3.0-or-later AND MIT"
 
 [dependencies]
 windows-bindings-raw = { workspace = true }
