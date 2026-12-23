@@ -16,8 +16,8 @@ windows-bindings-raw = { path = "library/windows-bindings-raw" }
 windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
 
 [package]
-# Short, because Cargo puts it in the paths of its build files, and link.exe can't open a file whose
-# path is longer than 260 characters. Worktrees have long paths already.
+# Short, because Cargo puts it in the paths of its build files, and dxc.exe and cl.exe can't write a
+# file whose path is longer than 259 characters. Worktrees have long paths already.
 name = "app"
 version.workspace = true
 edition.workspace = true

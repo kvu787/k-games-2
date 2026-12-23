@@ -9,6 +9,10 @@ only C++ headers, so `src/matrix.cpp` makes the functions that the program uses 
 It needs nothing outside of this folder except Rust, Visual Studio's C++ build tools, the Windows
 SDK (for DirectXMath and the shader compiler, `dxc.exe`), and the crates in `Cargo.toml`.
 
+It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` selects, because
+Microsoft's can't handle long paths. Cargo only finds that file when it runs in this folder or in
+one inside of it, which the scripts below take care of.
+
 ## Build and run
 
 ```powershell
