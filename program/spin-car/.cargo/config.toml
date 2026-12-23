@@ -1,0 +1,4 @@
+# We use this linker to avoid annoying problems with the default linker (Microsoft link.exe)
+# involving long paths.
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"
