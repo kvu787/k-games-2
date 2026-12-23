@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 using DirectX::XMFLOAT3;
@@ -262,7 +263,7 @@ DecodedImage DecodeRgbaImage(const std::filesystem::path& path)
 Renderer::~Renderer()
 {
     if (m_presentationEvent != nullptr) CloseHandle(m_presentationEvent);
-    if (m_commandQueue && m_fence && m_fenceEvent != nullptr)
+    if (m_commandQueue && m_fence)
     {
         try
         {
@@ -270,6 +271,8 @@ Renderer::~Renderer()
         }
         catch (...)
         {
+            // Either the GPU is gone, or it couldn't be told to signal the fence, which leaves
+            // nothing to wait for.
         }
     }
 
@@ -277,12 +280,6 @@ Renderer::~Renderer()
     {
         m_constantBuffer->Unmap(0, nullptr);
         m_mappedConstants = nullptr;
-    }
-
-    if (m_fenceEvent != nullptr)
-    {
-        CloseHandle(m_fenceEvent);
-        m_fenceEvent = nullptr;
     }
 }
 
@@ -712,11 +709,6 @@ void Renderer::CreateCommandObjects()
     Check(m_commandList->Close(), "Close initial command list");
 
     Check(m_device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_fence)), "CreateFence");
-    m_fenceEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
-    if (m_fenceEvent == nullptr)
-    {
-        throw std::runtime_error(std::format("CreateEventW failed with Win32 error {}", GetLastError()));
-    }
 }
 
 void Renderer::CreateWindowSizeResources()
@@ -1275,12 +1267,9 @@ void Renderer::WaitForGpu()
 {
     const std::uint64_t fenceValue = m_nextFenceValue++;
     Check(m_commandQueue->Signal(m_fence.Get(), fenceValue), "Signal GPU flush fence");
+    // Polls instead of using an event, because setting one up can fail while the GPU is busy.
     while (CompletedFence() < fenceValue)
     {
-        Check(m_fence->SetEventOnCompletion(fenceValue, m_fenceEvent), "Set GPU flush event");
-        if (WaitForSingleObject(m_fenceEvent, INFINITE) != WAIT_OBJECT_0)
-        {
-            throw std::runtime_error(std::format("GPU flush wait failed with Win32 error {}", GetLastError()));
-        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 }

@@ -142,7 +142,6 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12Fence> m_fence;
     std::uint64_t m_nextFenceValue = 1;
-    HANDLE m_fenceEvent = nullptr;
 
     std::chrono::steady_clock::time_point m_animationStart{};
 };
