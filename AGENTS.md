@@ -5,9 +5,11 @@
 - You must read all README.md files.
 - Treat all README.md files in this repo are part of this AGENTS.md.
 
-## Ignore human notes
+## Ignore
 
-You must ignore `human_notes.md`.
+You must ignore:
+- `documentation\human_notes.md`
+- `documentation\veehiicuul_fly.md`
 
 ## Git
 
