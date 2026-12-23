@@ -1,5 +1,4 @@
-// Compiles the parts of the program that aren't Rust: the shaders with the Windows SDK's dxc.exe, and
-// the C++ code with LLVM's clang-cl.exe.
+// Compiles the shaders with the Windows SDK's dxc.exe.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -7,10 +6,8 @@ use std::process::Command;
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed=shaders");
-    println!("cargo::rerun-if-changed=src/matrix.cpp");
 
     compile_shaders();
-    compile_matrix_math();
 }
 
 // Compiles the shaders to DXIL. Each entry point becomes a file in OUT_DIR, which
@@ -47,21 +44,6 @@ fn compile_shader(
         .arg("-Fo")
         .arg(out_path(&format!("{source}{suffix}.dxil")))
         .arg(format!("shaders/{source}.hlsl")));
-}
-
-// Compiles src/matrix.cpp, and has it linked into the program.
-fn compile_matrix_math() {
-    let object = out_path("matrix.obj");
-
-    // This finds the headers of Visual Studio and the Windows SDK by itself.
-    let mut command = Command::new("clang-cl");
-    // Always optimized, and with the release C runtime, which is what Rust uses in debug builds too.
-    command.args(["/nologo", "/c", "/O2", "/MD", "/DNDEBUG", "/W4", "/WX"]);
-    command.arg(format!("/Fo{}", object.display()));
-    command.arg("src/matrix.cpp");
-    run(&mut command);
-
-    println!("cargo::rustc-link-arg-bins={}", object.display());
 }
 
 // The newest installed version of the Windows SDK's shader compiler.

@@ -5,13 +5,12 @@ past a sphere while it turns, in front of a background image.
 
 The program is in `program/rust-demo-ported`.
 
-Its matrices come from DirectXMath, so that they're exactly the same as cpp-demo's. DirectXMath is
-only C++ headers, so the program's `src/matrix.cpp` makes the functions that it uses callable from
-Rust.
+The program's `src/direct_x_math.rs` is a Rust port of the parts of
+[DirectXMath](https://github.com/microsoft/DirectXMath) that it needs.
 
-It needs nothing outside of this folder except Rust, LLVM (for the C++ compiler, `clang-cl.exe`,
-which must be on PATH), Visual Studio's C++ build tools (for their headers and libraries), the
-Windows SDK (for DirectXMath and the shader compiler, `dxc.exe`), and the crates in `Cargo.toml`.
+It needs nothing outside of this folder except Rust, Visual Studio's C++ build tools (only for the
+libraries that Rust's default target on Windows, `x86_64-pc-windows-msvc`, links with), the Windows
+SDK (for its libraries and the shader compiler, `dxc.exe`), and the crates in `Cargo.toml`.
 
 It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` selects, because
 Microsoft's can't handle long paths. Cargo only finds that file when it runs in this folder or in
