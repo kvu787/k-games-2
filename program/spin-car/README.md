@@ -9,9 +9,10 @@ This is fully self-contained except for needing:
 - Windows SDK: For its libraries and the shader compiler `dxc.exe`
 - The crates in `Cargo.toml`
 
-It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` selects, because
-Microsoft's can't handle long paths. Cargo only finds that file when it runs in this folder or in
-one inside of it, which the scripts below take care of.
+It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` at the root of this
+repo selects for the whole workspace, because Microsoft's can't handle long paths. Cargo only finds
+that file when it runs in the root of this repo or in a folder inside of it, which the scripts below
+take care of.
 
 ## Build and run
 
