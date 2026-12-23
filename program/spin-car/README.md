@@ -14,18 +14,6 @@ repo selects for the whole workspace, because Microsoft's can't handle long path
 that file when it runs in the root of this repo or in a folder inside of it, which the scripts below
 take care of.
 
-## Build and run
-
-```powershell
-.\Build.ps1
-.\Run.ps1
-```
-
-These use release builds. For a debug build, which also turns on Direct3D's debug layer and checks
-the car's transform every frame, add `-Configuration Debug` to both.
-
-To run them from File Explorer instead, double-click `Build.cmd` and `Run.cmd`.
-
 It always opens in borderless fullscreen on the primary display, with VSync off.
 
 | Key   | Action                                                   |
