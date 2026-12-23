@@ -98,7 +98,7 @@ The test projects in [Tests](Tests) are part of `cpp-demo.slnx`. From the
 `cpp-demo` folder, this builds everything and runs all of its tests:
 
 ```powershell
-.\Build.cmd -Test
+.\Build.ps1 -Test
 ```
 
 Add `-Configuration Debug` for Debug checks.

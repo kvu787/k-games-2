@@ -1,3 +1,5 @@
+#Requires -Version 7
+
 # work in progress, don't run this
 
 # Records the frame times of cpp-spinning-car-test with PresentMon.

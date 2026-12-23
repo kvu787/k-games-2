@@ -1,3 +1,5 @@
+#Requires -Version 7
+
 param(
     [ValidateSet('Release', 'Debug')]
     [string] $Configuration = 'Release'
@@ -16,7 +18,7 @@ try {
 
     $applicationPath = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration\cpp-demo.exe"
     if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
-        throw "No $Configuration build was found at '$applicationPath'. Run Build.cmd -Configuration $Configuration first."
+        throw "No $Configuration build was found at '$applicationPath'. Run Build.ps1 -Configuration $Configuration first."
     }
 
     $previousLogDirectory = $env:CPP_DEMO_LOG_DIRECTORY
