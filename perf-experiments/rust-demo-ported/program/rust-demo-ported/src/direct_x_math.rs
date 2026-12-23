@@ -7,6 +7,13 @@
 // Everything has the name, the steps and the order that it has in DirectXMath, so that the two can be
 // compared side by side. Of the versions that DirectXMath has of a function, this has the one for
 // SSE2, which every x64 CPU has, and which C++ compilers use unless they're told otherwise.
+//
+// Apart from what the comments below say, these are the differences:
+//
+// - XMFLOAT4X4 is an array, and constants that are XMVECTORI32 there are XMVECTORU32 here.
+// - Nothing checks for null pointers, because references can't be null.
+// - XMScalarSinCos turns a float that's too big for an i32 into the closest one, which C++ leaves
+//   undefined. That takes an angle of more than 2 billion turns.
 
 #![allow(non_snake_case, non_upper_case_globals)]
 #![allow(clippy::upper_case_acronyms)]
@@ -17,7 +24,8 @@ use std::arch::x86_64::{__m128, _mm_storeu_ps};
 
 // ---- CPU instructions ----
 
-// Rust only lets code call these without `unsafe` if it says that it needs SSE2.
+// Without this, everything that calls these would need `unsafe`, or
+// `#[target_feature(enable = "sse2")]`, which would make matrix.rs need `unsafe` instead.
 macro_rules! sse2 {
     ($(fn $name:ident$(<const $constant:ident: i32>)?($($input:ident: $type:ty),*) -> $output:ty;)*) => {
         $(fn $name$(<const $constant: i32>)?($($input: $type),*) -> $output {
@@ -44,6 +52,11 @@ sse2! {
     fn _mm_shuffle_ps<const MASK: i32>(a: __m128, b: __m128) -> __m128;
     fn _mm_sqrt_ps(a: __m128) -> __m128;
     fn _mm_sub_ps(a: __m128, b: __m128) -> __m128;
+}
+
+// The C++ compiler's macro. Rust's isn't stable.
+const fn _MM_SHUFFLE(fp3: i32, fp2: i32, fp1: i32, fp0: i32) -> i32 {
+    (fp3 << 6) | (fp2 << 4) | (fp1 << 2) | fp0
 }
 
 // ---- DirectXMath.h ----
@@ -84,11 +97,6 @@ const fn XMVECTORF32(f: [f32; 4]) -> XMVECTOR {
 const fn XMVECTORU32(u: [u32; 4]) -> XMVECTOR {
     // SAFETY: Both are four 32-bit values, and any bits are valid.
     unsafe { std::mem::transmute::<[u32; 4], XMVECTOR>(u) }
-}
-
-// The C++ compiler's macro. Rust's isn't stable.
-const fn _MM_SHUFFLE(fp3: i32, fp2: i32, fp1: i32, fp0: i32) -> i32 {
-    (fp3 << 6) | (fp2 << 4) | (fp1 << 2) | fp0
 }
 
 fn XM_PERMUTE_PS<const C: i32>(v: XMVECTOR) -> XMVECTOR {
