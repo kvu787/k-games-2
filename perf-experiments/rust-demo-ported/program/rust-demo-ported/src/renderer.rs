@@ -364,7 +364,8 @@ impl Renderer {
 
 impl Drop for Renderer {
     fn drop(&mut self) {
-        // The GPU must finish with everything before it's released. If this fails, it already has.
+        // The GPU must finish with everything before it's released. If this fails, either the GPU is
+        // gone, or it couldn't be told to signal the fence, which leaves nothing to wait for.
         let _ = self.gpu.wait_until_idle();
         unsafe { self.constant_buffer.Unmap(0, None) };
     }

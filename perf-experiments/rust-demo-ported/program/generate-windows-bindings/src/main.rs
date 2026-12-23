@@ -63,10 +63,9 @@ const WINDOW: &[&str] = &[
 /// The time is for the name of the log folder.
 const TIME: &[&str] = &["GetLocalTime"];
 
-/// Events are how the CPU waits for a D3D12 fence and for DXGI to be ready for a frame.
+/// An event is how DXGI says that it's ready for a frame.
 const EVENT: &[&str] = &[
     // Functions
-    "CreateEventW",
     "WaitForSingleObject",
     // Constants
     "INFINITE",
