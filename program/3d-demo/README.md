@@ -44,7 +44,7 @@ The program's `Assets/Settings.json` (the paint and the sphere's resolution) and
 
 ## Windows API bindings
 
-`library/windows-bindings-raw` only has what this program uses. To bind more, add names to
+`library/windows-bindings-raw` only has what this repo's programs use. To bind more, add names to
 `program/generate-windows-bindings/src/main.rs`, and run:
 
 ```powershell
