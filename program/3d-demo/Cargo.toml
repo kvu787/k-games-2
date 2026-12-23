@@ -1,0 +1,23 @@
+[package]
+name = "rust-demo"
+version.workspace = true
+edition.workspace = true
+# DirectXMath, which src/direct_x_math.rs is ported from, is under the MIT license.
+license = "GPL-3.0-or-later AND MIT"
+
+[dependencies]
+windows-bindings-raw = { workspace = true }
+windows-core = { workspace = true }
+
+# For release builds, which Build.cmd makes unless it's told otherwise. Cargo's defaults apply to
+# everything that isn't set here, like the optimization level, which is the highest.
+[profile.release]
+# Compile each package as one piece, not as up to 16 pieces in parallel. Builds are slower, but the
+# optimizer sees more of the code at once.
+codegen-units = 1
+# Write full debug information to the .pdb file, so that debuggers and profilers can show function
+# names and source lines. The code is just as optimized.
+debug = true
+# Optimize the program, its libraries, and Rust's standard library together when linking. Builds are
+# slower.
+lto = "fat"
