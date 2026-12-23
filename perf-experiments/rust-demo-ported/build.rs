@@ -1,5 +1,5 @@
-// Compiles the parts of the program that aren't Rust, with tools from the newest installed versions
-// of the Windows SDK and Visual Studio.
+// Compiles the parts of the program that aren't Rust: the shaders with the Windows SDK's dxc.exe, and
+// the C++ code with LLVM's clang-cl.exe.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,7 +16,7 @@ fn main() {
 // Compiles the shaders to DXIL. Each entry point becomes a file in OUT_DIR, which
 // src/renderer/pipelines.rs builds into the program.
 fn compile_shaders() {
-    let dxc = find_sdk_version("bin", r"x64\dxc.exe").join(r"x64\dxc.exe");
+    let dxc = find_dxc();
     // The material count must be PAINT_MATERIAL_COUNT in src/renderer.rs.
     let paint_defines: &[&str] = &["-D", "SIMPLE_PAINT_MATERIAL_COUNT=6"];
     for (source, defines) in [("Background", &[][..]), ("SimplePaint", paint_defines)] {
@@ -51,19 +51,12 @@ fn compile_shader(
 
 // Compiles src/matrix.cpp, and has it linked into the program.
 fn compile_matrix_math() {
-    let cl = find_cl();
-    // cl.exe is in bin\Hostx64\x64, next to include.
-    let cpp_headers = cl.ancestors().nth(4).unwrap().join("include");
-    let sdk_headers = find_sdk_version("Include", r"um\DirectXMath.h");
     let object = out_path("matrix.obj");
 
-    let mut command = Command::new(cl);
+    // This finds the headers of Visual Studio and the Windows SDK by itself.
+    let mut command = Command::new("clang-cl");
     // Always optimized, and with the release C runtime, which is what Rust uses in debug builds too.
     command.args(["/nologo", "/c", "/O2", "/MD", "/DNDEBUG", "/W4", "/WX"]);
-    command.arg("/I").arg(cpp_headers);
-    for folder in ["ucrt", "shared", "um"] {
-        command.arg("/I").arg(sdk_headers.join(folder));
-    }
     command.arg(format!("/Fo{}", object.display()));
     command.arg("src/matrix.cpp");
     run(&mut command);
@@ -71,33 +64,14 @@ fn compile_matrix_math() {
     println!("cargo::rustc-link-arg-bins={}", object.display());
 }
 
-fn find_cl() -> PathBuf {
-    let vswhere = r"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe";
-    let result = Command::new(vswhere)
-        .args(["-latest", "-products", "*"])
-        .args([
-            "-requires",
-            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-        ])
-        .args(["-find", r"VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe"])
-        .output()
-        .expect("Visual Studio was not found");
-    String::from_utf8_lossy(&result.stdout)
-        .lines()
-        .max()
-        .expect("Visual Studio's C++ build tools were not found")
-        .into()
-}
-
-// The folder of the newest version of the Windows SDK that has the file.
-fn find_sdk_version(folder: &str, file: &str) -> PathBuf {
-    let versions = Path::new(r"C:\Program Files (x86)\Windows Kits\10").join(folder);
-    std::fs::read_dir(versions)
+// The newest installed version of the Windows SDK's shader compiler.
+fn find_dxc() -> PathBuf {
+    std::fs::read_dir(r"C:\Program Files (x86)\Windows Kits\10\bin")
         .expect("the Windows SDK was not found")
-        .filter_map(|entry| Some(entry.ok()?.path()))
-        .filter(|version| version.join(file).exists())
+        .filter_map(|entry| Some(entry.ok()?.path().join(r"x64\dxc.exe")))
+        .filter(|path| path.exists())
         .max()
-        .unwrap_or_else(|| panic!("{file} was not found in the Windows SDK"))
+        .expect("dxc.exe was not found in the Windows SDK")
 }
 
 fn out_path(name: &str) -> PathBuf {
