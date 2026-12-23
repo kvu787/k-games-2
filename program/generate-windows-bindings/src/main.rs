@@ -70,8 +70,9 @@ const WINDOW: &[&str] = &[
     "WS_VISIBLE",
 ];
 
-/// The time is for the name of `spin-car`'s log folder.
-const TIME: &[&str] = &["GetLocalTime"];
+const TIME: &[&str] = &[
+    "GetLocalTime",
+];
 
 /// Events are how the CPU waits for a D3D12 fence, and how DXGI says that it's ready for a frame.
 const EVENT: &[&str] = &[
@@ -85,7 +86,6 @@ const EVENT: &[&str] = &[
     "WAIT_TIMEOUT",
 ];
 
-/// The Windows Imaging Component decodes `spin-car`'s background image.
 const IMAGE: &[&str] = &[
     // Functions
     "CoCreateInstance",
