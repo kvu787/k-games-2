@@ -15,8 +15,7 @@ license = "GPL-3.0-or-later"
 [workspace.dependencies]
 windows-bindgen = "0.104.0"
 windows-bindings-raw = { path = "library/windows-bindings-raw" }
-# Without its proc macros, which are for implementing COM interfaces.
-windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
+windows-core = "0.101.0"
 
 # For release builds, which Build.cmd makes unless it's told otherwise. Cargo's defaults apply to
 # everything that isn't set here, like the optimization level, which is the highest.
