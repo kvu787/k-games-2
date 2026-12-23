@@ -5,6 +5,7 @@ mod background_image;
 #[rustfmt::skip]
 #[allow(clippy::excessive_precision)]
 mod car_mesh;
+mod directxmath;
 mod error;
 mod json;
 mod matrix;

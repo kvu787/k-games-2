@@ -44,7 +44,7 @@ impl Projection {
             check_world_view(world_view)?;
         }
 
-        let [x, y, z, _] = world_view.transpose().0;
+        let [x, y, z, _] = world_view.transpose().rows();
         let columns = [x, y, z];
         let mut world_to_clip: [[f32; 4]; 3] =
             std::array::from_fn(|axis| columns[axis].map(|value| value * self.scale[axis]));
@@ -58,7 +58,8 @@ impl Projection {
 }
 
 // The shader would give a stretched or skewed object the wrong colors.
-fn check_world_view(Matrix(matrix): &Matrix) -> Result<()> {
+fn check_world_view(world_view: &Matrix) -> Result<()> {
+    let matrix = world_view.rows();
     if !matrix.iter().flatten().all(|value| value.abs() <= 1.0e6) {
         return Err(Error::new(
             "SimplePaint transforms must be finite and bounded.",
