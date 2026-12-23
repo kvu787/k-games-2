@@ -13,6 +13,9 @@ It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml
 repo selects for the whole workspace, because Microsoft's can't handle long paths. Cargo only finds
 that file when it runs in the root of this repo or in a folder inside of it.
 
+Use `cargo run --release -p spin-car`. Without `--release`, it also turns on Direct3D's debug layer
+and checks the car's transform every frame.
+
 It always opens in borderless fullscreen on the primary display, with VSync off.
 
 | Key   | Action                                                   |
