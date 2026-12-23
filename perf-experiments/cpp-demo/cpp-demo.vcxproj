@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{19C10114-9E81-4215-B84D-EE08269671F1}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization Condition="'$(Configuration)'=='Release'">true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+    <Import Project="Common.props" />
+  </ImportGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PreprocessorDefinitions>APPLICATION_LOG_ROOT=L"$(RootDir.Replace('\', '/'))MyLogOutput";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+    </Link>
+    <FxCompile>
+      <ShaderModel>6.0</ShaderModel>
+      <PreprocessorDefinitions>SIMPLE_PAINT_MATERIAL_COUNT=$(PaintMaterialCount)</PreprocessorDefinitions>
+      <HeaderFileOutput>$(ShaderDir)%(Filename).h</HeaderFileOutput>
+      <ObjectFileOutput>$(ShaderDir)%(Filename).dxil</ObjectFileOutput>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <AllResourcesBound>true</AllResourcesBound>
+      <DisableOptimizations>false</DisableOptimizations>
+      <EnableDebuggingInformation>false</EnableDebuggingInformation>
+      <AdditionalOptions>-O3 -Ges -Qstrip_debug -Qstrip_reflect %(AdditionalOptions)</AdditionalOptions>
+    </FxCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Application.cpp" />
+    <ClCompile Include="Source\Main.cpp" />
+    <ClCompile Include="Source\PlatformPaths.cpp" />
+    <ClCompile Include="Source\RenderPreparation.cpp" />
+    <ClCompile Include="Source\Renderer.cpp" />
+    <ClCompile Include="Source\Settings.cpp" />
+    <ClCompile Include="Source\SettingsValidation.cpp" />
+    <ClCompile Include="Source\SimplePaint\Material.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Source\Application.h" />
+    <ClInclude Include="Source\Generated\CarMesh.generated.h" />
+    <ClInclude Include="Source\JsonDeserialization.h" />
+    <ClInclude Include="Source\JsonIntegerConversion.h" />
+    <ClInclude Include="Source\PaintParameters.h" />
+    <ClInclude Include="Source\PlatformPaths.h" />
+    <ClInclude Include="Source\RenderPreparation.h" />
+    <ClInclude Include="Source\Renderer.h" />
+    <ClInclude Include="Source\Settings.h" />
+    <ClInclude Include="Source\SettingsIO.h" />
+    <ClInclude Include="Source\SettingsJson.h" />
+    <ClInclude Include="Source\SettingsValidation.h" />
+    <ClInclude Include="Source\SimplePaint\Geometry.h" />
+    <ClInclude Include="Source\SimplePaint\Material.h" />
+    <ClInclude Include="Source\SimplePaint\OrthographicTransforms.h" />
+    <ClInclude Include="Source\UVSphere.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Source\Shaders\BackgroundPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <VariableName>g_backgroundPixelShader</VariableName>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\BackgroundVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <VariableName>g_backgroundVertexShader</VariableName>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\SimplePaintPS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+      <EntryPointName>PSMain</EntryPointName>
+      <VariableName>g_simplePaintPixelShader</VariableName>
+    </FxCompile>
+    <FxCompile Include="Source\Shaders\SimplePaintVS.hlsl">
+      <ShaderType>Vertex</ShaderType>
+      <EntryPointName>VSMain</EntryPointName>
+      <VariableName>g_simplePaintVertexShader</VariableName>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Source\Shaders\Background.hlsl" />
+    <None Include="Source\SimplePaint\SimplePaint.hlsl" />
+    <None Include="Source\SimplePaint\SimplePaintCore.hlsli" />
+  </ItemGroup>
+  <ItemGroup>
+    <CopyFileToFolders Include="Assets\SceneBackground.png">
+      <DestinationFolders>$(OutDir)Assets</DestinationFolders>
+    </CopyFileToFolders>
+    <CopyFileToFolders Include="Assets\Settings.json">
+      <DestinationFolders>$(OutDir)Assets</DestinationFolders>
+    </CopyFileToFolders>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

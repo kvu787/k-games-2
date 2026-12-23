@@ -1,0 +1,30 @@
+[package]
+name = "gui-2"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+antialiasing = { path = "../antialiasing" }
+aseprite = { path = "../aseprite" }
+displays = { path = "../displays" }
+game-input = { path = "../game-input" }
+gameinput-bindings-raw = { path = "../gameinput-bindings-raw" }
+graphics = { path = "../graphics" }
+json = { path = "../json" }
+present-timing = { path = "../present-timing" }
+streamline = { path = "../streamline" }
+windows-bindings-raw = { path = "../windows-bindings-raw" }
+
+[dependencies.windows-core]
+workspace = true
+
+[build-dependencies]
+shader-compiler = { path = "../shader-compiler" }
+
+[lints]
+workspace = true
