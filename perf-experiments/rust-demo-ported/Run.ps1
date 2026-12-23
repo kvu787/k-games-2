@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 $applicationPath = Join-Path $PSScriptRoot "target\$($Configuration.ToLowerInvariant())\rust-demo-ported.exe"
 if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
-    Write-Host "'$applicationPath' was not found. Run Build.cmd -Configuration $Configuration first." -ForegroundColor Red
+    Write-Host "'$applicationPath' was not found. Run Build.ps1 -Configuration $Configuration first." -ForegroundColor Red
     exit 1
 }
 
