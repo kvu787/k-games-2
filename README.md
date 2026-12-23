@@ -73,11 +73,20 @@ This decision was primarily motivated by my experience working with those depend
 - For single and double quotes, only use the ASCII forms: `'`, `"`
 - Never use these: `“`, `”`, `‘`, `’`, etc.
 
+# OS shell
+
+- Use PowerShell.
+- Avoid Command Prompt.
+  - Exception 1: Use Command Prompt when strictly necessary.
+  - Exception 2: Use Command Prompt `*.cmd` files when creating a convenient way for users to run something by simply double-clicking a `*.cmd` file from File Explorer.
+    - Even in this case, the `*.cmd` file should, when possible, simply wrap a PowerShell script file or otherwise minimize the amount of logic in the `*.cmd` file.
+- Unless strictly necessary, avoid other shells such as Bash, Zsh, sh, etc.
+
 ## PowerShell
 
-All PowerShell scripts must:
+All PowerShell must:
 
-- Run on Powershell 7 or higher.
+- Use Powershell 7 or higher.
 - Use `Set-StrictMode -Version Latest`.
 - Use `$ErrorActionPreference = 'Stop'`.
 
