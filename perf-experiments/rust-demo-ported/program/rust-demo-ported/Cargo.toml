@@ -1,0 +1,9 @@
+[package]
+name = "rust-demo-ported"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+windows-bindings-raw = { workspace = true }
+windows-core = { workspace = true }

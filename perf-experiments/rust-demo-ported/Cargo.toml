@@ -1,8 +1,11 @@
 [workspace]
+resolver = "3"
 members = [
     "library/*",
     "program/*",
 ]
+# What Cargo builds and runs in this folder, unless it's told otherwise.
+default-members = ["program/rust-demo-ported"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,16 +17,6 @@ windows-bindgen = "0.104.0"
 windows-bindings-raw = { path = "library/windows-bindings-raw" }
 # Without its proc macros, which are for implementing COM interfaces.
 windows-core = { version = "0.101.0", default-features = false, features = ["std"] }
-
-[package]
-name = "rust-demo-ported"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]
-windows-bindings-raw = { workspace = true }
-windows-core = { workspace = true }
 
 [profile.release]
 codegen-units = 1

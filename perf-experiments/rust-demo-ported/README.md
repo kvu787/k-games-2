@@ -3,8 +3,11 @@
 A Rust port of [cpp-demo](../cpp-demo), to compare how fast they run. A car moves back and forth
 past a sphere while it turns, in front of a background image.
 
+The program is in `program/rust-demo-ported`.
+
 Its matrices come from DirectXMath, so that they're exactly the same as cpp-demo's. DirectXMath is
-only C++ headers, so `src/matrix.cpp` makes the functions that the program uses callable from Rust.
+only C++ headers, so the program's `src/matrix.cpp` makes the functions that it uses callable from
+Rust.
 
 It needs nothing outside of this folder except Rust, LLVM (for the C++ compiler, `clang-cl.exe`,
 which must be on PATH), Visual Studio's C++ build tools (for their headers and libraries), the
@@ -36,11 +39,11 @@ environment variable `RUST_DEMO_PORTED_LOG_DIRECTORY`.
 
 ## Assets
 
-`Assets/Settings.json` (the paint and the sphere's resolution) and `Assets/SceneBackground.png` are
-built into the program, so build it again after you change them.
+The program's `Assets/Settings.json` (the paint and the sphere's resolution) and
+`Assets/SceneBackground.png` are built into it, so build it again after you change them.
 
-`src/car_mesh.rs` and the background image come from cpp-demo, which has the Blender model and the
-script that makes them.
+Its `src/car_mesh.rs` and the background image come from cpp-demo, which has the Blender model and
+the script that makes them.
 
 ## Windows API bindings
 
