@@ -4,6 +4,11 @@
   // over it.
   "rust-analyzer.cargo.targetDir": "target/VsCode",
 
+  "rust-analyzer.linkedProjects": [
+    "Cargo.toml",
+    "perf-experiments/rust-demo/Cargo.toml"
+  ],
+
   // Builds churn through target, and the agents' worktrees, which hold builds of their own, and
   // neither is this checkout's source.
   "files.watcherExclude": {
