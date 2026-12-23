@@ -6,3 +6,6 @@
 
 # RustRover puts user-specific stuff in here
 /.idea/
+
+# Some things put their logs in this folder
+MyLogOutput/
