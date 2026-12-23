@@ -2,6 +2,7 @@
 
 use std::cell::Cell;
 use std::ptr::{null, null_mut};
+use std::rc::Rc;
 
 use windows_bindings_raw::*;
 use windows_core::{HSTRING, PCWSTR, w};
@@ -11,8 +12,9 @@ use crate::error::{Error, Result};
 const CLASS_NAME: PCWSTR = w!("RustDemoPortedWindow");
 
 pub struct Window {
-    // Boxed, because Windows keeps a pointer to it for `window_procedure`.
-    state: Box<State>,
+    // Windows keeps a pointer to it for `window_procedure`. It can't be a `Box`, because Rust doesn't
+    // allow using a pointer to what's in a `Box` after the `Box` is moved.
+    state: Rc<State>,
 }
 
 // `window_procedure` changes this while the rest of the program has it borrowed, so it's all `Cell`s.
@@ -27,7 +29,7 @@ struct State {
 impl Window {
     // Hidden until `show`.
     pub fn create() -> Result<Self> {
-        let state = Box::new(State {
+        let state = Rc::new(State {
             window: Cell::new(null_mut()),
             minimized: Cell::new(false),
             car_is_stationary: Cell::new(false),
@@ -61,7 +63,7 @@ impl Window {
                 null_mut(),
                 null_mut(),
                 instance,
-                (&raw const *state).cast_mut().cast(),
+                Rc::as_ptr(&state).cast_mut().cast(),
             );
             if window.is_null() {
                 return Err(Error::last_os_error("CreateWindowExW"));
