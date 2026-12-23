@@ -29,6 +29,9 @@ This decision was primarily motivated by my experience working with those depend
 - Blender
   - Download the portable ZIP from https://www.blender.org/download/lts/
   - Extract into `%UserProfile\program`
+- DirectX Math
+  - https://github.com/microsoft/DirectXMath
+  - Clone into `%UserProfile\RepositoryExternal`
 - LLVM
   - Download and install the Windows x64 MSI from https://github.com/llvm/llvm-project/releases
   - Not all releases have an MSI for Windows x64, so use the latest one that does
