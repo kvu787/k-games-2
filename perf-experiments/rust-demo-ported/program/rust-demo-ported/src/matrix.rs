@@ -5,8 +5,8 @@
 use std::ops::Mul;
 
 use crate::direct_x_math::{
-    XMLoadFloat3, XMMATRIX, XMMatrixLookAtRH, XMMatrixMultiply, XMMatrixRotationY, XMMatrixScaling,
-    XMMatrixTranslation, XMMatrixTranspose, XMStoreFloat4x4,
+    XMMATRIX, XMMatrixLookAtRH, XMMatrixMultiply, XMMatrixRotationY, XMMatrixScaling,
+    XMMatrixTranslation, XMMatrixTranspose, XMStoreFloat4x4, XMVectorSet,
 };
 
 #[derive(Clone, Copy)]
@@ -31,11 +31,8 @@ impl Matrix {
 
     // The view of a right-handed camera at `eye` that looks at `target`.
     pub fn look_at_rh(eye: Vector, target: Vector, up: Vector) -> Self {
-        Self(XMMatrixLookAtRH(
-            XMLoadFloat3(&eye),
-            XMLoadFloat3(&target),
-            XMLoadFloat3(&up),
-        ))
+        let [eye, target, up] = [eye, target, up].map(|[x, y, z]| XMVectorSet(x, y, z, 0.0));
+        Self(XMMatrixLookAtRH(eye, target, up))
     }
 
     pub fn transpose(&self) -> Self {

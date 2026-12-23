@@ -13,7 +13,7 @@
 // DirectXMath writes its constants with more digits than an f32 has.
 #![allow(clippy::approx_constant, clippy::excessive_precision)]
 
-use std::arch::x86_64::{__m128, _mm_castpd_ps, _mm_load_sd, _mm_load_ss, _mm_storeu_ps};
+use std::arch::x86_64::{__m128, _mm_storeu_ps};
 
 // ---- CPU instructions ----
 
@@ -35,7 +35,6 @@ sse2! {
     fn _mm_cmpeq_ps(a: __m128, b: __m128) -> __m128;
     fn _mm_cmpneq_ps(a: __m128, b: __m128) -> __m128;
     fn _mm_div_ps(a: __m128, b: __m128) -> __m128;
-    fn _mm_movelh_ps(a: __m128, b: __m128) -> __m128;
     fn _mm_movemask_ps(a: __m128) -> i32;
     fn _mm_mul_ps(a: __m128, b: __m128) -> __m128;
     fn _mm_or_ps(a: __m128, b: __m128) -> __m128;
@@ -64,7 +63,6 @@ pub struct XMMATRIX {
     pub r: [XMVECTOR; 4],
 }
 
-pub type XMFLOAT3 = [f32; 3];
 pub type XMFLOAT4X4 = [[f32; 4]; 4];
 
 const g_XMIdentityR0: XMVECTOR = XMVECTORF32([1.0, 0.0, 0.0, 0.0]);
@@ -103,17 +101,6 @@ fn XM_FNMADD_PS(a: XMVECTOR, b: XMVECTOR, c: XMVECTOR) -> XMVECTOR {
 
 // ---- DirectXMathConvert.inl ----
 
-pub fn XMLoadFloat3(pSource: &XMFLOAT3) -> XMVECTOR {
-    // SAFETY: The first load reads x and y, the second z, and neither needs alignment.
-    let (xy, z) = unsafe {
-        (
-            _mm_castpd_ps(_mm_load_sd(pSource.as_ptr().cast())),
-            _mm_load_ss(&pSource[2]),
-        )
-    };
-    _mm_movelh_ps(xy, z)
-}
-
 pub fn XMStoreFloat4x4(pDestination: &mut XMFLOAT4X4, M: XMMATRIX) {
     // SAFETY: Each store writes the four values of one row, and doesn't need alignment.
     unsafe {
@@ -130,7 +117,7 @@ fn XMVectorZero() -> XMVECTOR {
     _mm_setzero_ps()
 }
 
-fn XMVectorSet(x: f32, y: f32, z: f32, w: f32) -> XMVECTOR {
+pub fn XMVectorSet(x: f32, y: f32, z: f32, w: f32) -> XMVECTOR {
     _mm_set_ps(w, z, y, x)
 }
 
