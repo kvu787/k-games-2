@@ -36,4 +36,4 @@ codegen-units = 1
 debug = true
 # Optimize the program, its libraries, and Rust's standard library together when linking. Builds are
 # slower.
-lto = "fat"
+lto = true
