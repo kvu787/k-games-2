@@ -69,11 +69,8 @@ fn open_log() -> Result<File> {
 fn log_directory() -> PathBuf {
     match std::env::var_os("RUST_DEMO_LOG_DIRECTORY") {
         Some(directory) if !directory.is_empty() => directory.into(),
-        // Next to Run.cmd, which is two folders above this package.
+        // Next to Run.cmd, which is in this package's folder.
         _ => Path::new(env!("CARGO_MANIFEST_DIR"))
-            .ancestors()
-            .nth(2)
-            .unwrap()
             .join("MyLogOutput")
             .join(local_timestamp()),
     }
