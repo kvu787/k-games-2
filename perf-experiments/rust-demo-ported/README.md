@@ -5,7 +5,7 @@ past a sphere while it turns, in front of a background image.
 
 The program is in `program/rust-demo-ported`.
 
-The program's `src/directxmath.rs` is a Rust port of the parts of
+The program's `src/direct_x_math.rs` is a Rust port of the parts of
 [DirectXMath](https://github.com/microsoft/DirectXMath) that it needs.
 
 It needs nothing outside of this folder except Rust, Visual Studio's C++ build tools (only for the

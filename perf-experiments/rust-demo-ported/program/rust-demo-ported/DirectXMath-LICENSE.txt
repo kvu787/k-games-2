@@ -1,5 +1,5 @@
-src/directxmath.rs is ported from DirectXMath, at https://github.com/microsoft/DirectXMath, which has
-this license:
+src/direct_x_math.rs is ported from DirectXMath, at https://github.com/microsoft/DirectXMath, which
+has this license:
 
 MIT License
 

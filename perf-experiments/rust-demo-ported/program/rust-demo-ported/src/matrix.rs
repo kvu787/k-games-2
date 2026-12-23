@@ -1,10 +1,10 @@
 // Matrices for row vectors: `a * b` applies `a` first.
 //
-// The math is in directxmath.rs. This makes it look like the rest of the program.
+// The math is in direct_x_math.rs. This makes it look like the rest of the program.
 
 use std::ops::Mul;
 
-use crate::directxmath::{
+use crate::direct_x_math::{
     XMLoadFloat3, XMMATRIX, XMMatrixLookAtRH, XMMatrixMultiply, XMMatrixRotationY, XMMatrixScaling,
     XMMatrixTranslation, XMMatrixTranspose, XMStoreFloat4x4,
 };
