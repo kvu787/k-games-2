@@ -41,12 +41,3 @@ environment variable `RUST_DEMO_LOG_DIRECTORY`.
 
 The program's `Assets/Settings.json` (the paint and the sphere's resolution) and
 `Assets/SceneBackground.png` are built into it, so build it again after you change them.
-
-## Windows API bindings
-
-`library/windows-bindings-raw` only has what this repo's programs use. To bind more, add names to
-`program/generate-windows-bindings/src/main.rs`, and run:
-
-```powershell
-cargo run -p generate-windows-bindings
-```
