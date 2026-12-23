@@ -1,22 +1,15 @@
-# READMEs
+# For agents only
+
+## READMEs
 
 - You must read all README.md files.
 - Treat all README.md files in this repo are part of this AGENTS.md.
 
-# Where to find certain things on this machine
-
-- Various programs: `%UserProfile%\Program\`
-- Various external repositories: `%UserProfile%\RepositoryExternal\`
-
-# Tools
-
-The tools you can use include but are not limited to "[Stuff that the development machine should have](README.md#stuff-that-the-development-machine-should-have)".
-
-# Ignore human notes
+## Ignore human notes
 
 You must ignore `human_notes.md`.
 
-# Git
+## Git
 
 - Never modify any Git remotes.
 - When merging into main, always use `--no-ff`.
@@ -34,3 +27,86 @@ You must ignore `human_notes.md`.
       - Never reuse an old branch+worktree.
       - Always create a proper branch.
       - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
+
+# For agents and humans
+
+## Where to find certain things on this machine
+
+- Various programs: `%UserProfile%\Program\`
+- Various external repositories: `%UserProfile%\RepositoryExternal\`
+
+## Stuff this machine should have
+
+- Blender
+  - Download the portable ZIP from https://www.blender.org/download/lts/
+  - Extract into `%UserProfile\program`
+- DirectX Math
+  - https://github.com/microsoft/DirectXMath
+  - Clone into `%UserProfile\RepositoryExternal`
+- LLVM
+  - Download and install the Windows x64 MSI from https://github.com/llvm/llvm-project/releases
+  - Not all releases have an MSI for Windows x64, so use the latest one that does
+  - After running the MSI, ensure these are added to PATH:
+    - C:\Program Files\LLVM\bin
+    - %UserProfile%\AppData\Local\Python\pythoncore-3.15-64
+- Microsoft GameInput
+  - Download from https://www.nuget.org/packages/Microsoft.GameInput
+  - Extract into `%UserProfile\program`
+- Microsoft PIX
+  - Download and install the MSI from https://devblogs.microsoft.com/pix/download/
+- Microsoft Sysinternals
+  - Download SysinternalsSuite.zip from https://learn.microsoft.com/en-us/sysinternals/downloads/
+  - Extract into `%UserProfile\program`
+- Nvidia FrameView
+  - Download and install from https://www.nvidia.com/en-us/geforce/technologies/frameview/
+- Nvidia Streamline
+  - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
+  - Extract into `%UserProfile\program`
+- PowerShell 7 or newer
+- PresentMon CLI
+  - Download the x64 EXE from https://github.com/GameTechDev/PresentMon/releases
+  - Copy into `%UserProfile\program`
+  - Also download and install the MSI to get the GUI app
+- PresentMon GUI
+  - Download and install the x64 MSI from https://github.com/GameTechDev/PresentMon/releases
+- Python
+- Visual Studio 2026
+  - Workloads:
+    - .NET desktop development
+    - Desktop development with C++
+    - WinUI application development
+    - Game development with C++
+
+You may use or refer to any of these.
+
+## Style
+
+- For single and double quotes, only use the ASCII forms: `'`, `"`
+- Never use these: `“`, `”`, `‘`, `’`, etc.
+
+## OS shell
+
+- Use PowerShell.
+- Avoid Command Prompt.
+  - Exception 1: Use Command Prompt when strictly necessary.
+  - Exception 2: Use Command Prompt `*.cmd` files when creating a convenient way for users to run something by simply double-clicking a `*.cmd` file from File Explorer.
+    - Even in this case, the `*.cmd` file should, when possible, simply wrap a PowerShell script file or otherwise minimize the amount of logic in the `*.cmd` file.
+- Unless strictly necessary, avoid other shells such as Bash, Zsh, sh, etc.
+
+## PowerShell
+
+All PowerShell must:
+
+- Use Powershell 7 or higher.
+- Use `#Requires -Version 7`.
+- Use `Set-StrictMode -Version Latest`.
+- Use `$ErrorActionPreference = 'Stop'`.
+
+## Application compatibility
+
+Do not attempt to maintain any sort of application compatibility between different commits of the repo because this creates unwanted complexity.
+
+## Platform compatibility
+
+- Support Windows 11 x64 as the only development platform.
+- Support Windows 11 x64 as the only target platform.
