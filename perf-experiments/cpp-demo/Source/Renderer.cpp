@@ -271,8 +271,9 @@ Renderer::~Renderer()
         }
         catch (...)
         {
-            // Either the GPU is gone, or it couldn't be told to signal the fence, which leaves
-            // nothing to wait for.
+            // Either the GPU is gone, or it couldn't be told to signal the fence. Then it might
+            // still be busy, which is accepted because that's very unlikely and the program is
+            // about to exit.
         }
     }
 
