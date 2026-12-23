@@ -28,5 +28,5 @@ codegen-units = 1
 # names and source lines. The code is just as optimized.
 debug = true
 # Optimize the program, its libraries, and Rust's standard library together when linking. Builds are
-# slower. It leaves out matrix.cpp, which is already machine code by then.
+# slower.
 lto = "fat"
