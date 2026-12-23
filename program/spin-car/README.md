@@ -11,8 +11,7 @@ This is fully self-contained except for needing:
 
 It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` at the root of this
 repo selects for the whole workspace, because Microsoft's can't handle long paths. Cargo only finds
-that file when it runs in the root of this repo or in a folder inside of it, which the scripts below
-take care of.
+that file when it runs in the root of this repo or in a folder inside of it.
 
 It always opens in borderless fullscreen on the primary display, with VSync off.
 

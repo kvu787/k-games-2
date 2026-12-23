@@ -69,7 +69,7 @@ fn open_log() -> Result<File> {
 fn log_directory() -> PathBuf {
     match std::env::var_os("SPIN_CAR_LOG_DIRECTORY") {
         Some(directory) if !directory.is_empty() => directory.into(),
-        // Next to Run.cmd, which is in this package's folder.
+        // In this package's folder.
         _ => Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("MyLogOutput")
             .join(local_timestamp()),
