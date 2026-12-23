@@ -1,3 +1,5 @@
+#Requires -Version 7
+
 param(
     [switch] $Test,
     [ValidateSet('Release', 'Debug')]
