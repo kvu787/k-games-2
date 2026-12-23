@@ -67,7 +67,7 @@ fn open_log() -> Result<File> {
 }
 
 fn log_directory() -> PathBuf {
-    match std::env::var_os("RUST_DEMO_LOG_DIRECTORY") {
+    match std::env::var_os("DEMO_3D_LOG_DIRECTORY") {
         Some(directory) if !directory.is_empty() => directory.into(),
         // Next to Run.cmd, which is in this package's folder.
         _ => Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -96,7 +96,7 @@ fn show_error(error: &Error) {
         MessageBoxW(
             std::ptr::null_mut(),
             PCWSTR(message.as_ptr()),
-            w!("rust-demo"),
+            w!("3d-demo"),
             (MB_OK | MB_ICONERROR) as u32,
         )
     };

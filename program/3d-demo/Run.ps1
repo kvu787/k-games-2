@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 # Cargo puts build output in the target folder of the workspace, which is the repo's root folder.
 $applicationPath = [System.IO.Path]::GetFullPath(
-    "..\..\target\$($Configuration.ToLowerInvariant())\rust-demo.exe", $PSScriptRoot)
+    "..\..\target\$($Configuration.ToLowerInvariant())\3d-demo.exe", $PSScriptRoot)
 if (-not (Test-Path -LiteralPath $applicationPath -PathType Leaf)) {
     Write-Host "'$applicationPath' was not found. Run Build.ps1 -Configuration $Configuration first." -ForegroundColor Red
     exit 1

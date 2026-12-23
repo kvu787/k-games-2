@@ -9,7 +9,7 @@ use windows_core::{HSTRING, PCWSTR, w};
 
 use crate::error::{Error, Result};
 
-const CLASS_NAME: PCWSTR = w!("RustDemoWindow");
+const CLASS_NAME: PCWSTR = w!("Demo3dWindow");
 
 pub struct Window {
     // Windows keeps a pointer to it for `window_procedure`. It can't be a `Box`, because Rust doesn't
@@ -54,7 +54,7 @@ impl Window {
             let window = CreateWindowExW(
                 0,
                 CLASS_NAME,
-                w!("rust-demo"),
+                w!("3d-demo"),
                 WS_POPUP,
                 monitor.left,
                 monitor.top,
@@ -209,7 +209,7 @@ impl State {
             "Animated"
         };
         let title = HSTRING::from(format!(
-            "rust-demo | Car: {car} | S: stationary car  Esc: quit"
+            "3d-demo | Car: {car} | S: stationary car  Esc: quit"
         ));
         let _ = unsafe { SetWindowTextW(self.window.get(), PCWSTR(title.as_ptr())) };
     }
