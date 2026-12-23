@@ -1,7 +1,7 @@
 // The Direct3D 12 device, and what submits commands to it and waits for them.
 
 use std::mem::ManuallyDrop;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::time::Duration;
 
 use windows_bindings_raw::*;
 use windows_core::{Interface, PCWSTR, w};
@@ -12,7 +12,6 @@ pub struct Gpu {
     pub list: ID3D12GraphicsCommandList,
     pub allocator: ID3D12CommandAllocator,
     fence: ID3D12Fence,
-    fence_event: OwnedHandle,
     next_fence_value: u64,
     pub queue: ID3D12CommandQueue,
     pub device: ID3D12Device,
@@ -51,20 +50,10 @@ impl Gpu {
             let fence = device
                 .CreateFence(0, D3D12_FENCE_FLAG_NONE)
                 .check("CreateFence")?;
-            let fence_event = CreateEventW(
-                std::ptr::null_mut(),
-                false.into(),
-                false.into(),
-                PCWSTR::null(),
-            );
-            if fence_event.is_null() {
-                return Err(Error::last_os_error("CreateEventW"));
-            }
             Ok(Self {
                 list,
                 allocator,
                 fence,
-                fence_event: OwnedHandle::from_raw_handle(fence_event),
                 next_fence_value: 1,
                 queue,
                 device,
@@ -97,18 +86,12 @@ impl Gpu {
         }
     }
 
+    // Only for starting and quitting, because it can take a few milliseconds longer than the GPU.
     pub fn wait_until_idle(&mut self) -> Result<()> {
         let value = self.signal()?;
+        // Polls instead of using an event, because setting one up can fail while the GPU is busy.
         while self.completed_fence()? < value {
-            unsafe {
-                let event = self.fence_event.as_raw_handle();
-                self.fence
-                    .SetEventOnCompletion(value, event)
-                    .check("Set fence event")?;
-                if WaitForSingleObject(event, INFINITE) != WAIT_OBJECT_0.0 as u32 {
-                    return Err(Error::last_os_error("Fence wait"));
-                }
-            }
+            std::thread::sleep(Duration::from_millis(1));
         }
         Ok(())
     }
