@@ -1,5 +1,2 @@
-# Cargo puts build output here
-/target/
-
 # The app puts its logs in here
 /MyLogOutput/
