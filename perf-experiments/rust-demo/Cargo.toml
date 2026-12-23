@@ -5,7 +5,7 @@ members = [
     "program/*",
 ]
 # What Cargo builds and runs in this folder, unless it's told otherwise.
-default-members = ["program/rust-demo-ported"]
+default-members = ["program/rust-demo"]
 
 [workspace.package]
 version = "0.1.0"

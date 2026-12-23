@@ -1,6 +1,4 @@
-// The car, converted from cpp-demo's CarMesh.generated.h. Don't edit this by hand.
-//
-// Vertex/index SHA-256: 8593c52ba273c02216b36a22c6ebae286330fb6b6edc7e982a7842cc6878523d
+// The car's mesh.
 
 use crate::mesh::{Vertex, vertex};
 

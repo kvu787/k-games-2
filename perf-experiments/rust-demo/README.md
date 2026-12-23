@@ -35,7 +35,7 @@ It always opens in borderless fullscreen on the primary display, with VSync off.
 | `Esc` | Quits                                                    |
 
 Each run writes `Application.log` to a new folder in `MyLogOutput`, or to the folder in the
-environment variable `RUST_DEMO_PORTED_LOG_DIRECTORY`.
+environment variable `RUST_DEMO_LOG_DIRECTORY`.
 
 ## Assets
 

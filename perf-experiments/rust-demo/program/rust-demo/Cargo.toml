@@ -1,5 +1,5 @@
 [package]
-name = "rust-demo-ported"
+name = "rust-demo"
 version.workspace = true
 edition.workspace = true
 # DirectXMath, which src/direct_x_math.rs is ported from, is under the MIT license.
