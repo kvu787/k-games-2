@@ -1,7 +1,5 @@
 # rust-demo
 
-The program is in `program/rust-demo`.
-
 The program's `src/direct_x_math.rs` is a Rust port of the parts of
 [DirectXMath](https://github.com/microsoft/DirectXMath) that it needs.
 
