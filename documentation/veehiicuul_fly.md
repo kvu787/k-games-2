@@ -118,9 +118,19 @@ Currently, the most promising approach would be a new subdivision algorithm or s
 that produces a smooth-enough surface/solid that is entirely composed of hex pieces. With that, we
 can apply the hexel painting workflow from a 2d hexel grid painter.
 
-## Shaders
+## Lighting and shaders
 
 - I'm not sure if the half-sphere, view-dependent properties of SimplePaint will work with this
   kind of game.
 - One thing to try is to change Simple Paint so that it covers the whole sphere and not do any
   warping.
+- This is another simple setup to try out:
+  - One directional light representing sunlight
+  - Ambient lighting using sphere map:
+    - Color map
+      - Facing upward	= Light sky blue
+      - Facing sideways	= Muted blue-gray
+      - Facing downward	= Darker, warm gray
+    - Shader calculation:
+      - Take the dot product between the surface normal and the world up vector to get [-1, 1] floating-point value
+      - Use that value to interpolate between the three colors, resulting in a smooth gradient
