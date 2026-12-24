@@ -100,7 +100,7 @@ You may use or refer to any of these.
 All PowerShell must:
 
 - Use Powershell 7 or higher.
-- Use `#Requires -Version 7`.
+- When possible, use `#Requires -Version 7`.
 - Use `Set-StrictMode -Version Latest`.
 - Use `$ErrorActionPreference = 'Stop'`.
 
