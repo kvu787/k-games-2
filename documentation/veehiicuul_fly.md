@@ -163,3 +163,7 @@ rotation that would do it. I'll need to look into this further.
 First-person perspective games are a bad match for this preference because you see very little of
 the player model while playing. Third-person games are better but still not ideal because you
 mostly only see the back of the player model.
+
+Currently, I think that third-person is the best compromise for VF, although I'm still open to
+exploring alternatives. A big part of why I think this is that the third-person person experience
+in Ace Combat 8 is good enough to me.
