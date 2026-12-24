@@ -121,5 +121,6 @@ can apply the hexel painting workflow from a 2d hexel grid painter.
 ## Shaders
 
 - I'm not sure if the half-sphere, view-dependent properties of SimplePaint will work with this
-  kind of game
-- Need to change Simple Paint so that it covers the whole sphere and not do any warping
+  kind of game.
+- One thing to try is to change Simple Paint so that it covers the whole sphere and not do any
+  warping.
