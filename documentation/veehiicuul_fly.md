@@ -1,21 +1,22 @@
 # Description
 
-Veehiicuul Fly is first/third-person vehicle flying game that I am currently prototyping.
+Veehiicuul Fly is a first/third-person vehicle flying game that I am currently prototyping.
 
 I was inspired to investigate this genre after playing and enjoying Ace Combat 8. Interestingly,
 I played Ace Combat 7 several years ago, and I played AC7 again after playing AC8, and I didn't
 get the same inspiration from AC7. I think there is something about physics or control feel of
 AC7 that isn't as enjoyable, but I'm not sure. Investigating and getting this "feel" right is
-crucial to making my own enjoyable flight game.
+crucial to making my own flight game fun.
 
-I have also played Everspace 1 and 2, and I don't want that control feel. One must-have from AC8
-is using a yaw/pitch/roll control model with a weak yaw - basically jet fighter control physics.
-If I remember correctly, Everspace has stronger yaw. Having strong yaw and pitch leads to a
-"point to where you want to fly"-style control approach, which I find less interesting and
-enjoyable.
+I have also played Everspace 1 and 2, and I don't want that control feel.
 
-I did a direct comparison between AC7 and AC8 using the base (no part upgrades) using the F/A-18F
-and F-22. I definitely liked AC8 and didn't like AC7. Also, I used these settings:
+One must-have from AC8 is using a yaw/pitch/roll control model with a weak yaw - basically jet
+fighter control physics. If I remember correctly, Everspace has stronger yaw. Having strong yaw and
+pitch leads to a "point to where you want to fly"-style control approach, which I find less
+interesting and fun.
+
+I did a direct comparison between AC7 and AC8 using the base (no part upgrades) F/A-18 and F-22. I
+definitely liked AC8 and didn't like AC7. Also, I used these settings:
 
 - G-SYNC = on
 - NVCP frame rate limit = 100
@@ -33,8 +34,8 @@ forward/backward movement.
 
 For the camera, I considered using a model in which you are flying a volume-less point around
 instead of a typical 3d object to avoid issues with the object blocking your view in third-person
-or not being able to see the extents of your vehicle in first-person. However, I think using a
-point feels too abstract.
+or not being able to fully see the extents of your vehicle in first-person. However, I think using
+a point with no vehicle model feels too abstract.
 
 To work around the camera issues with a vehicle model, I will experiment with using "first class"
 camera controls. This means instead of just a single button to cycle between different camera
@@ -46,7 +47,7 @@ perspectives like in Ace Combat, I will try these things:
 
 Ace Combat also provides a free-look camera via the right stick, but I don't think this is enough.
 For example, I'm not sure how this would work if you're piloting a very large ship with strange
-dimensions or "interior" sections. Also, I don't want an analog stick to be reserved for free-look.
+dimensions or interior sections. Also, I don't want an analog stick to be reserved for free-look.
 Also, I find the free-look to be too slow, which is why I will experiment with instant camera looks
 and persistent camera views.
 
@@ -57,27 +58,36 @@ The only analog controls will be analog left and right stick for these reasons:
 
 - Nintendo Switch controllers don't have analog triggers.
 - This is more ergonomic for mobile controls.
-- More engineering goes into improving and perfecting the analog sticks of gamepads.
+- More engineering goes into improving and perfecting the hardware of gamepad analog sticks
+  compared to gamepad analog triggers.
 
-Yaw and roll map naturally to the left/right stick axes and pitch and forward/backward map
-naturally to up/down stick axes.
+Example input map:
 
-Like Veehiicuul, Veehiicuul Fly will be flying-only and will not have player-initiated combat.
+- Left stick left/right: Roll
+- Left stick up/down: Pitch
+- Right stick left/right: Yaw
+- Right stick up/down: Thrust
+
+Like Veehiicuul, Veehiicuul Fly will be movement-only and will not have player-initiated combat.
 This means that the player won't be shooting or ramming anything, but things may be shot at the
 player that must be evaded. The reason I don't want player combat in Veehiicuul is that it
-distracts the player from optimal driving/flying, which I personally don't like. When a game has
-movement and combat, the player has to track, analyze, and predict many more things at once than
-when a game only has movement.
+distracts the player from optimal driving/flying, which is a mechanic dichotomy that I don't like.
+When a game has both movement and combat, the player has to track, analyze, and predict many more
+things at once than when a game only has movement. I want a very focused experience.
 
 ## Terrain
 
-- Since there isn't really an "up" direction in this world, there isn't a terrain ground plane
-- All surfaces should be solids
-- No zero-thickness surfaces to avoid issues
-- Kind of like a collection of asteroids
-- This should also sidestep the issue of having to create a tool that automatically stitches
-  different terrain patches, because there won't be terrain patches because they'll all be solid
-  meshes
+- Since there isn't really an "up" direction in this world, there isn't a terrain ground plane.
+- All surfaces will be solids.
+  - No zero-thickness surfaces to avoid issues.
+  - This is basically like a collection of asteroids.
+  - This means that you could have a non-zero-thickness slab of terrain.
+  - However, you can't have zero-thickness mesh of terrain that is often used in games that have
+    a conventional ground vs sky.
+  - This terrain rule should also sidestep the issue of having to create a tool that automatically
+    stitches different terrain patches, because there won't be terrain patches because they'll all
+    be solid meshes.
+  - This kind of terrain is very well suited to a catmark and loop subdivision workflow.
 
 Currently, terrain is the main blocker I need to figure out.
 
@@ -104,9 +114,9 @@ Another option is taking an existing smooth surface/solid and simply cutting out
 with Blender's knife tool, and then coloring those sections. However, this is still not as good
 as a painting-like workflow.
 
-Currently, the most promising approach would be a new subdivision algorithm that produces a
-smooth-enough surface/solid that is entirely composed of hex pieces. With that, we can apply
-the hexel painting workflow from the 2d hexel grid painter.
+Currently, the most promising approach would be a new subdivision algorithm or similar workflow
+that produces a smooth-enough surface/solid that is entirely composed of hex pieces. With that, we
+can apply the hexel painting workflow from a 2d hexel grid painter.
 
 ## Shaders
 
