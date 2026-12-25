@@ -112,10 +112,11 @@ There are two ways to turn a triangle mesh into cells. Every approach uses one o
 
 - **One cell per vertex** (top). Draw a cell around every vertex. It gets as many sides as the
   vertex has edges. The orange vertex has five edges, so its cell has five sides.
-- **One hexagon per dark triangle** (bottom). Color the triangles like a checkerboard. Every dark
-  triangle takes a third of each of its three light neighbors, and that always makes a hexagon. It
-  needs an even number of edges at every vertex. Half as many cells as edges meet there. The vertex
-  in the middle has four edges, so it becomes a 2-way corner (between the orange cells).
+- **One hexagon per dark triangle** (bottom). Color the triangles dark and light like a
+  checkerboard, so that neighbors always differ. Every dark triangle takes a third of each of its
+  three light neighbors, and that always makes a hexagon. It needs an even number of edges at every
+  vertex. Half as many cells as edges meet there. The vertex in the middle has four edges, so it
+  becomes a 2-way corner (between the orange cells).
 
 Both have the same useful property. Splitting triangles into smaller ones only adds vertices with
 six edges, so everything odd stays on the vertices of the coarse mesh that you started from. **Get a
@@ -439,6 +440,14 @@ Good and bad:
   missed by more than a cell. With 1A, only one did.
 
 # Class 2: Triangle base
+
+Both approaches split the same kind of cage into small triangles. They differ in where the cells go:
+
+- **2A** draws a cell around every small vertex. So a cage vertex with five edges becomes a cell
+  with five sides, and not all cells are hexagons.
+- **2B** draws a hexagon around every second small triangle. So all cells are hexagons, and what's
+  odd are the corners where two or four of them meet. That only works if the cage can be colored
+  like a checkerboard, and the program makes sure of that.
 
 ## 2A. One cell per vertex
 
