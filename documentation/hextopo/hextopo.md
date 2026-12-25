@@ -56,8 +56,8 @@ same rock.
 # The editor
 
 You work in one 3D view. It shows the smooth, painted model with the cage over it, and the tools for
-modeling and painting are side by side. This chapter holds for every approach. Only 1B keeps its
-paint in another way.
+modeling and painting are side by side. All four approaches share this editor. But 1B and 2B put
+another cage between yours and the cells, and their sections say what's different there.
 
 ## What gets computed
 
@@ -69,13 +69,15 @@ You only change the cage, the cell size and the colors. Everything else follows:
 
 | You                  | Computed again                    | 13,000 cells | 50,000 cells |
 | -------------------- | --------------------------------- | ------------ | ------------ |
-| Drag cage vertices   | Shape, even map, corners of cells | 6-10 ms      | 8-16 ms      |
-| Change the cell size | Cells and their colors            | 6-11 ms      | 23-37 ms     |
-| Extrude or loop cut  | Everything                        | 11-24 ms     | 22-35 ms     |
-| Paint with a brush   | Nothing                           | < 0.01 ms    | < 0.01 ms    |
-| Open a model         | Everything                        | 10-60 ms     | 18-73 ms     |
+| Drag cage vertices   | Shape, even map, corners of cells | 5-7 ms       | 7-9 ms       |
+| Change the cell size | Cells and their colors            | 5-7 ms       | 19-23 ms     |
+| Extrude or loop cut  | Everything                        | 10-17 ms     | 18-30 ms     |
+| Paint (one picture)  | Nothing                           | < 0.01 ms    | < 0.01 ms    |
+| Open a model         | Everything                        | 10-49 ms     | 14-57 ms     |
 
-A frame at 60 Hz has 16.7 ms, so dragging fits, even though only one CPU core works on it.
+These are times for 1A and 2A on eight models, on one fast core of a Core Ultra 9 275HX. On its slow
+cores, dragging took a third longer. A frame at 60 Hz has 16.7 ms, so dragging fits. Cages with many
+faces take longer. With 1,280 triangles, 2A took 10 ms per frame.
 
 **Every frame starts from scratch**, instead of continuing from the last one. So what you see only
 depends on what's saved, and undo gives back exactly what was there.
@@ -99,8 +101,8 @@ cells are 4.6 times as big as the small ones. Right: after sliding, it's 2.3 tim
    triangles around it, and bigger triangles pull harder. A step that would fold something over or
    cut off a tip gets shorter.
 3. **Cells.** Divide the cage faces again, now by the cell size, and group the small triangles into
-   cells. Only this step depends on the approach. The map tells where on the shape each corner goes.
-4. **Colors.** Look up every cell in the picture that you paint.
+   cells. How exactly depends on the approach. The map tells where on the shape each corner goes.
+4. **Colors.** A picture is a list with one color per cell. Look up every cell there.
 5. **Screen** (not tried). Draw the map's triangles, and let the pixel shader work out which cell
    each pixel is in. Then small cells cost no more than big ones, and a brush stroke only changes a
    few numbers on the GPU. Light the whole cell the same way, and it stays one solid color.
@@ -113,7 +115,33 @@ Three rules hold it together:
   nanoseconds. Painting, picking, drawing and keeping paint all come down to that question.
 - **Rows belong to face loops.** Opposite sides of a quad need equally many rows, and so do all
   three sides of a triangle. So each loop gets one number of rows: its width divided by the cell
-  size.
+  size. The width is the average length of the edges that the loop crosses, measured along the
+  smooth shape. Triangles that touch each other count as one loop.
+
+## Modeling
+
+![The same cage with a slim, a fuller and a full shape](image/fullness.png)
+
+The same cage without any fullness, with half of it, and with all of it.
+
+Start with a box, a ball or a cage that you already have. Then select vertices, edges or faces, and
+use the tools that you know: move, turn, scale, extrude, inset, loop cut. These help, too:
+
+- **Fullness.** A smooth shape shrinks away from its cage, so you'd have to exaggerate everything.
+  This slider adds back what's missing, once. Repeating that until the shape goes through every
+  vertex was tried too, and gave lumps.
+- **Grab the shape itself.** Click any place on the smooth shape and pull. The program moves the
+  cage vertices around it so that this place follows the pointer. In 113 test pulls it did so
+  exactly. With a single vertex, you'd have to pull 2.5 to 2.9 times as far.
+- **Arm.** Extrudes the selected faces in several steps, along a curve. The end turns to face the
+  way you pull. The second arm in the session was made that way.
+- **Crater and tunnel.** A crater is an inset whose middle is pushed in. A tunnel takes away the
+  faces around two vertices, and joins the two openings with quads.
+- **Odd spots as dots.** Show right in the cage where cells can't be ordinary hexagons. Then you can
+  put those spots where nobody looks.
+- **Mirror** (not tried). Compute one half as a surface that ends at the mirror plane, and show it
+  twice. Then both sides match exactly. In 2A, the half cells at the plane join up to whole ones. In
+  1A and 2B, the plane stays visible as a straight seam.
 
 ## Cell size
 
@@ -190,26 +218,6 @@ of 2.4 million cells. (One cage was left out, because most of its faces have no 
 extrusions on nine models kept the color of every old cell. Every trip to other cell sizes and back
 ended with exactly the same picture. Switching was only tried from 1A to 2A. There, no cell inside a
 painted area changed its color, only some at the borders between colors.
-
-## Helpers while modeling
-
-![The same cage with a slim, a fuller and a full shape](image/fullness.png)
-
-The same cage without any fullness, with half of it, and with all of it.
-
-- **Fullness.** A smooth shape shrinks away from its cage, so you'd have to exaggerate everything.
-  This slider adds back what's missing, once. Repeating that until the shape goes through every
-  vertex was tried too, and gave lumps.
-- **Grab the shape itself.** Click any place on the smooth shape and pull. The program moves the
-  cage vertices around it so that this place follows the pointer. In 113 test pulls it did so
-  exactly. With a single vertex, you'd have to pull 2.5 to 2.9 times as far.
-- **Arms that turn along.** When you extrude along a curve, the end turns to face the way you pull.
-  The second arm in the session was made that way.
-- **Odd spots as dots.** Show right in the cage where cells can't be ordinary hexagons. Then you can
-  put those spots where nobody looks.
-- **Mirror** (not tried). Compute one half as a surface that ends at the mirror plane, and show it
-  twice. Then both sides match exactly. In 2A, the half cells at the plane join up to whole ones. In
-  1A and 2B, the plane stays visible as a straight seam.
 
 ## Borders and sharp edges
 
