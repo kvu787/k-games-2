@@ -3,8 +3,10 @@
 Ways to model smooth, closed solids whose skin is made of hexagon cells, so that terrain can be
 painted like a 2D hexel grid. The approaches are grouped into two classes:
 
-1. Catmark base
-2. Loop base
+1. Quad base: you model a quad subdivision surface
+2. Triangle base: you model a triangle subdivision surface
+
+Nothing here depends on one particular subdivision method.
 
 Everything except 1C and 2B was prototyped far enough to make its picture and its numbers. The
 prototypes were throwaway scripts and aren't in the repo.
@@ -14,17 +16,17 @@ prototypes were throwaway scripts and aren't in the repo.
 - **An entirely hexagon skin is possible for any closed solid.** The price is a few *odd corners*,
   where two or four cells meet instead of three. A solid without holes needs at least six of them. A
   donut needs none.
-- **It works on the Catmark cages you already have.** Approach 1A gave 100% hexagons on all 86
-  closed, single-piece subdivision cages in `Worlds\Blender\Models`. 65 of them have just the
-  minimum six odd corners. It also works on `k-games-1\Blender\Terrain.blend`.
-- **Loop has the jaggedness problem too, if you paint its triangles.** Paint its vertices instead:
-  the area around a vertex is a hexagon.
+- **It works on the quad cages you already have.** Approach 1A gave 100% hexagons on all 86 closed,
+  single-piece subdivision cages in `Worlds\Blender\Models`. 65 of them have just the minimum six
+  odd corners. It also works on `k-games-1\Blender\Terrain.blend`.
+- **Triangles have the jaggedness problem too, if you paint them.** Paint the vertices instead: the
+  area around a vertex is a hexagon.
 - **Recommendation:** build 1A first.
 
 | Approach                     | You edit         | Hexagons    | Sizes      | Paint  | Work   |
 | ---------------------------- | ---------------- | ----------- | ---------- | ------ | ------ |
-| 1A Cut each quad once        | Catmark cage     | 100%        | 2x to 8x   | stays  | medium |
-| 1B Free cells                | Catmark cage     | 85%         | 1.9x       | copied | medium |
+| 1A Cut each quad once        | Quad cage        | 100%        | 2x to 8x   | stays  | medium |
+| 1B Free cells                | Quad cage        | 85%         | 1.9x       | copied | medium |
 | 1C Cells that follow strokes | Cage and strokes | not tested  | not tested | copied | large  |
 | 2A Paint the vertices        | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays  | small  |
 | 2B Sculpt and paint cells    | Cage and brush   | same as 2A  | not tested | stays  | medium |
@@ -116,10 +118,10 @@ An approach only replaces the first three stages. Three rules hold for all of th
   moving a vertex never disturbs paint. Only when the cage's structure changes do the new cells have
   to copy their color from the nearest old cell.
 
-For Catmark, `k-games-1\Library\polygon-mesh` already covers part of the shape stage, including
+For quads, `k-games-1\Library\polygon-mesh` already covers part of the shape stage, including
 `base_faces`, which says which cage face each small face came from.
 
-# Class 1: Catmark base
+# Class 1: Quad base
 
 ## 1A. Cut each quad once (recommended)
 
@@ -133,14 +135,14 @@ except along the border of `Terrain.blend`, where the open sheet cuts cells off.
 
 You model the way you do now. The skin is computed:
 
-1. If the cage has faces that aren't quads, do one Catmark step. Now everything is a quad.
+1. If the cage has faces that aren't quads, subdivide once. Now everything is a quad.
 2. Give every face loop an arrow that points across it, from one side of the loop to the other. Each
    edge that the loop passes through now has a low end and a high end.
 3. Every quad then has exactly one lowest corner and, opposite it, one highest corner. Cut the quad
    between those two.
 4. Put a triangular lattice on each half, with `3 * m` steps per side. Every third point is a hub
    and the rest are corners. That makes `3 * m * m` hexagons per quad.
-5. Place the points on the Catmark limit surface and relax them.
+5. Place the points on the smooth surface and relax them.
 
 ![Arrows on face loops, heights and cuts, hexagons](image/arrows.png)
 
@@ -219,17 +221,17 @@ points where the field has to twist, instead of being scattered around.
 This is established research (see the references), and it's the upgrade if 1B isn't regular enough.
 It's also the hardest thing on this page to build.
 
-# Class 2: Loop base
+# Class 2: Triangle base
 
 ## 2A. Paint the vertices, not the triangles
 
-![Two triangle cages, their skins, painted](image/loop_cage.png)
+![Two triangle cages, their skins, painted](image/triangle_cage.png)
 
 Top: a cage that started as an icosahedron, with twelve 5-sided cells (orange). Bottom: a cage that
 started as an octahedron, with only hexagons and six odd corners.
 
 1. Model a triangle cage.
-2. Put a lattice with `n` steps per side on every triangle, on the Loop limit surface.
+2. Put a lattice with `n` steps per side on every triangle, on the smooth surface.
 3. Make every lattice point a hub.
 
 A lattice point always has six neighbors, except on a cage vertex. So a cell can only be odd on a
@@ -252,8 +254,8 @@ stored per vertex arrived on the matching faces.
 
 ## 2B. Sculpt and paint the same cells (not prototyped)
 
-Refining a Loop skin keeps every old hub and adds new ones in between. So cells can exist at several
-levels at once, and each level can store both color and height:
+Refining a triangle skin keeps every old hub and adds new ones in between. So cells can exist at
+several levels at once, and each level can store both color and height:
 
 ```text
 position = smooth surface + normal * (heights of all levels, added up)
