@@ -79,12 +79,13 @@ three cells and adds 0, so:
 - A donut's total is 0, so it can be perfect. Every further hole takes six corners that join four
   cells (-2 each).
 
-`k-games-1\Blender\MinimalHexSolid.blend` is the smallest example: three hexagons, two ordinary
-corners and six 2-way corners. Refining it gives 12, 48, 192 and 768 cells, always all hexagons, and
-always with the same six odd corners. After the first picture, which shows the three original
-hexagons, cells that touch an odd corner are orange:
+A ball shows how that works out. It can be made of six hexagons, and refining them gives 24, 96 and
+384 hexagons. There are always the same six odd corners. Cells that touch one are orange:
 
-![MinimalHexSolid refined from 3 to 192 hexagons](image/three_hexagons.png)
+![A ball made of 6, 24, 96 and 384 hexagons](image/ball_of_hexagons.png)
+
+(`k-games-1\Blender\MinimalHexSolid.blend` even gets by with three hexagons, and also has six odd
+corners.)
 
 Up close, a 2-way corner looks like a pair of pentagons, because its two cells share two sides in a
 row. A 4-way corner looks like a small cross, and it's the only place where two hexagons can touch
