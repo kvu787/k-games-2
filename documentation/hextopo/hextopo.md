@@ -467,18 +467,22 @@ go:
 
 ![An arm from one triangle, and an arm from a vertex](image/arms.png)
 
-Left: an arm that grew from one triangle, and its odd cells up close, with eight sides and with
-four. Right: an arm that grew from a vertex with all six triangles around it. Its odd cells have
-seven and five sides, and hardly stand out.
+Left: an arm that grew from one triangle, and its odd cells up close, with eight sides (blue) and
+with four (orange). The orange one at the right edge belongs to the ball, and has five. Right: an
+arm that grew from a vertex with all six triangles around it. Its odd cells have seven sides (blue)
+and five (orange), and hardly stand out.
 
 1. Take the cage as it is. It can also mix triangles and quads.
-2. Divide every triangle into `n * n` small ones, and every quad by the rows of its two loops.
+2. Divide every triangle into `n * n` small ones. Divide every quad by the rows of its two loops,
+   and cut every small quad in two, from the quad's first corner toward its third. Extruding orders
+   the corners so that all cuts in a ring lean the same way.
 3. Draw a cell around every small vertex.
 
 That's all of it. There are no arrows and no checkerboard.
 
 **Where the odd cells go.** A cell can only be odd on a vertex of the cage, and it has as many sides
-as that vertex has edges. So you can see every odd cell in the cage before there are any cells.
+as that vertex has edges. The diagonal of a quad counts as an edge, too. If the editor shows those
+diagonals as thin lines, you can see every odd cell in the cage.
 
 **Grow things from vertices.** Arms, craters and tunnels should start from a vertex with all the
 triangles around it, as in the picture. Their side faces stay quads. So every ring of an arm gets
@@ -486,17 +490,18 @@ its own number of rows, and one more ring adds no odd cell.
 
 Good and bad:
 
-- Good: the simplest approach, with the roundest cells.
+- Good: the simplest approach, and the cells are round.
 - Good: three cells meet at every corner. So cells never touch at just a point, and thin lines
   always look connected.
 - Good: nothing runs around the model. An edit only changes the cage where you make it.
 - Bad: not entirely hexagons. Vertices with three or four edges even turn into cells with three or
   four sides, which stand out. Aim for five to seven.
 - Bad: triangles that touch each other all get the same number of rows. So small triangles get small
-  cells, and the sliding only evens out a part of that.
+  cells, and the sliding only evens out a part of that. And when they get much bigger on average,
+  all of them get new rows at once, and all their cells vote.
 - Bad: at the border of an open surface, the cells are cut in half.
 
-It also takes pure quad cages, but 1A makes rounder cells from those (0.90 instead of 0.83).
+It also takes cages of quads only, but 1A makes rounder cells from those (0.90 instead of 0.83).
 
 ## 2B. Checkerboard cage
 
@@ -521,7 +526,9 @@ Left: an inset. The new triangle next to an old one gets the opposite color, and
 the side quad is cut. Right: a repair. The orange vertices have five edges each. Cutting the edge
 between them gives both a sixth one, and the checkerboard is back.
 
-Your own cage never changes. The cuts are a list that's saved next to it:
+Your own cage never changes, and the smooth shape still comes from that. The cuts are a list that's
+saved next to it. The even map comes from the checkerboard, by putting new vertices in the middle of
+its edges, as in 1B. This is how the cuts stay up to date:
 
 ```text
 after every edit:
@@ -535,13 +542,16 @@ after every edit:
 
 Every cut gives the vertices on both sides of the edge one more edge. So both ends of the walk
 become even, and everything in between stays even. If the model has a hole, that isn't always
-enough. When the colors still don't fit, try other walks.
+enough. When the colors still don't fit, try other walks. On an open surface, the vertices at the
+border don't matter, so a walk can end there, too. (Only an open valley that needed no cuts was
+tried.)
 
 What the tests showed:
 
 - The repair worked after all of 800 random edits on two cages. It usually took one or two cuts and
-  a few milliseconds. A typical edit left 99% of the checkerboard as it was, with its cells and its
-  paint. The worst one left 79%.
+  a few milliseconds. A typical edit left 99% of the checkerboard as it was, and with it the cells
+  and their paint. The worst one left 79%. New cells can look for their color as in 1B, but that
+  wasn't tried together with the repair.
 - *Extrude* and *Inset* don't need any cuts if their side faces stay quads. The program then cuts
   each quad the way that the triangle next to it asks for.
 - All 12 triangle meshes became checkerboards. A typical one got 6 odd corners, and a difficult one
@@ -549,13 +559,15 @@ What the tests showed:
 
 Good and bad:
 
-- Good: hexagons only, from any closed triangle cage, and edits stay local.
+- Good: hexagons only, from any closed triangle cage, and edits stay local. Dragging took 6 to 12 ms
+  per frame.
 - Bad: the most parts of all approaches. Odd corners appear wherever the program had to cut, so you
   can't see them in your own cage.
 - Bad: small triangles get small cells, as in 2A.
 - Bad: turning or splitting single edges adds about three odd corners each time. Extruding whole
   patches keeps the cage cleaner.
-- Bad: two tiny cages, with 4 and 16 triangles, came out with folds.
+- Bad: two tiny cages, with 4 and 16 triangles, came out with folds, and their cells jump while you
+  drag.
 
 # Which one?
 
