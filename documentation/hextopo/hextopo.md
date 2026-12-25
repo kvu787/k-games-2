@@ -1,7 +1,8 @@
-# Hex skins
+# Hextopo
 
-Ways to model smooth surfaces and closed solids whose skin is made of hexagon cells, so that terrain
-can be painted like a 2D hexel grid. There are two classes, by what you model with:
+This documents describes ways to model smooth surfaces and closed solids whose topology is made of
+hexagon cells, so that terrain can be painted like a 2D hexel grid. There are two classes, by what
+you model with:
 
 1. A quad subdivision surface
 2. A triangle subdivision surface
