@@ -8,8 +8,8 @@ painted like a 2D hexel grid. The approaches are grouped into two classes:
 
 Nothing here depends on one particular subdivision method.
 
-Everything except 1C and 2B was prototyped far enough to make its picture and its numbers. The
-prototypes were throwaway scripts and aren't in the repo.
+Everything except 1C was prototyped far enough to make its picture and its numbers. The prototypes
+were throwaway scripts and aren't in the repo.
 
 # Short version
 
@@ -23,17 +23,18 @@ prototypes were throwaway scripts and aren't in the repo.
   area around a vertex is a hexagon.
 - **Recommendation:** build 1A first.
 
-| Approach                      | You edit         | Hexagons    | Sizes      | Paint  | Work   |
-| ----------------------------- | ---------------- | ----------- | ---------- | ------ | ------ |
-| 1A One hexagon per small quad | Quad cage        | 100%        | 2.2x       | stays  | medium |
-| 1B Free cells                 | Quad cage        | 85%         | 1.9x       | copied | medium |
-| 1C Cells that follow strokes  | Cage and strokes | not tested  | not tested | copied | large  |
-| 2A Paint the vertices         | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays  | small  |
-| 2B Sculpt and paint cells     | Cage and brush   | same as 2A  | not tested | stays  | medium |
+| Approach                      | You edit         | Hexagons   | Sizes      | Paint     | Work   |
+| ----------------------------- | ---------------- | ---------- | ---------- | --------- | ------ |
+| 1A One hexagon per small quad | Quad cage        | 100%       | 2.2x       | stays     | medium |
+| 1B Free cells                 | Quad cage        | 85%        | 1.9x       | copied    | medium |
+| 1C Cells that follow strokes  | Cage and strokes | not tested | not tested | copied    | large  |
+| 2A One cell per vertex        | Triangle cage    | 99.5%      | 1.5x       | stays     | small  |
+| 2B Checkerboard cage          | Triangle cage    | 100%       | 1.6x       | stays     | large  |
+| 2C Self-repairing cage        | Triangle cage    | 98.9%      | 2.3x       | 90% stays | large  |
 
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
-  percentile of area). 1A is the typical value of 86 cages. The others come from one example each,
-  so treat them as rough.
+  percentile of area). 1A, 2A and 2B are typical values of 86 quad cages and 12 triangle meshes. 1B
+  and 2C are one example each.
 - **Paint**: what happens to paint when you move things. *Stays*: cells keep their identity.
   *Copied*: cells are rebuilt, and each one copies the nearest old cell.
 - **Work**: a guess at how much there is to build on top of the shared parts.
@@ -128,8 +129,8 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
   move.
 - **Draw**: four triangles per hexagon, all in one flat color, with smooth normals from the shape.
   Or no hexagon geometry at all: draw the plain smooth mesh, and let the pixel shader work out which
-  cell each pixel is in. Then cells can be much finer than the mesh. 1A has the formula. For one
-  cell per vertex, it's the vertex with the largest barycentric weight.
+  cell each pixel is in. Then cells can be much finer than the mesh. 1A has the formula, and 2B
+  works the same way. For one cell per vertex, it's the vertex with the largest barycentric weight.
 - **Levels** (not tried): splitting once more gives four times as many cells, which start with the
   old colors. So you can paint big areas on a coarse level and details on a fine one, and draw a
   coarse level from far away. Levels can store height as well as color.
@@ -292,47 +293,160 @@ It's also the hardest thing on this page to build.
 
 # Class 2: Triangle base
 
-## 2A. Paint the vertices, not the triangles
+## 2A. One cell per vertex
 
-![Two triangle cages, their skins, painted](image/triangle_cage.png)
+![A triangle cage, its cells, painted](image/triangle_cage.png)
 
-Top: a cage that started as an icosahedron, with twelve 5-sided cells (orange). Bottom: a cage that
-started as an octahedron, with only hexagons and six odd corners.
+A cage with 42 vertices, its cells, and the painted result. Twelve of the vertices have five edges,
+so twelve cells have five sides (orange).
 
 1. Model a triangle cage.
-2. Put a lattice with `n` steps per side on every triangle, on the smooth surface.
-3. Make every lattice point a hub.
+2. Split every triangle into `n * n` small ones on the smooth surface.
+3. Draw a cell around every small vertex, and relax.
 
-A lattice point always has six neighbors, except on a cage vertex. So a cell can only be odd on a
-cage vertex, and it has as many sides as that vertex has edges. You can see every odd cell in the
-cage.
+A cell can only be odd on a cage vertex, and it has as many sides as that vertex has edges. So you
+can see every odd cell in the cage before there are any cells. The 12 triangle meshes gave 98.1% to
+99.8% hexagons, with 4 to 12 odd cells each.
 
-For 100% hexagons, use `3 * m` steps with corners on the cage vertices, as in 1A. That needs a cage
-whose vertices all have an even number of edges. An octahedron is one, and it stays one when every
-triangle is split into four.
+Paint is one small triangular picture per cage triangle. Cells on a cage edge or a cage vertex are
+shared, so they're stored with the edge or the vertex. An edit only touches the pictures of the
+triangles that it changes.
 
-- Good: the simplest approach here. No arrows and no cutting.
-- Bad: triangle cages are harder to model with. There are no face loops, and it's hard to keep every
-  vertex at six edges.
-- Best for solids that start as a ball and are mostly pushed and pulled.
+- Good: the simplest approach. It takes any triangle cage as it is.
+- Good: a mirrored cage gives exactly mirrored cells.
+- Bad: not entirely hexagons. Vertices with three or four edges even turn into cells with three or
+  four sides, which stand out. Aim for five to seven.
 
 You can try it in Blender now: triangle cage, then `Worlds\Scripts\LoopSubdivision.py`, then the
-*Dual Mesh* geometry node, which turns vertices into faces. The Dual Mesh part was checked in
-Blender 5.2.6: an ico sphere with 2,562 vertices became 2,550 hexagons and 12 pentagons, and values
-stored per vertex arrived on the matching faces.
+*Dual Mesh* geometry node, which turns vertices into faces. In a test, an ico sphere with 2,562
+vertices became 2,550 hexagons and 12 pentagons, and values stored per vertex arrived on the
+matching faces.
 
-## 2B. Sculpt and paint the same cells (not prototyped)
+## 2B. Checkerboard cage (recommended for sculpting)
 
-Refining a triangle skin keeps every old hub and adds new ones in between. So cells can exist at
-several levels at once, and each level can store both color and height:
+![A ball becomes a body with a horn and an arch](image/checker_cage.png)
+
+A ball that got a horn, then an arch, then a dent and a bump. Triangles that are new since the
+previous picture are orange. The painted skins below have hexagons only. The last one has 5,328 of
+them, and 22 odd corners.
+
+In this cage, every triangle is either dark or light, and neighbors always differ. That's all it
+takes for a skin of hexagons only:
+
+1. Model a cage that's a checkerboard.
+2. Split every triangle into `n * n` small ones on the smooth surface. Inside a dark triangle, the
+   small ones that point the same way are dark. Inside a light one, they're light.
+3. Every small dark triangle becomes a hexagon. Relax.
+
+**Where the cage comes from:**
+
+- An octahedron is a checkerboard, and it stays one when you split all its triangles. That's how the
+  ball was made.
+- Any quad cage with the arrows from 1A: split every quad in four, then cut each one from its low to
+  its high corner. All 86 test cages kept their odd corners. If all face loops have the same, even
+  number of rows, the hexagons and their paint carry over one to one. The surface moves a little,
+  because triangles are smoothed differently than quads: by at most a tenth of a cell on a typical
+  model, and a third on the worst. Without the split, it's half a cell.
+- Any other closed triangle cage, after cutting a few edges in two. This worked on all 12 triangle
+  meshes, and on 11 made-up ones with holes. More on that below.
+
+**Edits have to keep the checkerboard**, and they can do that on the spot:
+
+| Edit                   | What the tool does                                                  |
+| ---------------------- | ------------------------------------------------------------------- |
+| Move vertices          | Nothing special                                                     |
+| Extrude or inset       | Cuts each new side quad the way that the color next to it asks for  |
+| Pull with a brush      | Moves vertices, and insets a ring wherever triangles got too long   |
+| Make an arch or tunnel | Removes two patches, and joins their borders so that the colors fit |
+| Split an area          | Splits its triangles into four, and puts a special ring around them |
+| Anything else          | Repairs the checkerboard by cutting edges                           |
+
+![Insetting a patch, and cutting an edge between two odd vertices](image/keep_checkerboard.png)
+
+Left: an inset. The new triangle next to an old one gets the opposite color, and that decides how
+the side quad is cut. Right: a repair. The orange vertices have five edges each. Cutting the edge
+between them gives both a sixth one, and the checkerboard is back.
 
 ```text
-position = smooth surface + normal * (heights of all levels, added up)
+extrude or inset a patch:
+  give the patch its own copy of its border
+  for every border edge, with the patch on its left:
+    look at the triangle on the edge's right
+    dark:  cut the side quad from the edge's start to the copy of its end
+    light: cut it from the edge's end to the copy of its start
+  (or swap dark and light for the whole border, if that gives fewer odd corners)
+
+repair, while there are vertices with an odd number of edges:
+  walk from one of them to another. Every step crosses the far edge of a triangle,
+    and ends on the vertex behind it
+  cut every edge that the walk crossed in two
 ```
 
-A coarse level is for hills and base colors, a fine level is for detail, and one brush does both
-jobs. The same idea works on a 1A skin: doubling `m` keeps the old hubs too, as long as the `== 1`
-in the hub rule switches to `== 2` and back with every doubling.
+Every cut gives the vertices on both sides of the edge one more edge. So both ends of the walk
+become even, and everything in between stays even. If the model has a hole, that isn't always
+enough. When the colors still don't fit, try other walks.
+
+**Paint** is one small triangular picture per cage triangle. A dark triangle has `n * (n + 1) / 2`
+hexagons, a light one has `n * (n - 1) / 2`, and none is shared. Together they fit into one `n * n`
+square, which is exactly the picture of a quad in 1A. So 1A and 2B can share one format and one
+brush.
+
+**What the tests showed:**
+
+- After about 1,000 random edits, on balls and on the 86 quad cages, every cage was still a
+  checkerboard. Old triangles kept their color and their address. The edited quad cages gave 84,000
+  cells, all of them hexagons.
+- An extrusion usually adds four to six odd corners. Making a horn longer usually adds none.
+- Eight brush strokes on a ball gave 18 odd corners. The same strokes gave 71 odd cells with 2C.
+  After relaxing, the size range was 1.6x.
+- Repairing the 12 triangle meshes left 6 to 12 odd corners on the eight small ones, and 20 to 78 on
+  the four dense ones.
+
+Good and bad:
+
+- Good: hexagons only, and edits stay local.
+- Good: sculpting and painting can take turns. Extruding, insetting and pulling never touch an old
+  cell.
+- Good: exact mirror images work like in 1A.
+- Bad: it needs its own editing tools. Blender's *Extrude* leaves quads on the sides, so a script
+  would have to cut those.
+- Bad: cell size follows the cage's triangles, because all of them get the same number of rows.
+- Bad: the brush can't tidy up yet. Taking a ring out again works exactly, but deciding when to do
+  it doesn't: when a horn was pushed back in, most of its rings stayed.
+
+## 2C. Self-repairing cage
+
+![A ball, sculpted and painted in turns](image/sculpted_cage.png)
+
+The cage and its painted skin at the start, and after three, five and eight strokes. Triangles that
+changed since the previous picture are orange. The white and blue tips and the rings were painted
+between strokes.
+
+This is 2A with a brush. The program keeps the triangles even all by itself, and doesn't care about
+a checkerboard:
+
+```text
+a stroke moves the cage vertices under the brush
+near the stroke, repeat a few times:
+  split edges that are longer than 1.4 times the normal length
+  merge edges that are shorter than 0.6 times the normal length
+  swap edges where that brings vertices closer to six edges
+  slide vertices toward the middle of their neighbors
+make cells as in 2A
+cells whose triangles didn't change keep their paint
+new cells copy the color of the nearest cell from before the repair
+```
+
+In the example, a stroke left 90% of the cells untouched on average, and 81% at worst. After all
+eight strokes, 98.9% of the 6,252 cells were hexagons. The size range was 2.3x, without any
+relaxing.
+
+- Good: it copes with any stroke, also with ones that squash triangles.
+- Bad: odd cells add up, from 12 at the start to 71 after eight strokes. The repair from 2B can turn
+  the result into hexagons only, but here that left 98 odd corners.
+- Bad: the cage stops being something you'd want to edit by hand.
+
+A stroke can start from any closed cage. For a quad cage, cut every quad in two first.
 
 # Tried and dropped
 
