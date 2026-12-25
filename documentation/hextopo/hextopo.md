@@ -241,19 +241,23 @@ switch changed the color of 5% to 9% of the surface, nearly always at borders be
 
 Top: an open surface. Bottom: a mesa whose rim is marked as sharp (orange).
 
-- **Open surfaces** have a straight border. In 1A and 2B, the cells there are hexagons too, only a
-  bit smaller. In 2A, they're half cells.
+- **Open surfaces** end in a smooth line, and the cells fill everything up to it. In 1A and 2B, the
+  cells at the border are hexagons too, only a bit bigger or smaller. In 2A, they're half cells.
 - **Sharp edges** are averaged only along themselves, and points on them don't slide. Cells simply
-  fold over the edge. 1B was only tried on closed shapes without sharp edges.
+  fold over the edge.
+
+Borders were tried with 1A, 2A and 2B on open valleys, and with 1A and 2A on an open tube. Sharp
+edges were tried with 1A and 2A on the mesa. 1B was only tried on closed shapes without sharp edges.
 
 ## What gets saved
 
-| Saved    | What it is                                                               |
-| -------- | ------------------------------------------------------------------------ |
-| Cage     | Vertices, faces, sharp edges                                             |
-| Division | The cell size, the width of every loop, and the arrows (1A) or cuts (2B) |
-| Pictures | One number per cell, for every cell size that you painted at             |
-| Palette  | The colors                                                               |
+| Saved     | What it is                                                   |
+| --------- | ------------------------------------------------------------ |
+| Cage      | Vertices, faces, sharp edges, and the fullness               |
+| Cell size | With the width that every loop had when it got its rows      |
+| Approach  | With its arrows (1A), hidden cage (1B) or cuts (2B)          |
+| Pictures  | One number per cell, for every cell size that you painted at |
+| Palette   | The colors                                                   |
 
 That's so little that undo can simply keep the old versions. A picture with 10,000 cells takes 10
 KB.
