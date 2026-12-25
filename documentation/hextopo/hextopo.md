@@ -412,30 +412,45 @@ too. On the island, the big cells are 2.0 times as big as the small ones, and 2.
 
 1. Start with the small triangles of the smooth shape.
 2. Repeat eight times: split long edges, merge short ones, turn edges where that brings vertices
-   closer to six edges, and slide the vertices along the shape. About 100 vertices are left.
-3. Divide that hidden cage into cells as in 2A. With the repair from 2B, it can also give hexagons
-   only.
-4. After an edit, don't start over. Split, merge, turn and slide only where edges became too long or
-   too short.
+   closer to six edges, and slide the vertices along the shape. About 100 vertices are left. Then do
+   the repair from step 5 until nothing changes anymore.
+3. Make the even map from this cage instead of yours: put a new vertex in the middle of every edge,
+   and slide all of them along the shape. Do that twice.
+4. Divide the hidden cage into cells as in 2A. With the repair from 2B, it can also give hexagons
+   only. That worked on 85 of the 86 quad cages, typically with 18 odd corners, but it wasn't tried
+   live.
+5. After an edit, don't start over. Split, merge, turn and slide only where edges became too long or
+   too short. While you drag, every frame repairs the cage from before the drag. The repair needs a
+   limit, because it would add triangles forever where a shape folds over itself.
 
-Step 4 keeps the cells where they are. In random edits on five models, 69% to 100% of the hidden
-triangles stayed each time, and the repair took less than 6 ms. Laying a new hidden cage would move
-nearly all cells.
+**Step 5 keeps most cells where they are.** In 190 random edits on 19 models, moving a vertex
+usually kept all hidden triangles, and an extrusion typically kept more than 80% of them. Laying a
+new hidden cage after every edit is no alternative: on five of seven models, most of its vertices
+ended up somewhere else, even far from the edit.
 
-A cell's address is a place on a hidden triangle here. So paint stays wherever the triangle does.
-The cells of new triangles would look up their color through your cage, which needs a search instead
-of arithmetic. That wasn't tried.
+**Paint** needs a search here instead of arithmetic. Cells in hidden triangles that didn't change
+keep their color. Every other cell looks for the old cells at its place on your cage. If one is
+closer than 0.4 cells, it takes its color. Otherwise, they vote. While you drag, that adds 1 to 4 ms
+to the frames in which hidden triangles changed. In 190 random edits on painted models, each edit
+changed the color of 1.4% of the surface on average, nearly always at borders between colors. Small
+details suffer more: of 60 single painted cells, about 40 were left after ten edits.
+
+**Save the hidden cage**, and don't compute it again when you open the model. Tiny rounding
+differences can lead to another one. Two builds of the test engine laid 105 and 106 vertices on the
+same island.
 
 Good and bad:
 
-- Good: the most even cells, no matter how the cage is built. So it's the way out for cages that 1A
-  or 2A can't handle well.
-- Good: works for both classes.
-- Bad: not live at 60 Hz yet. A new hidden cage with 3,000 cells took 27 ms on a typical model, and
-  40 ms on a difficult one.
-- Bad: rows of cells don't follow the face loops, and a typical model has 34 odd cells.
-- Bad: thin parts. On 6 of the 86 quad cages, something folded over or was missed. In edits, arms
-  that were thinner than the hidden triangles got cut off.
+- Good: the most even cells, no matter how the cage is built. You don't have to think about poles
+  and loops. So it's the way out for cages that 1A or 2A can't handle well.
+- Good: works for both classes. On the 12 triangle meshes, the big cells were only 1.4 times as big
+  as the small ones, and 99.3% were hexagons.
+- Bad: small details near an edit can get lost.
+- Bad: rows of cells don't follow the face loops, and a typical quad cage gets 34 odd cells.
+- Bad: thin parts. On 6 of the 86 quad cages and 1 of the 12 triangle meshes, something folded over
+  or was missed. In edits, arms that were thinner than the hidden triangles got cut off. And thin
+  shapes need more hidden triangles: a flyer with thin wings took 20 ms per frame, while most models
+  took 7 to 10. (Pulling a part out very far adds about 2 ms.)
 
 # Class 2: Triangle cage
 
