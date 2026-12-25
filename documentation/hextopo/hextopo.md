@@ -334,13 +334,14 @@ So an approach comes down to two choices:
 ![A craft: cage, odd corners, painted, from behind, changed, smaller cells](image/craft.png)
 
 A craft made of 156 quads, with 2,894 hexagons. Top: its cage, its 23 odd corners, and painted. Two
-cells meet at the orange corners, four at the blue ones. Bottom: from behind, then with a longer
-nose and the pods moved back (orange vertices), then with cells half as big. The nose got another
-loop cut after the painting, and not one cell changed.
+cells meet at the orange corners, four or five at the blue ones. Bottom: from behind, then with a
+longer nose and the pods moved back (orange vertices), then with cells half as wide. The nose got
+another loop cut after the painting, and not one cell changed.
 
 You model the way you do now, with quads and face loops. The cells come from this:
 
-1. If the cage has faces that aren't quads, split every face once. Now everything is a quad.
+1. If the cage has faces that aren't quads, cut every face once, from its middle to the middles of
+   its sides. A triangle becomes three quads, and a quad four.
 2. Give every face loop an arrow that points across it.
 3. In every quad, both arrows now point away from one corner and toward the opposite one. Those are
    its low corner and its high corner.
@@ -351,9 +352,9 @@ You model the way you do now, with quads and face loops. The cells come from thi
 
 ![Arrows, heights and cuts, dark and light halves, hexagons](image/arrows.png)
 
-The steps around a 3-way pole: one arrow color per face loop, then the heights of the corners and
-the cuts, then the halves with three rows per face loop, then the hexagons. The pole has become a
-2-way corner (orange).
+The steps around a 3-way pole: one arrow color per face loop, then how high the corners are (3 is
+higher than 2) and the cuts, then the halves with three rows per face loop, then the hexagons. The
+pole has become a 2-way corner (between the orange cells), and slid a bit to the left.
 
 **Why it always fits.** Follow any side of a small quad upward: the half on its left is always dark,
 and the half on its right is always light. So two halves that share a side never have the same
@@ -378,12 +379,13 @@ corners to a better place. That usually adds a few.
 **Inside a cage quad, the cells are a 2D hexel grid.** Cell `(i, j)` counts from the low corner. Its
 neighbors are `(i + 1, j)`, `(i, j + 1)`, `(i + 1, j + 1)`, and the same three with a minus.
 
-**Loop cuts cost nothing.** The cut snaps to the line between two rows. Both halves keep the arrow,
-and share the rows.
+**Loop cuts leave the cells alone.** The cut snaps to the line between two rows. Both halves keep
+the arrow, and share the rows. Only the smooth shape gets a bit tighter there, as always, and the
+cells move along with it.
 
 Good and bad:
 
-- Good: hexagons only, and no cell changes in a loop cut.
+- Good: hexagons only, and a loop cut keeps all cells and their colors.
 - Good: stripes follow the face loops, so you can plan them while you model.
 - Good: every face loop has its own number of rows, so long parts don't get long cells.
 - Bad: cells are only as even as the cage lets them be. On one in ten test cages, the big ones were
@@ -393,7 +395,8 @@ Good and bad:
 - Bad: a loop that crosses itself can force extra odd corners. A cage in `Squid1.blend` has 32 such
   crossings, and it needed 26 odd corners.
 - Bad: very thin tips. On 5 of the 86 cages, the cells missed a spot of the shape by more than half
-  a cell. On 2, more than 1% of the cells had a fold.
+  a cell, and on 10 with cells half as wide. A map four times as fine brought those 10 down to none,
+  but takes longer. On 2 cages, more than 1% of the cells had a fold.
 
 ## 1B. Hidden cage
 
