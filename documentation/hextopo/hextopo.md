@@ -130,6 +130,8 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
 
 - **Cage to smooth shape**: any subdivision method. The cells ask it for two things: the position
   and normal at a place on a cage face, and the closest point on the surface to some other point.
+  For quads, `k-games-1\Library\polygon-mesh` already does part of this, including `base_faces`,
+  which says which cage face each small face came from.
 - **Small triangles to cells**: one of the two recipes above.
 - **Relax**: slide the cells along the surface until they're round and similar in size. Three pulls
   do that: toward the middle of the neighbors, toward equal size, and outward to any part of the
@@ -267,7 +269,8 @@ them needed a loop cut down the middle first.
 
 - Good: loop cuts, extrusions, *Mirror*, creases and your existing files all keep working.
 - Good: the same cage always gives the same cells, and paint is almost impossible to lose.
-- Good: open surfaces work too, such as the one in `Terrain.blend`.
+- Good: open surfaces work too, such as the one in `Terrain.blend`. Only their border looks
+  different: some cells are cut flat there, and in other places the edge turns into a zigzag.
 - Bad: cell size follows the cage. Evenly spaced face loops give even cells.
 - Bad: relaxing slides cells one to three cells away from their place in the quad. The picture still
   belongs to the right cells, but it no longer lines up exactly with the cage quad.
