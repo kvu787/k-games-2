@@ -439,8 +439,8 @@ Good and bad:
 
 ![A triangle cage, its cells, painted](image/triangle_cage.png)
 
-A cage with 42 vertices, its cells, and the painted result. Twelve of the vertices have five edges,
-so twelve cells have five sides (orange).
+A cage with 42 vertices, its cells, and the painted model. Twelve of the vertices have five edges,
+so twelve cells have five sides (orange). Here, each of them became the middle of a flower.
 
 1. Model a triangle cage.
 2. Split every triangle into `n * n` small ones on the smooth surface.
@@ -454,10 +454,17 @@ Paint is one small triangular picture per cage triangle. Cells on a cage edge or
 shared, so they're stored with the edge or the vertex. An edit only touches the pictures of the
 triangles that it changes.
 
+![The painted rock from two sides, and its net](image/triangle_net.png)
+
+The same rock from two sides, and its flat net. A 2D hexel editor can paint it, such as the terrain
+editor in `k-games-1\Program\veehiicuul`. Cells on a cut edge show up on both sides of the cut:
+1,442 cells take 1,604 hexels here.
+
 - Good: the simplest approach. It takes any triangle cage as it is.
 - Good: a mirrored cage gives exactly mirrored cells.
 - Bad: not entirely hexagons. Vertices with three or four edges even turn into cells with three or
   four sides, which stand out. Aim for five to seven.
+- Bad: no pixel canvas for Aseprite.
 
 You can try it in Blender now: triangle cage, then `Worlds\Scripts\LoopSubdivision.py`, then the
 *Dual Mesh* geometry node, which turns vertices into faces. In a test, an ico sphere with 2,562
