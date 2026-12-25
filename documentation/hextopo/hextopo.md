@@ -554,16 +554,18 @@ for their colors.
 
 # Tried and dropped
 
-- **Small cells that find their own places**, without a coarse mesh first: 81% to 85% hexagons.
-- **Automatic quads at full resolution**: 156 to 618 odd corners with about 2,000 quads.
-- **One cell per vertex on a quad cage**, with every quad cut the best way: 98.3% to 99.3% hexagons
-  on four models. 1A isn't harder, and gives 100%.
+- **Continuing from the last frame** instead of starting from scratch. After a drag, the farthest
+  cell was usually 2.5 to 3.6 cells away from where it belonged.
+- **Letting every cell vote after an edit**, even those that didn't move. Single painted cells got
+  lost.
+- **Small cells that find their own places**, without a coarse cage first: 81% to 85% hexagons.
+- **Automatic quads as the hidden cage**, from Blender's QuadriFlow remesher. It worked on 83 of 86
+  cages, but the cells weren't more even than with triangles.
+- **A smooth shape that goes through every cage vertex**: it gets lumps.
 - **Zigzag rows in 1A**: letting the arrows of small rows alternate should make rows of hexagons
   follow the face loops. It added 16 to 48 odd corners, and the cells barely got rounder.
-- **Joining triangles into quads first**, then using 1A, without making a checkerboard. It gave
-  hexagons only, but dense meshes got 56 to 283 odd corners, and on tiny ones some hexagons touched
-  themselves. 2B does better on both.
-- **Relaxing toward one edge length** instead of toward equal size: triangles folded over.
+- **Joining triangles into quads first**, then using 1A. It gave hexagons only, but dense meshes got
+  56 to 283 odd corners, and on tiny ones some hexagons touched themselves. 2B does better on both.
 - **Stripes through opposite sides in 1A**: they close too, but they leave the face loop, and some
   wind through the whole model first.
 - **Copying paint to mirrored cells** instead of mirroring the pointer: 161 breaks in the lines of
@@ -571,25 +573,31 @@ for their colors.
 
 # Suggested order
 
-1. **1A with Blender and Aseprite**: a script that chooses the arrows and lays out the canvas, and
-   the geometry nodes that build and color the hexagons. It's the quickest way to paint your own
-   models.
-2. **Painting on the model**, in an editor of your own. MeshModeler already comes close. Every
-   approach can use the same tools.
-3. **2B**, for shapes that should grow in any direction. It shares the canvas, the tools and the
-   files with 1A.
-4. **1B**, as a button for finished models whose cells are too uneven.
+1. **The engine and one view, with 1A**: cage, smooth shape, even map, cells, and a pencil. That's
+   already a complete workflow for quad cages, with one cell size.
+2. **Cell sizes and paint**: a picture per size, voting, and the rest of the painting tools.
+3. **2A**: the shape, the map and the paint already work for triangles then. What's new is one cell
+   per vertex, and tools that grow things from vertices.
+4. **Helpers**: grabbing the shape, fullness, odd spots as dots.
+5. **1B**, once you have a model whose cells are too uneven. **2B**, if 2A's odd cells bother you.
 
-2A is the fallback for triangles. It takes the least work, and looks almost the same.
+`k-games-1\Program\mesh-modeler` could be the starting point. It already has selecting, extruding,
+insetting, loop cuts, a smooth view for quads, and a tool that paints faces.
 
 # References
 
-- [QuadriFlow](https://stanford.edu/~jingweih/papers/quadriflow/), the automatic quads in 1B. It's
-  built into [Blender's
-  remesher](https://docs.blender.org/manual/en/latest/modeling/meshes/retopology.html).
-- [Instant Field-Aligned Meshes](https://vcg.isti.cnr.it/Publications/2015/JTPS15), the paper behind
-  [Instant Meshes](https://github.com/wjakob/instant-meshes). It makes quad or triangle meshes whose
-  rows follow the shape, or strokes that you draw. Another source of hidden cages for 1B.
+- [Quad/Triangle
+  Subdivision](https://www.research.autodesk.com/publications/quad-triangle-subdivision/): one
+  smoothing rule for cages that mix quads and triangles. Split every face, then average.
+- [Phong Tessellation](https://history.siggraph.org/?p=195171): bulges flat triangles with the
+  directions at their corners. That's how a cell's corners land on the smooth shape instead of on
+  the map's flat triangles.
+- [Direct Manipulation of Free-Form
+  Deformations](https://cs.brown.edu/~jhughes/papers/Hsu-DMO-1992/main.htm): pull the shape itself
+  instead of its control points.
+- [A Remeshing Approach to Multiresolution
+  Modeling](https://cg.cs.tu-dortmund.de/publications/2004-remeshing.pdf): has the four steps of 1B:
+  split, merge, turn, slide.
 - [Reconfiguration of colorings in triangulations of the sphere](https://arxiv.org/abs/2210.17105).
   Section 2 has the rule behind 2B: without holes, if every vertex has an even number of edges,
   three colors are enough for the vertices. Dark triangles have those colors in one order, and light
@@ -597,6 +605,3 @@ for their colors.
 - [Hexagonal Global Parameterization of Arbitrary
   Surfaces](https://web.engr.oregonstate.edu/~zhange/images/HexParam.pdf): covers a surface with an
   almost regular hexagon pattern.
-- [Blender's Dual Mesh
-  node](https://docs.blender.org/manual/en/dev/modeling/geometry_nodes/mesh/operations/dual_mesh.html),
-  for 2A.
