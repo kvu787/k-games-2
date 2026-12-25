@@ -384,24 +384,30 @@ them needed a loop cut down the middle first. A flat canvas for that version was
 
 ## 1B. Hidden cage
 
-![Three cages for one shape, and the cells they give](image/hidden_cage.png)
+![Cage, hidden cage, paint, cell sizes with 1A and 1B, a bent mast](image/hidden_cage.png)
 
-A cage from `Zobbler.blend`. Top: your cage, a hidden quad cage, a hidden triangle cage. Bottom: the
-cells that each of them gives. The big cells are 6.0x, 1.9x and 1.5x as big as the small ones.
-Orange and blue mark the odd spots again. On the right, those are single cells with five or seven
-sides.
+An island with a mast. Top: the cage, the hidden cage, and the painted cells. Bottom: cell sizes
+with 1A, then with 1B (blue cells are small, orange ones are big), and the painted cells after the
+mast was bent.
 
 Your cage only makes the shape. The cells come from a second, coarse cage, which the program lays
 over the finished shape and which you never see. All its faces are about the same size, so the cells
-are too.
+are too. On the island, the big cells are 1.7 times as big as the small ones, and 2.5 times with 1A.
 
 1. Make the smooth shape from your cage.
 2. Lay a hidden cage over it, as coarse as the shape allows. That's usually 50 to 200 faces.
 3. Make cells from the hidden cage, with either of the two recipes, and relax them.
 4. Check that the topology reaches every part of the shape. If it misses something by more than a
    cell, try a finer hidden cage.
+5. Attach the cells to your cage: remember for every corner of a cell which cage face it's on, and
+   where in that face.
 
-There are three kinds of hidden cage. The brackets again show a difficult model:
+Because of step 5, you can move cage vertices and the painted cells come along. They only relax a
+little. Adding or removing cage faces needs new cells, so make that a button. Each new cell takes
+the color of the nearest old one.
+
+There are three kinds of hidden cage. The brackets show a difficult model, which only one in ten
+exceeded:
 
 | Hidden cage                               | Worked on | Hexagons | Odd spots | Sizes       |
 | ----------------------------------------- | --------- | -------- | --------- | ----------- |
@@ -415,20 +421,15 @@ There are three kinds of hidden cage. The brackets again show a difficult model:
 - **Settled triangles** start as the smooth shape's own small triangles. Merge short edges, split
   long ones, swap edges wherever that brings vertices closer to six edges, and slide the vertices,
   until 50 to 100 vertices are left. Then either use one cell per vertex, or repair them into a
-  checkerboard and use one hexagon per small dark triangle.
-
-Two ideas that weren't tried:
-
-- Keep the hidden cage while you only move vertices, by remembering where on your cage each of its
-  vertices sits. Rebuild it only when you ask for it.
-- Draw a few strokes to say which way rows of cells should run. Instant Meshes (see the references)
-  can already make meshes that follow strokes.
+  checkerboard and use one hexagon per small dark triangle. The island uses the second way.
 
 Good and bad:
 
 - Good: the most even and roundest cells, no matter how the cage is built.
-- Good: works on any shape, so also on triangle cages and sculpts.
+- Good: works on any shape, so also on triangle cages.
 - Bad: every rebuild copies the paint to new cells, which can roughen the borders between colors.
+- Bad: rows of cells don't follow the cage's face loops. The rings on the mast were painted by
+  cutting it with planes.
 - Bad: thin parts are hard. Depending on the kind, two to eight models kept a spot that the topology
   missed by more than a cell. With 1A, only one did.
 
