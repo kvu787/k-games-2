@@ -10,41 +10,46 @@ you model with:
 Nothing here depends on one particular subdivision method. The cells only need a smooth surface that
 was made from a cage.
 
-Every approach was tried with throwaway scripts, which aren't in the repo. The test models were the
-86 closed, single-piece subdivision cages in `Worlds\Blender\Models`, and 12 closed triangle meshes
-from `Worlds`, `ZoomTracks` and `k-games-1`. Ideas that weren't tried say so.
+Every approach was tried with throwaway scripts, which aren't in the repo. The models in the
+pictures were made up for this document. The numbers also cover 86 closed, single-piece subdivision
+cages from `Worlds\Blender\Models`, and 12 closed triangle meshes from `Worlds`, `ZoomTracks` and
+`k-games-1`. Ideas that weren't tried say so.
 
 # Short version
 
-- **Both bases can give a topology of hexagons only.** The price is a few *odd corners*, where two
-  or four cells meet instead of three. Typical models have 6 to 20 of them.
-- **1A turns the quad cages you already have into hexagons.** It worked on all 86 test cages and on
-  `k-games-1\Blender\Terrain.blend`, and it ran live in Blender behind a *Subdivision Surface*
-  modifier.
-- **2B is for sculpting.** Its triangle cage is a checkerboard, and every edit keeps it one. Edits
-  stay local, and paint stays where it is.
-- **The two connect.** A quad cage can become a checkerboard cage at any time. Its hexagons and
-  their paint can carry over, and the shape barely changes.
-- **Recommendation:** build 1A first, then 2B.
+![A flyer, an island, a rock and a star, painted cell by cell](image/overview.png)
 
-| Approach                      | You edit      | Hexagons      | Sizes       | Paint     | Work   |
-| ----------------------------- | ------------- | ------------- | ----------- | --------- | ------ |
-| 1A One hexagon per small quad | Quad cage     | 100%          | 2.2x (7.0x) | stays     | medium |
-| 1B Hidden cage                | Quad cage     | 98.5% or 100% | 1.3x-2.1x   | copied    | medium |
-| 2A One cell per vertex        | Triangle cage | 99.5%         | 1.5x (2.6x) | stays     | small  |
-| 2B Checkerboard cage          | Triangle cage | 100%          | 1.6x (2.3x) | stays     | large  |
-| 2C Self-repairing cage        | Triangle cage | 98.9%         | 2.3x        | 90% stays | large  |
+One painted model per approach: 1A, 1B, 2A and 2B.
+
+- **A cell is a pixel.** Pencil, line, paint bucket, symmetry and custom brushes work straight on
+  the model, and in the same way for every approach.
+- **Aseprite itself works too.** A topology of hexagons only unfolds into a picture with exactly one
+  pixel per cell. Paint that, save it, and reload it.
+- **Model and paint in any order.** Paint belongs to the faces of the cage, so it stays when you
+  move, extrude or cut. Only 1B has to copy it.
+- **Both bases can give hexagons only.** The price is a few *odd corners*, where two or four cells
+  meet instead of three. Typical models have 6 to 30 of them, among thousands of cells.
+- **Recommendation: 1A first.** It takes the quad cages that you already make, and it worked on all
+  86 test cages. With Blender and Aseprite, it's a complete workflow that only needs one script and
+  a set of nodes. 2B comes second. It gives triangle cages the same hexagons, canvas and tools.
+
+| Approach                      | You model | Hexagons      | Sizes       | Canvas | Paint  |
+| ----------------------------- | --------- | ------------- | ----------- | ------ | ------ |
+| 1A One hexagon per small quad | Quads     | 100%          | 2.2x (7.0x) | Pixels | Stays  |
+| 1B Hidden cage                | Quads     | 98.5% or 100% | 1.3x-2.1x   | Either | Copied |
+| 2A One cell per vertex        | Triangles | 99.5%         | 1.5x (2.6x) | Hexels | Stays  |
+| 2B Checkerboard cage          | Triangles | 100%          | 1.6x (2.3x) | Pixels | Stays  |
 
 - **Hexagons**: the share of cells with six sides, at about 1,000 to 2,000 cells. More cells bring
   it closer to 100%, because splitting only adds hexagons.
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
   percentile of area) on a typical test model. In brackets: the same for a difficult one, which only
-  one in ten models exceeded. 2C is a single example.
-- **Paint**: what happens to paint when you edit. *Stays*: cells keep their address and their color.
-  *Copied*: cells are rebuilt, and each one copies the nearest old cell. The 90% are per brush
-  stroke, on average.
-- **Work**: a guess at how much there is to build on top of the shared parts. The large ones need a
-  sculpting tool.
+  one in ten models exceeded.
+- **Canvas**: what the flat picture of a model is made of. Aseprite can paint pixels. Hexels need a
+  2D hexel editor. 1B can give either one.
+- **Paint**: what happens to it when you add or remove cage faces. Moving vertices never changes it.
+  *Stays*: cells keep their address and their color. *Copied*: cells are rebuilt, and each one takes
+  the color of the nearest old one.
 
 # Why hexagons paint better
 
@@ -548,23 +553,32 @@ three neighbors of the other color. So 2B can use 1A's canvas, tools and files a
 
 # Which base?
 
-|                      | Quads                               | Triangles                       |
-| -------------------- | ----------------------------------- | ------------------------------- |
-| An edit changes      | Whole face loops                    | Only the spot that you edit     |
-| Feels like           | The modeling you already do         | Sculpting                       |
-| Tools                | Blender's own, plus one script      | Your own brush and *Extrude*    |
-| Cell size            | Can be set per face loop            | Follows the cage's triangles    |
-| Best for             | Planned shapes, such as veehiicuuls | Lumpy shapes, such as asteroids |
-| Closed models so far | 86                                  | 12, and most of them are tests  |
+|                    | Quads (1A)                  | Triangles (2B)                           |
+| ------------------ | --------------------------- | ---------------------------------------- |
+| Feels like         | The modeling you already do | Adding pieces wherever you want          |
+| A new row of faces | Runs around the whole model | Stays where you add it                   |
+| Live in Blender    | Yes                         | No                                       |
+| Stripes            | Follow the face loops       | Close around limbs, may wander elsewhere |
+| Cell size          | Can be set per face loop    | Follows the cage's triangles             |
+| Best for           | Planned shapes: veehiicuuls | Lumpy shapes: asteroids                  |
+| Painting           | The same                    | The same                                 |
 
-Both can give hexagons only, and for the same reason: once everything is cut into triangles, every
-vertex has an even number of edges. With quads, the arrows take care of that, but new rows always
-run through whole face loops. With triangles, every edit has to take care of it, but it can do that
-on the spot.
+**It's the same idea underneath.** Give every edge of the cage an arrow, so that dark is on its
+left. In a quad, opposite arrows have to point the same way. In a triangle, the three arrows have to
+run in a circle. If every face manages that, the cage gives hexagons only, even if it mixes quads
+and triangles. If not, there are two ways out: subdivide everything once, as 1A does, or cut a few
+edges, as 2B does. Of the 21 test cages that mix both, 9 worked as they were, and the other 12 after
+subdividing once.
 
-You don't have to pick one for good. Start with quads, and turn the cage into a checkerboard when
-you'd rather sculpt. The way back isn't as clean: 1B can only lay a new hidden cage over the
-finished shape.
+**So you can switch at any time:**
+
+- **From quads to triangles**: split every quad in four, then cut each one from its low to its high
+  corner. All 86 test cages kept their odd corners. If all face loops have the same, even number of
+  rows, the hexagons and their paint carry over one to one. The surface moves a little, because
+  triangles are smoothed differently than quads: by at most a tenth of a cell on a typical model,
+  and a third on the worst.
+- **From triangles to quads**: join every dark triangle with its light partner. That gives quads
+  with arrows, but no tidy face loops. So it's good for the canvas, and not for modeling.
 
 # Tried and dropped
 
@@ -574,20 +588,27 @@ finished shape.
   on four models. 1A isn't harder, and gives 100%.
 - **Zigzag rows in 1A**: letting the arrows of small rows alternate should make rows of hexagons
   follow the face loops. It added 16 to 48 odd corners, and the cells barely got rounder.
-- **Triangles in pairs**: pair up all triangles into quads, then use 1A. It gave hexagons only, but
-  dense meshes got 56 to 283 odd corners, and on tiny ones some hexagons touched themselves. The
-  repair in 2B does better on both.
+- **Joining triangles into quads first**, then using 1A, without making a checkerboard. It gave
+  hexagons only, but dense meshes got 56 to 283 odd corners, and on tiny ones some hexagons touched
+  themselves. 2B does better on both.
 - **Relaxing toward one edge length** instead of toward equal size: triangles folded over.
+- **Stripes through opposite sides in 1A**: they close too, but they leave the face loop, and some
+  wind through the whole model first.
+- **Copying paint to mirrored cells** instead of mirroring the pointer: 161 breaks in the lines of
+  120 strokes.
 
 # Suggested order
 
-1. **1A in Blender**: a script that chooses the arrows, and the geometry nodes that build the
-   hexagons. It's the quickest way to see your own models as hexagons.
-2. **The topology format and a hexel brush** in your own editor. 1A and 2B can share both.
-3. **2B**, the brush first. It can start from a ball or from any model that you made for 1A.
+1. **1A with Blender and Aseprite**: a script that chooses the arrows and lays out the canvas, and
+   the geometry nodes that build and color the hexagons. It's the quickest way to paint your own
+   models.
+2. **Painting on the model**, in an editor of your own. MeshModeler already comes close. Every
+   approach can use the same tools.
+3. **2B**, for shapes that should grow in any direction. It shares the canvas, the tools and the
+   files with 1A.
 4. **1B**, as a button for finished models whose cells are too uneven.
 
-2A and 2C are the fallback if the tools for 2B turn out to be too much work.
+2A is the fallback for triangles. It takes the least work, and looks almost the same.
 
 # References
 
@@ -601,9 +622,6 @@ finished shape.
   Section 2 has the rule behind 2B: without holes, if every vertex has an even number of edges,
   three colors are enough for the vertices. Dark triangles have those colors in one order, and light
   ones in the other.
-- [Balanced subdivisions and flips on surfaces](https://arxiv.org/abs/1701.08060): three local edits
-  that turn any balanced mesh into any other one for the same kind of surface. Balanced means that
-  three colors are enough for the vertices. A starting point for a brush that tidies up in 2B.
 - [Hexagonal Global Parameterization of Arbitrary
   Surfaces](https://web.engr.oregonstate.edu/~zhange/images/HexParam.pdf): covers a surface with an
   almost regular hexagon pattern.
