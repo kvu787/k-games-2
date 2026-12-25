@@ -4,52 +4,54 @@ This document describes ways to model smooth surfaces and closed solids whose to
 hexagon cells, so that terrain can be painted like a 2D hexel grid. There are two classes, by what
 you model with:
 
-1. A quad subdivision surface
-2. A triangle subdivision surface
+1. A cage of mostly quads
+2. A cage of mostly triangles
 
-Nothing here depends on one particular subdivision method. The cells only need a smooth surface that
-was made from a cage.
+In both, the simple cage is the only shape that you ever edit. The program computes the smooth shape
+and its cells from it, while you work.
 
-Every approach was tried with throwaway scripts, which aren't in the repo. The models in the
-pictures were made up for this document. The numbers also cover 86 closed, single-piece subdivision
-cages from `Worlds\Blender\Models`, and 12 closed triangle meshes from `Worlds`, `ZoomTracks` and
-`k-games-1`. Ideas that weren't tried say so.
+Everything was tried in a throwaway engine, which isn't in the repo. It never opened a window, so
+all times cover the computing, not the drawing. The models in the pictures were made up for this
+document. The numbers also cover 86 closed quad cages from `Worlds\Blender\Models`, and 12 closed
+triangle meshes from `Worlds`, `ZoomTracks` and `k-games-1`. Ideas that weren't tried say so.
 
 # Short version
 
-![A flyer, an island, a rock and a star, painted cell by cell](image/overview.png)
+![One session: model, paint, refine, paint, change the shape, paint](image/session.png)
 
-One painted model per approach: 1A, 1B, 2A and 2B.
+One session with one model. Top: a ball of triangles, then an arm, a crater and a tunnel, then big
+areas painted with big cells. Bottom: cells half as big, with details, then the arm bent over and a
+second one pulled out (orange vertices), then the new part painted.
 
-- **A cell is a pixel.** Pencil, line, paint bucket, symmetry and custom brushes work straight on
-  the model, and in the same way for every approach.
-- **Aseprite itself works too.** A topology of hexagons only unfolds into a picture with exactly one
-  pixel per cell. Paint that, save it, and reload it.
-- **Model and paint in any order.** Paint belongs to the faces of the cage, so it stays when you
-  move, extrude or cut. Only 1B has to copy it.
-- **Both bases can give hexagons only.** The price is a few *odd corners*, where two or four cells
-  meet instead of three. Typical models have 6 to 30 of them, among thousands of cells.
-- **Recommendation: 1A first.** It takes the quad cages that you already make, and it worked on all
-  86 test cages. With Blender and Aseprite, it's a complete workflow that only needs one script and
-  a set of nodes. 2B comes second. It gives triangle cages the same hexagons, canvas and tools.
+- **One editor does everything.** Model, paint and change the cell size in any order, at any time.
+  Nothing is ever converted or baked.
+- **It's realtime.** While you drag a vertex, everything is computed again in every frame. With
+  about 13,000 cells, that takes 6 to 10 milliseconds on one CPU core.
+- **Paint stays.** It belongs to places on the cage. So it survives moving, extruding, cutting and
+  other cell sizes.
+- **All four approaches share one engine.** They only differ in how they divide the cage into cells.
+  So one editor can offer them all, and you can switch while you work.
+- **Recommendation: quads first (1A).** Every cell is a hexagon, a loop cut doesn't change a single
+  cell, stripes follow the face loops, and your existing quad cages work. Then add triangles (2A).
+  That's a small step, and its cells are the roundest.
 
-| Approach                      | You model | Hexagons      | Sizes       | Canvas | Paint  |
-| ----------------------------- | --------- | ------------- | ----------- | ------ | ------ |
-| 1A One hexagon per small quad | Quads     | 100%          | 2.2x (7.0x) | Pixels | Stays  |
-| 1B Hidden cage                | Quads     | 98.5% or 100% | 1.3x-2.1x   | Either | Copied |
-| 2A One cell per vertex        | Triangles | 99.5%         | 1.5x (2.6x) | Hexels | Stays  |
-| 2B Checkerboard cage          | Triangles | 100%          | 1.6x (2.3x) | Pixels | Stays  |
+| Approach                      | You model with | Hexagons | Cell sizes  | Roundness   |
+| ----------------------------- | -------------- | -------- | ----------- | ----------- |
+| 1A One hexagon per small quad | Quads          | 100%     | 2.7x (7.4x) | 0.90 (0.80) |
+| 1B Hidden cage                | Either         | 98.8%    | 1.8x (4.4x) | 0.98 (0.93) |
+| 2A One cell per vertex        | Triangles      | 99.8%    | 1.6x (2.8x) | 0.98 (0.92) |
+| 2B Checkerboard cage          | Triangles      | 100%     | 1.7x (5.1x) | 0.96 (0.87) |
 
-- **Hexagons**: the share of cells with six sides, at about 1,000 to 2,000 cells. More cells bring
-  it closer to 100%, because splitting only adds hexagons.
-- **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
-  percentile of area) on a typical test model. In brackets: the same for a difficult one, which only
-  one in ten models exceeded.
-- **Canvas**: what the flat picture of a model is made of. Aseprite can paint pixels. Hexels need a
-  2D hexel editor. 1B can give either one.
-- **Paint**: what happens to it when you add or remove cage faces. Moving vertices never changes it.
-  *Stays*: cells keep their address and their color. *Copied*: cells are rebuilt, and each one takes
-  the color of the nearest old one.
+- **Hexagons**: the share of cells with six sides, at about 3,000 cells. Smaller cells bring it
+  closer to 100%, because they only add hexagons.
+- **Cell sizes**: how many times as big the big cells are as the small ones (95th against 5th
+  percentile of area).
+- **Roundness**: 1 is a regular hexagon.
+- **In brackets**: a difficult model. Only about one in ten was worse.
+
+1A and 1B were measured on the quad cages, 2A and 2B on the triangle meshes, which are simpler
+shapes. So don't compare the classes by this table. [Which one?](#which-one) compares them on the
+same rock.
 
 # The editor
 
