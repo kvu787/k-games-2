@@ -270,13 +270,11 @@ Two ways can start from what you already have. Both were tested without opening 
 
 ## 1A. One hexagon per small quad (recommended)
 
-![Terrain.blend: cage, hex topology, painted](image/terrain_cage.png)
+![Cage, hexagons and paint, for a flyer and for a rock with a tunnel](image/quad_cages.png)
 
-![Whale2.blend: cage, hex topology, painted](image/whale_cage.png)
-
-`Terrain.blend` and `Whale2.blend`: the cage, its hex topology, and the topology painted. Orange
-cells touch a 2-way corner, and blue cells touch a corner where four or more cells meet. Every cell
-is a hexagon.
+The cage, its hexagons, and the painted model. Orange cells touch a 2-way corner, and blue cells
+touch a corner where four or more cells meet. All cells are hexagons: 2,964 on the flyer, and 2,632
+on the rock.
 
 You model the way you do now. The topology is computed:
 
@@ -313,20 +311,20 @@ gets two or three. So good arrows leave odd corners only at poles. 65 of the 84 
 hole got down to the minimum of six, and both donuts got down to none.
 
 **Choosing the arrows.** With up to 13 face loops, try every combination. With more, start from
-random arrows and keep every flip that removes odd corners. Save the arrows with the cage, so that
-the topology never changes by itself. Flipping an arrow by hand would make a nice control, because
-it moves odd corners somewhere less visible.
+random arrows and keep every flip that removes odd corners. Flipping an arrow by hand would make a
+nice control, because it moves odd corners somewhere less visible.
 
 ### Paint is one small picture per cage quad
 
 ![Four small pictures, and the hexagons they turn into](image/paint_pictures.png)
 
-Four neighboring cage quads: their pictures, and the hexagons that they turn into.
+Four neighboring cage quads: their pictures, and the hexagons that they turn into. The flat canvas
+is all of these pictures in one.
 
 Pixel `(i, j)` is the hexagon of small quad `(i, j)`. Both count from the low corner. Looking toward
 the high corner, `i` runs along the right side and `j` along the left side. The pixel's neighbors
 are `(i + 1, j)`, `(i, j + 1)`, `(i + 1, j + 1)` and the same three with a minus. Those are ordinary
-2D hexel coordinates, so a 2D hexel painter can edit these pictures.
+2D hexel coordinates.
 
 In a file, count from a corner that never changes instead. Then a picture doesn't turn around when
 an arrow does.
@@ -344,33 +342,21 @@ This held on the test cages: 172 random loop cuts left every hexagon exactly whe
 258 random extrusions every old face loop kept its arrow. An extrusion usually added four to six odd
 corners.
 
-To draw without hexagon geometry, the shader finds a pixel's hexagon like this:
-
-```text
-x, y = place in the cage quad, counted in small quads, along the same sides as i and j
-i, j = floor(x), floor(y)
-a, b = x - i, y - j
-
-dark half (a >= b):  hexagon (i, j)
-light half (a < b):  look at 1 - b, a and b - a
-                     1 - b is the smallest: hexagon (i, j + 1)
-                     a is the smallest:     hexagon (i - 1, j)
-                     b - a is the smallest: hexagon (i, j)
-```
-
-Along two of the quad's sides, that can be a pixel of the neighboring quad. So every picture needs a
-copy of the neighbors' pixels along those two sides.
-
 ### Live in Blender
 
 The arrows fit into one number per face corner: 0 at the low corner, 1 at the two middle ones, 2 at
 the high one. The *Subdivision Surface* modifier spreads that number over the small quads, so a
-*Geometry Nodes* modifier after it can find every low corner and build the hexagons.
+*Geometry Nodes* modifier after it can find every low corner and build the hexagons. The canvas
+works the same way: each face corner also stores its place on the canvas, so every small quad can
+look up its pixel.
 
 In tests without a window, the nodes made the same hexagons as the script on all 86 cages. Creases
 worked too, and so did a *Mirror* modifier that made half of the cage. 77,824 hexagons took about 20
-milliseconds. A rough version of the relaxing also ran as nodes. Only choosing the arrows needs a
-script, and only after the cage's faces have changed.
+milliseconds. A rough version of the relaxing also ran as nodes. Only choosing the arrows and laying
+out the canvas need a script, and only after the cage's faces have changed.
+
+The modifier gives every face loop the same number of rows, so cell sizes can't be evened out per
+face loop there.
 
 ### Mirrored models
 
@@ -380,15 +366,17 @@ line. Even then, mirrored hexagons differ a little in outline, because dark and 
 For an exact mirror image, put the hexagons around small vertices instead: around every one whose
 height is 1, 4, 7 and so on, with the rows of every face loop in multiples of three. All 55 mirrored
 test cages came out exactly mirrored that way, usually with eight odd corners instead of six. 23 of
-them needed a loop cut down the middle first.
+them needed a loop cut down the middle first. A flat canvas for that version wasn't tried.
 
 ### Good and bad
 
 - Good: loop cuts, extrusions, *Mirror*, creases and your existing files all keep working.
 - Good: the same cage always gives the same cells, and paint is almost impossible to lose.
+- Good: stripes follow the cage's face loops, so you can plan them while you model.
 - Good: open surfaces work too, such as the one in `Terrain.blend`. Only their border looks
   different: some cells are cut flat there, and in other places the edge turns into a zigzag.
-- Bad: cell size follows the cage. Evenly spaced face loops give even cells.
+- Bad: cell size follows the cage. Evenly spaced face loops give even cells. On one in ten test
+  cages, the big cells were more than 7 times as big as the small ones.
 - Bad: relaxing slides cells one to three cells away from their place in the quad. The picture still
   belongs to the right cells, but it no longer lines up exactly with the cage quad.
 - Bad: a face loop that winds around and crosses itself forces extra odd corners. A cage in
