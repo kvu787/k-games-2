@@ -400,9 +400,10 @@ Good and bad:
 - Bad: thin parts. On 6 of the 86 quad cages, something folded over or was missed. In edits, arms
   that were thinner than the hidden triangles got cut off.
 
-# Class 2: Triangle base
+# Class 2: Triangle cage
 
-Both approaches split the same kind of cage into small triangles. They differ in where the cells go:
+Both approaches divide the same kind of cage into small triangles. They differ in where the cells
+go:
 
 - **2A** draws a cell around every small vertex. So a cage vertex with five edges becomes a cell
   with five sides, and not all cells are hexagons.
@@ -410,43 +411,42 @@ Both approaches split the same kind of cage into small triangles. They differ in
   odd are the corners where two or four of them meet. That only works if the cage can be colored
   like a checkerboard, and the program makes sure of that.
 
-## 2A. One cell per vertex
+## 2A. One cell per vertex (recommended for triangles)
 
-![A triangle cage, its cells, painted](image/triangle_cage.png)
+![An arm from one triangle, and an arm from a vertex](image/arms.png)
 
-A cage with 42 vertices, its cells, and the painted model. Twelve of the vertices have five edges,
-so twelve cells have five sides (orange). Here, each of them became the middle of a flower.
+Left: an arm that grew from one triangle, and its odd cells up close, with eight sides and with
+four. Right: an arm that grew from a vertex with all six triangles around it. Its odd cells have
+seven and five sides, and hardly stand out.
 
-1. Model a triangle cage.
-2. Split every triangle into `n * n` small ones on the smooth surface.
-3. Draw a cell around every small vertex, and relax.
+1. Take the cage as it is. It can also mix triangles and quads.
+2. Divide every triangle into `n * n` small ones, and every quad by the rows of its two loops.
+3. Draw a cell around every small vertex.
 
-A cell can only be odd on a cage vertex, and it has as many sides as that vertex has edges. So you
-can see every odd cell in the cage before there are any cells. The 12 triangle meshes gave 98.1% to
-99.8% hexagons, with 4 to 12 odd cells each.
+That's all of it. There are no arrows and no checkerboard.
 
-Paint is one small triangular picture per cage triangle. Cells on a cage edge or a cage vertex are
-shared, so they're stored with the edge or the vertex. An edit only touches the pictures of the
-triangles that it changes.
+**Where the odd cells go.** A cell can only be odd on a vertex of the cage, and it has as many sides
+as that vertex has edges. So you can see every odd cell in the cage before there are any cells.
 
-![The painted rock from two sides, and its net](image/triangle_net.png)
+**Grow things from vertices.** Arms, craters and tunnels should start from a vertex with all the
+triangles around it, as in the picture. Their side faces stay quads. So every ring of an arm gets
+its own number of rows, and one more ring adds no odd cell.
 
-The same rock from two sides, and its flat net. A 2D hexel editor can paint it, such as the terrain
-editor in `k-games-1\Program\veehiicuul`. Cells on a cut edge show up on both sides of the cut:
-1,442 cells take 1,604 hexels here.
+Good and bad:
 
-- Good: the simplest approach. It takes any triangle cage as it is.
-- Good: a mirrored cage gives exactly mirrored cells.
+- Good: the simplest approach, with the roundest cells.
+- Good: three cells meet at every corner. So cells never touch at just a point, and thin lines
+  always look connected.
+- Good: nothing runs around the model. An edit only changes the cage where you make it.
 - Bad: not entirely hexagons. Vertices with three or four edges even turn into cells with three or
   four sides, which stand out. Aim for five to seven.
-- Bad: no pixel canvas for Aseprite.
+- Bad: triangles that touch each other all get the same number of rows. So small triangles get small
+  cells, and the sliding only evens out a part of that.
+- Bad: at the border of an open surface, the cells are cut in half.
 
-You can try it in Blender now: triangle cage, then `Worlds\Scripts\LoopSubdivision.py`, then the
-*Dual Mesh* geometry node, which turns vertices into faces. In a test, an ico sphere with 2,562
-vertices became 2,550 hexagons and 12 pentagons, and values stored per vertex arrived on the
-matching faces.
+It also takes pure quad cages, but 1A makes rounder cells from those (0.90 instead of 0.83).
 
-## 2B. Checkerboard cage (recommended for triangles)
+## 2B. Checkerboard cage
 
 ![A cage with four arms, its checkerboard, painted](image/checkerboard_cage.png)
 
@@ -459,11 +459,9 @@ it takes for a topology of hexagons only:
 
 1. Model any closed triangle cage with ordinary tools.
 2. The program makes it a checkerboard, by cutting a few edges in two.
-3. Split every triangle into `n * n` small ones on the smooth surface. Inside a dark triangle, the
-   small ones that point the same way are dark. Inside a light one, they're light.
-4. Every small dark triangle becomes a hexagon. Relax.
-
-### Making the checkerboard
+3. Divide every triangle into `n * n` small ones. Inside a dark triangle, the small ones that point
+   the same way are dark. Inside a light one, they're light.
+4. Every small dark triangle becomes a hexagon.
 
 ![Insetting a patch, and cutting an edge between two odd vertices](image/keep_checkerboard.png)
 
@@ -487,42 +485,25 @@ Every cut gives the vertices on both sides of the edge one more edge. So both en
 become even, and everything in between stays even. If the model has a hole, that isn't always
 enough. When the colors still don't fit, try other walks.
 
-*Extrude* and *Inset* don't need any cuts if their side faces stay quads. The program then cuts each
-quad the way that the triangle next to it asks for.
+What the tests showed:
 
-### Paint
+- The repair worked after all of 800 random edits on two cages. It usually took one or two cuts and
+  a few milliseconds. A typical edit left 99% of the checkerboard as it was, with its cells and its
+  paint. The worst one left 79%.
+- *Extrude* and *Inset* don't need any cuts if their side faces stay quads. The program then cuts
+  each quad the way that the triangle next to it asks for.
+- All 12 triangle meshes became checkerboards. A typical one got 6 odd corners, and a difficult one
+  36.
 
-A dark triangle has `n * (n + 1) / 2` hexagons, a light one has `n * (n - 1) / 2`, and none is
-shared. Together they fit into one `n * n` square, which is exactly the picture of a cage quad in
-1A. And every dark triangle can always get a light partner of its own, because each triangle has
-three neighbors of the other color. So 2B can use 1A's canvas, tools and files as they are.
-
-Cells keep their paint wherever the checkerboard stays the same. Where an edit changes it, the new
-cells copy the nearest old ones.
-
-### What the tests showed
-
-- The repair worked after all of 800 random edits on two cages: extruding with side faces cut any
-  which way, and splitting, turning and merging edges. It usually took one or two cuts and a few
-  milliseconds. A typical edit left 99% of the checkerboard as it was, with its cells and its paint.
-  The worst one left 79%.
-- All 12 triangle meshes became checkerboards, and so did 11 made-up ones with holes. The eight
-  small ones of the 12 got 6 to 12 odd corners, and the four dense ones 20 to 78.
-- About 1,000 random edits that cut their own side quads the right way, such as extrusions, insets
-  and tunnels, kept the checkerboard without any repair.
-- An extrusion usually adds four to six odd corners, as in 1A. Making an arm longer usually adds
-  none.
-
-### Good and bad
+Good and bad:
 
 - Good: hexagons only, from any closed triangle cage, and edits stay local.
-- Good: there are no face loops to plan. An arm can start from any triangle.
-- Good: exact mirror images work like in 1A.
-- Bad: Blender can't smooth triangle cages by itself, so it doesn't show the result live. This needs
-  an editor of your own, or a script.
-- Bad: cell size follows the cage's triangles, because all of them get the same number of rows.
+- Bad: the most parts of all approaches. Odd corners appear wherever the program had to cut, so you
+  can't see them in your own cage.
+- Bad: small triangles get small cells, as in 2A.
 - Bad: turning or splitting single edges adds about three odd corners each time. Extruding whole
   patches keeps the cage cleaner.
+- Bad: two tiny cages, with 4 and 16 triangles, came out with folds.
 
 # Which base?
 
