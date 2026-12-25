@@ -10,44 +10,62 @@ you model with:
 In both, the simple cage is the only shape that you ever edit. The program computes the smooth shape
 and its cells from it, while you work.
 
-Everything was tried in a throwaway engine, which isn't in the repo. It never opened a window, so
-all times cover the computing, not the drawing. The models in the pictures were made up for this
-document. The numbers also cover 86 closed quad cages from `Worlds\Blender\Models`, and 12 closed
-triangle meshes from `Worlds`, `ZoomTracks` and `k-games-1`. Ideas that weren't tried say so.
+Everything was tried in a throwaway engine, which isn't in the repo. It never opened a window. So
+the times cover the computing, not the drawing, and nobody has used the tools by hand yet. The
+models in the pictures were made up for this document. The numbers also cover 86 closed quad cages
+from `Worlds\Blender\Models`, and 12 closed triangle meshes from `Worlds`, `ZoomTracks` and
+`k-games-1`. Ideas that weren't tried say so.
 
 # Short version
 
 ![One session: model, paint, refine, paint, change the shape, paint](image/session.png)
 
 One session with one model. Top: a ball of triangles, then an arm, a crater and a tunnel, then big
-areas painted with big cells. Bottom: cells half as big, with details, then the arm bent over and a
+areas painted with big cells. Bottom: cells half as wide, with details, then the arm bent over and a
 second one pulled out (orange vertices), then the new part painted.
 
-- **One editor does everything.** Model, paint and change the cell size in any order, at any time.
+- **One editor for everything.** Model, paint and change the cell size in any order, at any time.
   Nothing is ever converted or baked.
-- **It's realtime.** While you drag a vertex, everything is computed again in every frame. With
-  about 13,000 cells, that takes 6 to 10 milliseconds on one CPU core.
+- **It's realtime.** While you drag a vertex, the shape and all cells are computed again in every
+  frame. With about 13,000 cells, that usually takes 5 to 12 milliseconds on one CPU core.
 - **Paint stays.** It belongs to places on the cage. So it survives moving, extruding, cutting and
-  other cell sizes.
-- **All four approaches share one engine.** They only differ in how they divide the cage into cells.
-  So one editor can offer them all, and you can switch while you work.
-- **Recommendation: quads first (1A).** Every cell is a hexagon, a loop cut doesn't change a single
-  cell, stripes follow the face loops, and your existing quad cages work. Then add triangles (2A).
-  That's a small step, and its cells are the roundest.
+  other cell sizes. Where cells have to change, the old ones vote for the new colors.
+- **Four approaches share one engine.** They only differ in how they divide the shape into cells. So
+  one editor can offer them all, and you can switch while you work.
 
-| Approach                      | You model with | Hexagons | Cell sizes  | Roundness   |
-| ----------------------------- | -------------- | -------- | ----------- | ----------- |
-| 1A One hexagon per small quad | Quads          | 100%     | 2.7x (7.4x) | 0.90 (0.80) |
-| 1B Hidden cage                | Either         | 98.8%    | 1.8x (4.4x) | 0.98 (0.93) |
-| 2A One cell per vertex        | Triangles      | 99.8%    | 1.6x (2.8x) | 0.98 (0.92) |
-| 2B Checkerboard cage          | Triangles      | 100%     | 1.7x (5.1x) | 0.96 (0.87) |
+These are the approaches:
+
+- **1A. One hexagon per small quad.** Divides your quads into small ones, and turns each of those
+  into a hexagon.
+- **1B. Hidden cage.** Lays its own cage of even triangles over the smooth shape, and makes the
+  cells from that. It takes quads, triangles, or both.
+- **2A. One cell per vertex.** Divides your triangles into small ones, and draws a cell around every
+  corner of those.
+- **2B. Checkerboard cage.** Colors the small triangles dark and light, and makes a hexagon from
+  every dark one.
+
+**Recommendation: quads first, with 1A.** Every cell is a hexagon, a loop cut keeps all cells and
+their colors, stripes follow the face loops, and your existing quad cages work. Then add triangles,
+with 2A. That's a small step, and its cells are a bit rounder.
+
+| Approach                      | Your cage | Hexagons | Cell sizes  | Roundness   | Per frame |
+| ----------------------------- | --------- | -------- | ----------- | ----------- | --------- |
+| 1A One hexagon per small quad | Quads     | 100%     | 2.7x (7.4x) | 0.90 (0.80) | 5-7 ms    |
+| 1B Hidden cage                | Either    | 98.8%    | 1.7x (4.5x) | 0.98 (0.93) | 7-20 ms   |
+| 2A One cell per vertex        | Triangles | 99.8%    | 1.6x (2.8x) | 0.98 (0.92) | 6-10 ms   |
+| 2B Checkerboard cage          | Triangles | 100%     | 1.7x (5.1x) | 0.96 (0.87) | 6-12 ms   |
 
 - **Hexagons**: the share of cells with six sides, at about 3,000 cells. Smaller cells bring it
   closer to 100%, because they only add hexagons.
-- **Cell sizes**: how many times as big the big cells are as the small ones (95th against 5th
-  percentile of area).
-- **Roundness**: 1 is a regular hexagon.
+- **Cell sizes**: how many times as big the big cells are as the small ones, by area (95th against
+  5th percentile).
+- **Roundness**: 1 is a regular hexagon. 0.94 is one that's stretched to 1.5 times its length, and
+  0.84 one that's stretched to twice its length.
+- **Per frame**: how long one frame takes to compute while you drag a vertex of a painted model,
+  with about 13,000 cells.
 - **In brackets**: a difficult model. Only about one in ten was worse.
+
+From 700 to 12,000 cells, sizes and roundness of 1A and 2A stayed nearly the same.
 
 1A and 1B were measured on the quad cages, 2A and 2B on the triangle meshes, which are simpler
 shapes. So don't compare the classes by this table. [Which one?](#which-one) compares them on the
