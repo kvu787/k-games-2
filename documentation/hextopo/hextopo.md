@@ -251,21 +251,16 @@ three cells and adds 0, so:
 - A donut's total is 0, so it can be perfect. Every further hole takes six corners that join four
   cells (-2 each).
 
-A ball shows how that works out. It can be made of six hexagons, and refining them gives 24, 96 and
-384 hexagons. There are always the same six odd corners. Cells that touch one are orange:
-
 ![A ball made of 6, 24, 96 and 384 hexagons](image/ball_of_hexagons.png)
 
-(`k-games-1\Blender\MinimalHexSolid.blend` even gets by with three hexagons, and also has six odd
-corners.)
-
-Up close, a 2-way corner looks like a pair of pentagons, because its two cells share two sides in a
-row. A 4-way corner looks like a small cross, and it's the only place where two hexagons can touch
-at just a point. The alternative is a single cell in the same spot, with 4 or 8 sides:
+Every ball here is made of hexagons only: 6, 24, 96 and 384. All of them have the same six odd
+corners. Cells that touch one are orange.
 
 ![A 4-sided cell, a 2-way corner, an 8-sided cell, a 4-way corner](image/odd_spots.png)
 
-From left to right: one 4-sided cell, a 2-way corner, one 8-sided cell, a 4-way corner.
+Odd spots up close: one 4-sided cell, a 2-way corner, one 8-sided cell, a 4-way corner. A 2-way
+corner looks like a pair of pentagons. A 4-way corner looks like a small cross, and it's the only
+place where two hexagons can touch at just a point.
 
 So "entirely hexagons" is true by count, but anything that isn't a donut still has a few spots that
 look slightly different. No method can remove them. What an approach decides is how many extra ones
@@ -275,7 +270,8 @@ there are, and where they go.
 
 ![Two recipes, from triangles to hexagons](image/two_recipes.png)
 
-There are two ways to turn a triangle mesh into cells. Every approach uses one of them.
+Every approach divides a cage into small triangles, and then uses one of two recipes to turn them
+into cells:
 
 - **One cell per vertex** (top). Draw a cell around every vertex. It gets as many sides as the
   vertex has edges. The orange vertex has five edges, so its cell has five sides.
@@ -286,16 +282,16 @@ There are two ways to turn a triangle mesh into cells. Every approach uses one o
   becomes a 2-way corner (between the orange cells).
 
 Both have the same useful property. Splitting triangles into smaller ones only adds vertices with
-six edges, so everything odd stays on the vertices of the coarse mesh that you started from. **Get a
-coarse mesh right first, then split it as finely as you like.** Small cells that had to find their
-own places got to only 81% to 85% hexagons.
+six edges, so everything odd stays on the vertices of the coarse cage. **If the coarse cage is
+right, every cell size is.** Small cells that had to find their own places got to only 81% to 85%
+hexagons.
 
 So an approach comes down to two choices:
 
-| Where the coarse mesh comes from | One cell per vertex | One hexagon per dark triangle |
+| Where the coarse cage comes from | One cell per vertex | One hexagon per dark triangle |
 | -------------------------------- | ------------------- | ----------------------------- |
 | The cage that you model          | 2A                  | 1A, 2B                        |
-| A hidden cage from the program   | 1B                  | 1B                            |
+| A hidden cage from the program   | 1B                  | 1B with the repair from 2B    |
 
 # Class 1: Quad base
 
