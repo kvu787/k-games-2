@@ -141,16 +141,130 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
   Relax a coarse topology of a few hundred cells first, then split it and relax a little more. On
   the 86 cages, that took the typical roundness from 0.81 to 0.92 (1 is a regular hexagon) and the
   typical size range from 5.3x to 2.2x.
-- **Paint**: one color per cell, and optionally one height per cell. A cell's address is something
-  like "cage face 12, place (3, 7)", never a position in space. So paint doesn't care when vertices
-  move.
+- **Paint**: one number per cell. The next chapter is about that.
 - **Draw**: four triangles per hexagon, all in one flat color, with smooth normals from the shape.
   Or no hexagon geometry at all: draw the plain smooth mesh, and let the pixel shader work out which
-  cell each pixel is in. Then cells can be much finer than the mesh. 1A has the formula, and 2B
-  works the same way. For one cell per vertex, it's the vertex with the largest barycentric weight.
-- **Levels** (not tried): splitting once more gives four times as many cells, which start with the
-  old colors. So you can paint big areas on a coarse level and details on a fine one, and draw a
-  coarse level from far away. Levels can store height as well as color.
+  cell each pixel is in. Then cells can be much finer than the mesh. For 1A, that lookup found the
+  right cell at all 20,000 tested places.
+
+Little has to be saved. Everything else is computed again when something changes:
+
+| Saved   | What it is                                                                     |
+| ------- | ------------------------------------------------------------------------------ |
+| Cage    | What you model                                                                 |
+| Pattern | What decides where cells go: arrows and rows, a hidden cage, or a list of cuts |
+| Paint   | One number per cell, sorted by cage face                                       |
+| Palette | The colors                                                                     |
+| Canvas  | Where each part of the flat picture lies                                       |
+
+The pattern is saved so that the topology never changes by itself.
+
+# Painting
+
+Every cell stores one number, its color's place in a palette, like an indexed sprite in Aseprite.
+Changing a palette color recolors the whole model. Layers and animation frames are just more lists
+of numbers.
+
+You can paint on the model, or on a flat canvas. Both change the same numbers, so you can switch at
+any time.
+
+## On the model
+
+![Pencil, line, stripe, paint bucket, symmetry and custom brush on a mug](image/painting_tools.png)
+
+Top: pencil in two sizes, lines, stripes. Bottom: paint bucket, symmetry, custom brush. The dots,
+arrows and curves show what the pointer did.
+
+The tools need only three things from the topology: the cell under the pointer, the cells around a
+cell in order, and the corners of a cell. Every approach has those, so one set of tools is enough.
+The terrain editor in `k-games-1\Program\veehiicuul` already has the most important ones for a flat
+hexel grid.
+
+| Tool            | What it does on the model                                                |
+| --------------- | ------------------------------------------------------------------------ |
+| Pencil          | Paints the shortest row of cells between two pointer positions           |
+| Brush size      | Adds all cells that are up to one, two or more steps away                |
+| Line            | The same as one long pencil step                                         |
+| Paint bucket    | Spreads through shared sides for as long as the color stays the same     |
+| Symmetry        | Runs the same tool a second time, at the mirrored place on the model     |
+| Custom brush    | Stamps a pattern onto the cells around the pointer, as if they were flat |
+| Stripe (new)    | Paints a whole row of cells that runs around the model, with one click   |
+| Base coat (new) | Paints all cells that face up, or that lie above some height             |
+
+- **Stripes** need a rule for what "straight on" means. In 1A, a stripe is a row of small quads,
+  like a face loop in Blender. It always closes, and it stays in one face loop of the cage. In class
+  2, it goes through every hexagon from one side to the opposite side. Around a limb, that closes
+  after one turn. With any approach, you can also cut the model with a plane, and paint every cell
+  that the plane crosses.
+- **Symmetry** has to mirror the pointer, not the cells. In 1A and 2B, the hexagons on the two sides
+  aren't exact mirror images, so copying paint from cell to cell tears thin lines apart.
+- **Show colors without light** while you paint, as MeshModeler can. Otherwise, one palette color
+  looks different on every side of the model.
+
+In tests on 89 models, every line was an unbroken shortest row, and all 8,098 stripes closed. 120
+mirrored strokes came out as whole as the originals.
+
+## On a flat canvas
+
+![A painted flyer, and its flat canvas](image/flat_canvas.png)
+
+The same flyer from two sides, and its canvas. Every pixel is one hexagon. The mirror line runs
+through the middle.
+
+If all cells are hexagons, as in 1A and 2B, they fit into a picture with one pixel per cell.
+Aseprite can paint that picture:
+
+1. Every cage quad is a block of pixels. In 2B, a dark and a light triangle share a block.
+2. Put blocks next to each other where they're neighbors on the model and their pixels line up.
+3. Leave a gap of at least one pixel everywhere else. So whatever touches on the canvas also touches
+   on the model, and the paint bucket can't leak to a wrong place.
+4. Save the picture, paint it in Aseprite, and reload it.
+
+That's good for stripes, panels and big areas. Round things are easier on the model: a pixel has
+four sides and a hexagon has six, so the round flowers on the wings look slanted on the canvas. An
+area that crosses a gap needs one click with the paint bucket on each side.
+
+If the cage is mirrored, the canvas is too. So Aseprite's own symmetry works.
+
+This was tested on 105 models. Every cell had its own pixel, and no two pixels touched that aren't
+neighbors on the model. Usually, only about one in ten neighbors in a row ended up on two sides of a
+gap. All 28 mirrored models got an exactly mirrored canvas.
+
+Three ideas that weren't tried:
+
+- When the model changes, keep the old blocks where they are, and put new ones into free space. Then
+  the layers and frames of an Aseprite file stay valid.
+- Save a second picture with the model's light and its cage edges, to use as a guide layer.
+- Start coarse and refine later. Doubling all rows turns every cell into four with the same color.
+  On the canvas, that's the same picture at 200%.
+
+2A has some cells that aren't hexagons, so it unfolds onto a hexel grid instead. Its chapter has a
+picture.
+
+## When the model changes
+
+![A painted rock, the same rock with a chimney, and the chimney painted](image/paint_stays.png)
+
+First the rock was painted. Then one quad on its top was extruded three times, and the new cells
+(pale blue) started without paint. Then those were painted too. All 2,632 old cells kept their
+color.
+
+That works because a cell's address is something like "cage face 12, place (3, 7)", and never a
+position in space. So paint doesn't care when vertices move, and an edit only touches the cage faces
+that it changes.
+
+## Where to paint
+
+Two ways can start from what you already have. Both were tested without opening a window:
+
+- **Blender and Aseprite**, for 1A. Model in Blender as usual. *Geometry Nodes* make the hexagons,
+  and look up the color of each one on the canvas. Paint the canvas in Aseprite, save it as PNG, and
+  reload the image in Blender. On four models, all 12,064 hexagons got the color of their own pixel,
+  also after painting again and after moving cage vertices.
+- **MeshModeler**, for finished topologies of any approach. They're ordinary meshes with one face
+  per cell. `k-games-1\Library\polygon-mesh` loaded five painted ones, and found the right cell for
+  all 11,294 test clicks. So the *Paint* tool should already color single cells, with up to 16
+  paints. The other tools, and a cage that stays editable, would have to be added.
 
 # Class 1: Quad base
 
