@@ -49,7 +49,7 @@ prototypes were throwaway scripts and aren't in the repo.
 
 # Why hexagons paint better
 
-![The same shapes painted on squares, triangles and hexagons](images/cells_compared.png)
+![The same shapes painted on squares, triangles and hexagons](image/cells_compared.png)
 
 The same shapes painted with cells of equal area. Below, one rock with one painting rule.
 
@@ -85,13 +85,13 @@ corners and six 2-way corners. Refining it gives 12, 48, 192 and 768 cells, alwa
 always with the same six odd corners. After the first picture, which shows the three original
 hexagons, cells that touch an odd corner are orange:
 
-![MinimalHexSolid refined from 3 to 192 hexagons](images/three_hexagons.png)
+![MinimalHexSolid refined from 3 to 192 hexagons](image/three_hexagons.png)
 
 Up close, a 2-way corner looks like a pair of pentagons, because its two cells share two sides in a
 row. A 4-way corner looks like a small cross, and it's the only place where two hexagons can touch
 at just a point. The alternative is a single cell in the same spot, with 4 or 8 sides:
 
-![A 4-sided cell, a 2-way corner, an 8-sided cell, a 4-way corner](images/odd_spots.png)
+![A 4-sided cell, a 2-way corner, an 8-sided cell, a 4-way corner](image/odd_spots.png)
 
 From left to right: one 4-sided cell, a 2-way corner, one 8-sided cell, a 4-way corner.
 
@@ -134,9 +134,9 @@ For Catmark, `k-games-1\Library\polygon-mesh` already covers part of the shape s
 
 ## 1A. Cut each quad once (recommended)
 
-![Terrain.blend: cage, hex skin, painted](images/terrain_cage.png)
+![Terrain.blend: cage, hex skin, painted](image/terrain_cage.png)
 
-![Whale2.blend: cage, hex skin, painted](images/whale_cage.png)
+![Whale2.blend: cage, hex skin, painted](image/whale_cage.png)
 
 `Terrain.blend` and `Whale2.blend`: the cage, its skin, and the skin painted. Orange cells touch a
 2-way corner and blue cells touch a corner where four or more cells meet. Every cell is a hexagon,
@@ -153,7 +153,7 @@ You model the way you do now. The skin is computed:
    and the rest are corners. That makes `3 * m * m` hexagons per quad.
 5. Place the points on the Catmark limit surface and relax them.
 
-![Arrows on face loops, heights and cuts, hexagons](images/arrows.png)
+![Arrows on face loops, heights and cuts, hexagons](image/arrows.png)
 
 The steps around a 3-way pole: one arrow color per face loop, then the corner heights and cuts, then
 the hexagons for `m = 2`. The pole has become a 2-way corner (orange).
@@ -202,7 +202,7 @@ steps per side, but the odd spots become cells with the wrong number of sides (4
 
 ## 1B. Free cells
 
-![1A next to 1B on the same surface](images/free_cells.png)
+![1A next to 1B on the same surface](image/free_cells.png)
 
 Left: 1A. Right: 1B, where orange cells have five sides and blue cells have seven.
 
@@ -234,7 +234,7 @@ It's also the hardest thing on this page to build.
 
 ## 2A. Paint the vertices, not the triangles
 
-![Two triangle cages, their skins, painted](images/loop_cage.png)
+![Two triangle cages, their skins, painted](image/loop_cage.png)
 
 Top: a cage that started as an icosahedron, with twelve 5-sided cells (orange). Bottom: a cage that
 started as an octahedron, with only hexagons and six odd corners.
@@ -278,7 +278,7 @@ in the hub rule switches to `== 2` and back with every doubling.
 
 ## 3A. Plates
 
-![30 plates, the skin they make, painted](images/plate_cage.png)
+![30 plates, the skin they make, painted](image/plate_cage.png)
 
 30 plates, the patch of cells that each one becomes, and the painted result. Dark cells have five
 sides.
@@ -304,7 +304,7 @@ the same number of sides as the plate.
 
 ## 3B. Blocks
 
-![54 blocks, the all-hexagon skin, painted](images/block_cage.png)
+![54 blocks, the all-hexagon skin, painted](image/block_cage.png)
 
 54 blocks with a hole through them, the skin, and the painted result. Every cell is a hexagon.
 
@@ -323,7 +323,7 @@ Stack cubes. The outside of a stack of cubes is a quad cage, so 1A does the rest
 
 ## 3C. Bend a ready-made skin
 
-![A painted ball and its cage, before and after bending](images/bent_ball.png)
+![A painted ball and its cage, before and after bending](image/bent_ball.png)
 
 The same 1,728 painted hexagons before and after moving an 18-point cage.
 
@@ -341,7 +341,7 @@ The same 1,728 painted hexagons before and after moving an 18-point cage.
 
 ## 4A. Hexel pillow
 
-![The drawing, the solid from above, the solid from below](images/pillow.png)
+![The drawing, the solid from above, the solid from below](image/pillow.png)
 
 The drawing, then the solid from above and from below. Every cell is a hexagon.
 
@@ -361,7 +361,7 @@ the outline.
 
 ## 4B. Living clay
 
-![A ball, sculpted by stretching cells, sculpted with dividing cells](images/clay.png)
+![A ball, sculpted by stretching cells, sculpted with dividing cells](image/clay.png)
 
 A painted ball, then the same strokes twice: with cells that only stretch, and with cells that
 divide.
@@ -378,7 +378,7 @@ Sculpt with brushes, and let the cells behave like living tissue:
 
 ## 4C. Blobs and cutters
 
-![Blobs and cutters, the skin, painted](images/blobs.png)
+![Blobs and cutters, the skin, painted](image/blobs.png)
 
 Five blobs (tan) and two cutters (blue), the skin, and the painted result.
 
