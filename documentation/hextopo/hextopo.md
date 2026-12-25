@@ -574,7 +574,7 @@ Good and bad:
 ![The same rock from triangles and from quads](image/same_rock.png)
 
 The same rock, modeled and painted twice. Top: triangles with 2A. Bottom: quads with 1A. Middle: the
-odd spots.
+odd spots. Blue ones have too many sides or cells, orange ones too few.
 
 | On this rock | Quads (1A) | Triangles (2A) |
 | ------------ | ---------- | -------------- |
@@ -603,18 +603,22 @@ This is what each step adds to a cage that has no odd spots yet:
 | Loop cut                     | 0          | -                              | -         |
 | Tunnel between two vertices  | 14 corners | 12 cells with 7 sides          | 6 corners |
 
+**What about 1B?** It has the most even cells, and any closed cage will do. But small details near
+an edit can get lost, thin parts are a problem, and rows of cells don't follow your cage. So it's
+for models that don't work well with the other two.
+
 **2A or 2B?** Take 2A. Its cells are rounder, its odd cells blend in, and it has fewer parts. 2B is
 for when you really want hexagons only from triangles. That could be a switch in the editor.
 
 **It's the same idea underneath.** 1A and 2B both give every edge of the cage an arrow, so that dark
 is on its left. In a quad, opposite arrows have to point the same way. In a triangle, the three
 arrows have to run in a circle. If every face manages that, the cage gives hexagons only, even if it
-mixes quads and triangles. If not, there are two ways out: split every face once, as 1A does, or cut
-a few edges, as 2B does. Of the 21 test cages that mix both, 9 worked as they were, and the other 12
-after splitting once.
+mixes quads and triangles. If not, there are two ways out: cut every face into quads, as 1A does, or
+cut a few edges, as 2B does. 21 of the 86 quad cages also have other faces, mostly triangles. 9 of
+those worked as they were, and the other 12 once they were cut into quads.
 
-So you can also switch while you work. The cage and the shape stay the same, and the new cells vote
-for their colors.
+And you can switch later. The cage and the shape stay the same, and the old cells vote for the new
+colors. For that, 2B first cuts every quad in two.
 
 # Tried and dropped
 
@@ -626,8 +630,9 @@ for their colors.
 - **Automatic quads as the hidden cage**, from Blender's QuadriFlow remesher. It worked on 83 of 86
   cages, but the cells weren't more even than with triangles.
 - **A smooth shape that goes through every cage vertex**: it gets lumps.
-- **Zigzag rows in 1A**: letting the arrows of small rows alternate should make rows of hexagons
-  follow the face loops. It added 16 to 48 odd corners, and the cells barely got rounder.
+- **Zigzag rows in 1A**: letting the arrows of small rows alternate, like bricks in a wall, should
+  give rounder hexagons where face loops cross at right angles. It added 16 to 48 odd corners, and
+  the cells barely got rounder.
 - **Joining triangles into quads first**, then using 1A. It gave hexagons only, but dense meshes got
   56 to 283 odd corners, and on tiny ones some hexagons touched themselves. 2B does better on both.
 - **Stripes through opposite sides in 1A**: they close too, but they leave the face loop, and some
