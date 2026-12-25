@@ -23,17 +23,17 @@ prototypes were throwaway scripts and aren't in the repo.
   area around a vertex is a hexagon.
 - **Recommendation:** build 1A first.
 
-| Approach                     | You edit         | Hexagons    | Sizes      | Paint  | Work   |
-| ---------------------------- | ---------------- | ----------- | ---------- | ------ | ------ |
-| 1A Cut each quad once        | Quad cage        | 100%        | 2x to 8x   | stays  | medium |
-| 1B Free cells                | Quad cage        | 85%         | 1.9x       | copied | medium |
-| 1C Cells that follow strokes | Cage and strokes | not tested  | not tested | copied | large  |
-| 2A Paint the vertices        | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays  | small  |
-| 2B Sculpt and paint cells    | Cage and brush   | same as 2A  | not tested | stays  | medium |
+| Approach                      | You edit         | Hexagons    | Sizes      | Paint  | Work   |
+| ----------------------------- | ---------------- | ----------- | ---------- | ------ | ------ |
+| 1A One hexagon per small quad | Quad cage        | 100%        | 2.2x       | stays  | medium |
+| 1B Free cells                 | Quad cage        | 85%         | 1.9x       | copied | medium |
+| 1C Cells that follow strokes  | Cage and strokes | not tested  | not tested | copied | large  |
+| 2A Paint the vertices         | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays  | small  |
+| 2B Sculpt and paint cells     | Cage and brush   | same as 2A  | not tested | stays  | medium |
 
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
-  percentile of area). 1A was measured on six cages. The others come from one example each, so treat
-  them as rough.
+  percentile of area). 1A is the typical value of 86 cages. The others come from one example each,
+  so treat them as rough.
 - **Paint**: what happens to paint when you move things. *Stays*: cells keep their identity.
   *Copied*: cells are rebuilt, and each one copies the nearest old cell.
 - **Work**: a guess at how much there is to build on top of the shared parts.
@@ -128,55 +128,45 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
   move.
 - **Draw**: four triangles per hexagon, all in one flat color, with smooth normals from the shape.
   Or no hexagon geometry at all: draw the plain smooth mesh, and let the pixel shader work out which
-  cell each pixel is in. Then cells can be much finer than the mesh. For one cell per vertex, it's
-  the vertex with the largest barycentric weight.
+  cell each pixel is in. Then cells can be much finer than the mesh. 1A has the formula. For one
+  cell per vertex, it's the vertex with the largest barycentric weight.
 - **Levels** (not tried): splitting once more gives four times as many cells, which start with the
   old colors. So you can paint big areas on a coarse level and details on a fine one, and draw a
   coarse level from far away. Levels can store height as well as color.
 
 # Class 1: Quad base
 
-## 1A. Cut each quad once (recommended)
+## 1A. One hexagon per small quad (recommended)
 
 ![Terrain.blend: cage, hex skin, painted](image/terrain_cage.png)
 
 ![Whale2.blend: cage, hex skin, painted](image/whale_cage.png)
 
 `Terrain.blend` and `Whale2.blend`: the cage, its skin, and the skin painted. Orange cells touch a
-2-way corner and blue cells touch a corner where four or more cells meet. Every cell is a hexagon,
-except along the border of `Terrain.blend`, where the open sheet cuts cells off.
+2-way corner, and blue cells touch a corner where four or more cells meet. Every cell is a hexagon.
 
 You model the way you do now. The skin is computed:
 
 1. If the cage has faces that aren't quads, subdivide once. Now everything is a quad.
-2. Give every face loop an arrow that points across it, from one side of the loop to the other. Each
-   edge that the loop passes through now has a low end and a high end.
-3. Every quad then has exactly one lowest corner and, opposite it, one highest corner. Cut the quad
-   between those two.
-4. Put a triangular lattice on each half, with `3 * m` steps per side. Every third point is a hub
-   and the rest are corners. That makes `3 * m * m` hexagons per quad.
-5. Place the points on the smooth surface and relax them.
+2. Give every face loop an arrow that points across it.
+3. In every quad, both arrows now point away from one corner and toward the opposite one. Those are
+   its low corner and its high corner.
+4. Subdivide. Every face loop can have its own number of rows.
+5. Cut every small quad from low to high. Looking up along the cut, the right half is dark and the
+   left half is light.
+6. Every dark half takes a third of each of its three light neighbors. That makes one hexagon per
+   small quad.
+7. Relax.
 
-![Arrows on face loops, heights and cuts, hexagons](image/arrows.png)
+![Arrows, heights and cuts, dark and light halves, hexagons](image/arrows.png)
 
-The steps around a 3-way pole: one arrow color per face loop, then the corner heights and cuts, then
-the hexagons for `m = 2`. The pole has become a 2-way corner (orange).
+The steps around a 3-way pole: one arrow color per face loop, then the heights of the corners and
+the cuts, then the halves with three rows per face loop, then the hexagons. The pole has become a
+2-way corner (orange).
 
-```text
-for each quad:
-  low  = the corner whose two edges both go up
-  high = the opposite corner
-  the half (low, middle 1, high) is of kind +1
-  the half (low, high, middle 2) is of kind -1
-
-for each lattice point (i, j, k) of a half, where i + j + k = 3 * m:
-  it is a hub if kind * (j - k) mod 3 == 1, otherwise a corner
-```
-
-**Why the pattern always fits.** Two halves that share an edge always have opposite kinds, so they
-agree on which points along that edge are hubs. And a hub never lands on a cage vertex, which is the
-only place where the lattice can be irregular. So every cell gets six sides, whatever the arrows
-are.
+**Why it always fits.** Follow any side of a small quad upward: the half on its left is always dark,
+and the half on its right is always light. So two halves that share a side never have the same
+color, no matter where the arrows point.
 
 **Where the odd corners go.** Walk around a cage vertex and count how often its edges switch between
 going up and going down:
@@ -186,23 +176,89 @@ cells that meet at the vertex = its edges - switches / 2
 ```
 
 A normal 4-way vertex with two switches gets three cells, which is an ordinary corner. A 3-way pole
-gets two or three. So good arrows leave odd corners only at poles. That worked out for 66 of the 86
-cages.
+gets two or three. So good arrows leave odd corners only at poles. 65 of the 84 test cages without a
+hole got down to the minimum of six, and both donuts got down to none.
 
-**Choosing the arrows.** Start with random arrows and keep every flip that removes odd corners. The
-busiest cage had 43 loops and took 4 seconds in Python. Save the arrows with the cage, so that the
-skin never changes by itself. Clicking a loop to flip its arrow would also make a nice manual
-control, because it moves odd corners somewhere less visible.
+**Choosing the arrows.** With up to 13 face loops, try every combination. With more, start from
+random arrows and keep every flip that removes odd corners. Save the arrows with the cage, so that
+the skin never changes by itself. Flipping an arrow by hand would make a nice control, because it
+moves odd corners somewhere less visible.
 
-- Good: loop cuts, extrusions, Blender and your existing files all keep working.
-- Good: predictable. The same cage always gives the same cells, and paint stays put while you move
-  vertices.
-- Bad: cell size follows the cage. Evenly spaced loops give even cells.
+### Paint is one small picture per cage quad
+
+![Four small pictures, and the hexagons they turn into](image/paint_pictures.png)
+
+Four neighboring cage quads: their pictures, and the hexagons that they turn into.
+
+Pixel `(i, j)` is the hexagon of small quad `(i, j)`. Both count from the low corner. Looking toward
+the high corner, `i` runs along the right side and `j` along the left side. The pixel's neighbors
+are `(i + 1, j)`, `(i, j + 1)`, `(i + 1, j + 1)` and the same three with a minus. Those are ordinary
+2D hexel coordinates, so a 2D hexel painter can edit these pictures.
+
+In a file, count from a corner that never changes instead. Then a picture doesn't turn around when
+an arrow does.
+
+| Edit                 | What happens to the paint                                                |
+| -------------------- | ------------------------------------------------------------------------ |
+| Move vertices        | Nothing                                                                  |
+| Loop cut             | Nothing, if the two new face loops share the old rows between them       |
+| Extrude              | Every old picture stays. The new side quads start blank                  |
+| Flip an arrow        | Colors stay, but the loop's hexagons shift by less than a cell           |
+| Double a loop's rows | Every pixel becomes two pixels                                           |
+| Join two face loops  | They need the same arrow and rows, so one may have to change (not tried) |
+
+This held on the test cages: 172 random loop cuts left every hexagon exactly where it was, and in
+258 random extrusions every old face loop kept its arrow. An extrusion usually added four to six odd
+corners.
+
+To draw without hexagon geometry, the shader finds a pixel's hexagon like this:
+
+```text
+x, y = place in the cage quad, counted in small quads, along the same sides as i and j
+i, j = floor(x), floor(y)
+a, b = x - i, y - j
+
+dark half (a >= b):  hexagon (i, j)
+light half (a < b):  look at 1 - b, a and b - a
+                     1 - b is the smallest: hexagon (i, j + 1)
+                     a is the smallest:     hexagon (i - 1, j)
+                     b - a is the smallest: hexagon (i, j)
+```
+
+Along two of the quad's sides, that can be a pixel of the neighboring quad. So every picture needs a
+copy of the neighbors' pixels along those two sides.
+
+### Live in Blender
+
+The arrows fit into one number per face corner: 0 at the low corner, 1 at the two middle ones, 2 at
+the high one. The *Subdivision Surface* modifier spreads that number over the small quads, so a
+*Geometry Nodes* modifier after it can find every low corner and build the hexagons.
+
+In tests without a window, the nodes made the same hexagons as the script on all 86 cages. Creases
+worked too, and so did a *Mirror* modifier that made half of the cage. 77,824 hexagons took about 20
+milliseconds. A rough version of the relaxing also ran as nodes. Only choosing the arrows needs a
+script, and only after the cage's faces have changed.
+
+### Mirrored models
+
+Mirrored face loops can always get mirrored arrows, as long as an edge loop runs along the mirror
+line. Even then, mirrored hexagons differ a little in outline, because dark and light trade places.
+
+For an exact mirror image, put the hexagons around small vertices instead: around every one whose
+height is 1, 4, 7 and so on, with the rows of every face loop in multiples of three. All 55 mirrored
+test cages came out exactly mirrored that way, usually with eight odd corners instead of six. 23 of
+them needed a loop cut down the middle first.
+
+### Good and bad
+
+- Good: loop cuts, extrusions, *Mirror*, creases and your existing files all keep working.
+- Good: the same cage always gives the same cells, and paint is almost impossible to lose.
+- Good: open surfaces work too, such as the one in `Terrain.blend`.
+- Bad: cell size follows the cage. Evenly spaced face loops give even cells.
+- Bad: relaxing slides cells one to three cells away from their place in the quad. The picture still
+  belongs to the right cells, but it no longer lines up exactly with the cage quad.
 - Bad: a face loop that winds around and crosses itself forces extra odd corners. A cage in
   `Squid1.blend` has 32 such crossings, and it needed 26 odd corners.
-
-A simpler variant puts a hub on every cage vertex instead of a corner. It works with any number of
-steps per side, but the odd spots become cells with the wrong number of sides (4 and 8 on `Whale2`).
 
 ## 1B. Free cells
 
