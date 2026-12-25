@@ -293,28 +293,27 @@ So an approach comes down to two choices:
 | The cage that you model          | 2A                  | 1A, 2B                        |
 | A hidden cage from the program   | 1B                  | 1B with the repair from 2B    |
 
-# Class 1: Quad base
+# Class 1: Quad cage
 
 ## 1A. One hexagon per small quad (recommended)
 
-![Cage, hexagons and paint, for a flyer and for a rock with a tunnel](image/quad_cages.png)
+![A craft: cage, odd corners, painted, from behind, changed, smaller cells](image/craft.png)
 
-The cage, its hexagons, and the painted model. Orange cells touch a 2-way corner, and blue cells
-touch a corner where four or more cells meet. All cells are hexagons: 2,964 on the flyer, and 2,632
-on the rock.
+A craft made of 156 quads, with 2,894 hexagons. Top: its cage, its 23 odd corners, and painted. Two
+cells meet at the orange corners, four at the blue ones. Bottom: from behind, then with a longer
+nose and the pods moved back (orange vertices), then with cells half as big. The nose got another
+loop cut after the painting, and not one cell changed.
 
-You model the way you do now. The topology is computed:
+You model the way you do now, with quads and face loops. The cells come from this:
 
-1. If the cage has faces that aren't quads, subdivide once. Now everything is a quad.
+1. If the cage has faces that aren't quads, split every face once. Now everything is a quad.
 2. Give every face loop an arrow that points across it.
 3. In every quad, both arrows now point away from one corner and toward the opposite one. Those are
    its low corner and its high corner.
-4. Subdivide. Every face loop can have its own number of rows.
-5. Cut every small quad from low to high. Looking up along the cut, the right half is dark and the
-   left half is light.
-6. Every dark half takes a third of each of its three light neighbors. That makes one hexagon per
+4. Divide the quad into small quads, by the rows of its two loops. Cut every small quad from low to
+   high. Looking up along the cut, the right half is dark and the left half is light.
+5. Every dark half takes a third of each of its three light neighbors. That makes one hexagon per
    small quad.
-7. Relax.
 
 ![Arrows, heights and cuts, dark and light halves, hexagons](image/arrows.png)
 
@@ -337,128 +336,69 @@ A normal 4-way vertex with two switches gets three cells, which is an ordinary c
 gets two or three. So good arrows leave odd corners only at poles. 65 of the 84 test cages without a
 hole got down to the minimum of six, and both donuts got down to none.
 
-**Choosing the arrows.** With up to 13 face loops, try every combination. With more, start from
-random arrows and keep every flip that removes odd corners. Flipping an arrow by hand would make a
-nice control, because it moves odd corners somewhere less visible.
+**Choosing the arrows.** Start with random arrows, and keep every flip that removes odd corners. Do
+that 24 times, and take the best result. After an edit, only new loops choose. The old ones keep
+their arrows, and with them their cells and paint. You can also flip an arrow by hand, to move odd
+corners to a better place. That usually adds a few.
 
-### Paint is one small picture per cage quad
+**Inside a cage quad, the cells are a 2D hexel grid.** Cell `(i, j)` counts from the low corner. Its
+neighbors are `(i + 1, j)`, `(i, j + 1)`, `(i + 1, j + 1)`, and the same three with a minus.
 
-![Four small pictures, and the hexagons they turn into](image/paint_pictures.png)
-
-Four neighboring cage quads: their pictures, and the hexagons that they turn into. The flat canvas
-is all of these pictures in one.
-
-Pixel `(i, j)` is the hexagon of small quad `(i, j)`. Both count from the low corner. Looking toward
-the high corner, `i` runs along the right side and `j` along the left side. The pixel's neighbors
-are `(i + 1, j)`, `(i, j + 1)`, `(i + 1, j + 1)` and the same three with a minus. Those are ordinary
-2D hexel coordinates.
-
-In a file, count from a corner that never changes instead. Then a picture doesn't turn around when
-an arrow does.
-
-| Edit                 | What happens to the paint                                                |
-| -------------------- | ------------------------------------------------------------------------ |
-| Move vertices        | Nothing                                                                  |
-| Loop cut             | Nothing, if the two new face loops share the old rows between them       |
-| Extrude              | Every old picture stays. The new side quads start blank                  |
-| Flip an arrow        | Colors stay, but the loop's hexagons shift by less than a cell           |
-| Double a loop's rows | Every pixel becomes two pixels                                           |
-| Join two face loops  | They need the same arrow and rows, so one may have to change (not tried) |
-
-This held on the test cages: 172 random loop cuts left every hexagon exactly where it was, and in
-258 random extrusions every old face loop kept its arrow. An extrusion usually added four to six odd
-corners.
-
-### Live in Blender
-
-The arrows fit into one number per face corner: 0 at the low corner, 1 at the two middle ones, 2 at
-the high one. The *Subdivision Surface* modifier spreads that number over the small quads, so a
-*Geometry Nodes* modifier after it can find every low corner and build the hexagons. The canvas
-works the same way: each face corner also stores its place on the canvas, so every small quad can
-look up its pixel.
-
-In tests without a window, the nodes made the same hexagons as the script on all 86 cages. Creases
-worked too, and so did a *Mirror* modifier that made half of the cage. 77,824 hexagons took about 20
-milliseconds. A rough version of the relaxing also ran as nodes. Only choosing the arrows and laying
-out the canvas need a script, and only after the cage's faces have changed.
-
-The modifier gives every face loop the same number of rows, so cell sizes can't be evened out per
-face loop there.
-
-### Mirrored models
-
-Mirrored face loops can always get mirrored arrows, as long as an edge loop runs along the mirror
-line. Even then, mirrored hexagons differ a little in outline, because dark and light trade places.
-
-For an exact mirror image, put the hexagons around small vertices instead: around every one whose
-height is 1, 4, 7 and so on, with the rows of every face loop in multiples of three. All 55 mirrored
-test cages came out exactly mirrored that way, usually with eight odd corners instead of six. 23 of
-them needed a loop cut down the middle first. A flat canvas for that version wasn't tried.
-
-### Good and bad
-
-- Good: loop cuts, extrusions, *Mirror*, creases and your existing files all keep working.
-- Good: the same cage always gives the same cells, and paint is almost impossible to lose.
-- Good: stripes follow the cage's face loops, so you can plan them while you model.
-- Good: open surfaces work too, such as the one in `Terrain.blend`. Only their border looks
-  different: some cells are cut flat there, and in other places the edge turns into a zigzag.
-- Bad: cell size follows the cage. Evenly spaced face loops give even cells. On one in ten test
-  cages, the big cells were more than 7 times as big as the small ones.
-- Bad: relaxing slides cells one to three cells away from their place in the quad. The picture still
-  belongs to the right cells, but it no longer lines up exactly with the cage quad.
-- Bad: a face loop that winds around and crosses itself forces extra odd corners. A cage in
-  `Squid1.blend` has 32 such crossings, and it needed 26 odd corners.
-
-## 1B. Hidden cage
-
-![Cage, hidden cage, paint, cell sizes with 1A and 1B, a bent mast](image/hidden_cage.png)
-
-An island with a mast. Top: the cage, the hidden cage, and the painted cells. Bottom: cell sizes
-with 1A, then with 1B (blue cells are small, orange ones are big), and the painted cells after the
-mast was bent.
-
-Your cage only makes the shape. The cells come from a second, coarse cage, which the program lays
-over the finished shape and which you never see. All its faces are about the same size, so the cells
-are too. On the island, the big cells are 1.7 times as big as the small ones, and 2.5 times with 1A.
-
-1. Make the smooth shape from your cage.
-2. Lay a hidden cage over it, as coarse as the shape allows. That's usually 50 to 200 faces.
-3. Make cells from the hidden cage, with either of the two recipes, and relax them.
-4. Check that the topology reaches every part of the shape. If it misses something by more than a
-   cell, try a finer hidden cage.
-5. Attach the cells to your cage: remember for every corner of a cell which cage face it's on, and
-   where in that face.
-
-Because of step 5, you can move cage vertices and the painted cells come along. They only relax a
-little. Adding or removing cage faces needs new cells, so make that a button. Each new cell takes
-the color of the nearest old one.
-
-There are three kinds of hidden cage. The brackets show a difficult model, which only one in ten
-exceeded:
-
-| Hidden cage                               | Worked on | Hexagons | Odd spots | Sizes       |
-| ----------------------------------------- | --------- | -------- | --------- | ----------- |
-| Automatic quads, then as in 1A            | 83 of 86  | 100%     | 8 (12)    | 2.1x (6.2x) |
-| Settled triangles, repaired as in 2B      | 85 of 86  | 100%     | 18 (64)   | 1.8x (2.0x) |
-| Settled triangles, one cell per vertex    | 85 of 86  | 98.5%    | 22 (43)   | 1.3x (1.6x) |
-| None, 1A on your own cage, for comparison | 86 of 86  | 100%     | 6 (18)    | 2.2x (7.0x) |
-
-- **Automatic quads** came from the QuadriFlow remesher that's built into Blender. A few sizes were
-  tried per model, and the cage with the fewest odd corners won.
-- **Settled triangles** start as the smooth shape's own small triangles. Merge short edges, split
-  long ones, swap edges wherever that brings vertices closer to six edges, and slide the vertices,
-  until 50 to 100 vertices are left. Then either use one cell per vertex, or repair them into a
-  checkerboard and use one hexagon per small dark triangle. The island uses the second way.
+**Loop cuts cost nothing.** The cut snaps to the line between two rows. Both halves keep the arrow,
+and share the rows.
 
 Good and bad:
 
-- Good: the most even and roundest cells, no matter how the cage is built.
-- Good: works on any shape, so also on triangle cages.
-- Bad: every rebuild copies the paint to new cells, which can roughen the borders between colors.
-- Bad: rows of cells don't follow the cage's face loops. The rings on the mast were painted by
-  cutting it with planes.
-- Bad: thin parts are hard. Depending on the kind, two to eight models kept a spot that the topology
-  missed by more than a cell. With 1A, only one did.
+- Good: hexagons only, and no cell changes in a loop cut.
+- Good: stripes follow the face loops, so you can plan them while you model.
+- Good: every face loop has its own number of rows, so long parts don't get long cells.
+- Bad: cells are only as even as the cage lets them be. On one in ten test cages, the big ones were
+  more than 7 times as big as the small ones. Evenly spaced face loops help, and so does 1B.
+- Bad: face loops run around the whole model. A tunnel can join two of them, and then one has to
+  take over the other's arrow and rows.
+- Bad: a loop that crosses itself can force extra odd corners. A cage in `Squid1.blend` has 32 such
+  crossings, and it needed 26 odd corners.
+- Bad: very thin tips. On 5 of the 86 cages, the cells missed a spot of the shape by more than half
+  a cell. On 2, more than 1% of the cells had a fold.
+
+## 1B. Hidden cage
+
+![An island: cage, hidden cage, cells, cell sizes, after an edit](image/hidden_cage.png)
+
+An island with a mast. Top: the cage with cells from 1A, the hidden cage, and the cells from that.
+Bottom: cell sizes with 1A, then with 1B (blue cells are small, orange ones are big), then the
+hidden cage after the bow was pulled out. Only the orange triangles are new.
+
+Your cage only makes the shape. The cells come from a second cage, which the program lays over the
+smooth shape, and which you never see. All its triangles are about the same size, so the cells are
+too. On the island, the big cells are 2.0 times as big as the small ones, and 2.9 times with 1A.
+
+1. Start with the small triangles of the smooth shape.
+2. Repeat eight times: split long edges, merge short ones, turn edges where that brings vertices
+   closer to six edges, and slide the vertices along the shape. About 100 vertices are left.
+3. Divide that hidden cage into cells as in 2A. With the repair from 2B, it can also give hexagons
+   only.
+4. After an edit, don't start over. Split, merge, turn and slide only where edges became too long or
+   too short.
+
+Step 4 keeps the cells where they are. In random edits on five models, 69% to 100% of the hidden
+triangles stayed each time, and the repair took less than 6 ms. Laying a new hidden cage would move
+nearly all cells.
+
+A cell's address is a place on a hidden triangle here. So paint stays wherever the triangle does.
+The cells of new triangles would look up their color through your cage, which needs a search instead
+of arithmetic. That wasn't tried.
+
+Good and bad:
+
+- Good: the most even cells, no matter how the cage is built. So it's the way out for cages that 1A
+  or 2A can't handle well.
+- Good: works for both classes.
+- Bad: not live at 60 Hz yet. A new hidden cage with 3,000 cells took 27 ms on a typical model, and
+  40 ms on a difficult one.
+- Bad: rows of cells don't follow the face loops, and a typical model has 34 odd cells.
+- Bad: thin parts. On 6 of the 86 quad cages, something folded over or was missed. In edits, arms
+  that were thinner than the hidden triangles got cut off.
 
 # Class 2: Triangle base
 
