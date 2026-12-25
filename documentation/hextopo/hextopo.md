@@ -8,8 +8,8 @@ painted like a 2D hexel grid. The approaches are grouped into two classes:
 
 Nothing here depends on one particular subdivision method.
 
-Everything except 1C was prototyped far enough to make its picture and its numbers. The prototypes
-were throwaway scripts and aren't in the repo.
+Everything was prototyped far enough to make its picture and its numbers. The prototypes were
+throwaway scripts and aren't in the repo.
 
 # Short version
 
@@ -23,18 +23,17 @@ were throwaway scripts and aren't in the repo.
   area around a vertex is a hexagon.
 - **Recommendation:** build 1A first.
 
-| Approach                      | You edit         | Hexagons   | Sizes      | Paint     | Work   |
-| ----------------------------- | ---------------- | ---------- | ---------- | --------- | ------ |
-| 1A One hexagon per small quad | Quad cage        | 100%       | 2.2x       | stays     | medium |
-| 1B Free cells                 | Quad cage        | 85%        | 1.9x       | copied    | medium |
-| 1C Cells that follow strokes  | Cage and strokes | not tested | not tested | copied    | large  |
-| 2A One cell per vertex        | Triangle cage    | 99.5%      | 1.5x       | stays     | small  |
-| 2B Checkerboard cage          | Triangle cage    | 100%       | 1.6x       | stays     | large  |
-| 2C Self-repairing cage        | Triangle cage    | 98.9%      | 2.3x       | 90% stays | large  |
+| Approach                      | You edit      | Hexagons      | Sizes     | Paint     | Work   |
+| ----------------------------- | ------------- | ------------- | --------- | --------- | ------ |
+| 1A One hexagon per small quad | Quad cage     | 100%          | 2.2x      | stays     | medium |
+| 1B Hidden cage                | Quad cage     | 98.5% or 100% | 1.3x-2.1x | copied    | medium |
+| 2A One cell per vertex        | Triangle cage | 99.5%         | 1.5x      | stays     | small  |
+| 2B Checkerboard cage          | Triangle cage | 100%          | 1.6x      | stays     | large  |
+| 2C Self-repairing cage        | Triangle cage | 98.9%         | 2.3x      | 90% stays | large  |
 
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
-  percentile of area). 1A, 2A and 2B are typical values of 86 quad cages and 12 triangle meshes. 1B
-  and 2C are one example each.
+  percentile of area). Typical values of 86 quad cages and 12 triangle meshes. 2C is a single
+  example.
 - **Paint**: what happens to paint when you move things. *Stays*: cells keep their identity.
   *Copied*: cells are rebuilt, and each one copies the nearest old cell.
 - **Work**: a guess at how much there is to build on top of the shared parts.
@@ -261,35 +260,55 @@ them needed a loop cut down the middle first.
 - Bad: a face loop that winds around and crosses itself forces extra odd corners. A cage in
   `Squid1.blend` has 32 such crossings, and it needed 26 odd corners.
 
-## 1B. Free cells
+## 1B. Hidden cage
 
-![1A next to 1B on the same surface](image/free_cells.png)
+![Three cages for one shape, and the cells they give](image/hidden_cage.png)
 
-Left: 1A. Right: 1B, where orange cells have five sides and blue cells have seven.
+A cage from `Zobbler.blend`. Top: your cage, a hidden quad cage, a hidden triangle cage. Bottom: the
+cells that each of them gives. The big cells are 6.0x, 1.9x and 1.5x as big as the small ones.
+Orange and blue mark the odd spots again. On the right, those are single cells with five or seven
+sides.
 
-The cage only defines the shape. The cells arrange themselves on it at a spacing you choose:
+Your cage only makes the shape. The cells come from a second, coarse cage, which the program lays
+over the finished shape and which you never see. All its faces are about the same size, so the cells
+are too.
 
-```text
-start from any skin, such as 1A
-repeat about 10 times:
-  split neighbors that are farther apart than 4/3 of the spacing
-  merge neighbors that are closer than 4/5 of the spacing
-  swap neighbors where that brings the cells involved closer to six neighbors each
-  slide cells toward the middle of their neighbors, then back onto the surface
-```
+1. Make the smooth shape from your cage.
+2. Lay a hidden cage over it, as coarse as the shape allows. That's usually 50 to 200 faces.
+3. Make cells from the hidden cage, with either of the two recipes, and relax them.
+4. Check that the skin reaches every part of the shape. If it misses something by more than a cell,
+   try a finer hidden cage.
 
-- Good: even cell size, no matter how the cage is built (1.9x here, against 4.2x for 1A).
-- Bad: 5-sided and 7-sided cells everywhere. Running it longer levelled off at 85% hexagons here.
-- Bad: every shape edit rebuilds cells, so paint has to be copied.
+There are three kinds of hidden cage. The brackets again show a difficult model:
 
-## 1C. Cells that follow strokes (not prototyped)
+| Hidden cage                               | Worked on | Hexagons | Odd spots | Sizes       |
+| ----------------------------------------- | --------- | -------- | --------- | ----------- |
+| Automatic quads, then as in 1A            | 83 of 86  | 100%     | 8 (12)    | 2.1x (6.2x) |
+| Settled triangles, repaired as in 2B      | 85 of 86  | 100%     | 18 (64)   | 1.8x (2.0x) |
+| Settled triangles, one cell per vertex    | 85 of 86  | 98.5%    | 22 (43)   | 1.3x (1.6x) |
+| None, 1A on your own cage, for comparison | 86 of 86  | 100%     | 6 (18)    | 2.2x (7.0x) |
 
-1B, plus a few strokes that say which way rows of cells should run. Fit a smooth field of six
-directions between the strokes, then line the cells up with it. The odd cells gather at the few
-points where the field has to twist, instead of being scattered around.
+- **Automatic quads** came from the QuadriFlow remesher that's built into Blender. A few sizes were
+  tried per model, and the cage with the fewest odd corners won.
+- **Settled triangles** start as the smooth shape's own small triangles. Merge short edges, split
+  long ones, swap edges wherever that brings vertices closer to six edges, and slide the vertices,
+  until 50 to 100 vertices are left. Then either use one cell per vertex, or repair them into a
+  checkerboard and use one hexagon per small dark triangle.
 
-This is established research (see the references), and it's the upgrade if 1B isn't regular enough.
-It's also the hardest thing on this page to build.
+Two ideas that weren't tried:
+
+- Keep the hidden cage while you only move vertices, by remembering where on your cage each of its
+  vertices sits. Rebuild it only when you ask for it.
+- Draw a few strokes to say which way rows of cells should run. Instant Meshes (see the references)
+  can already make meshes that follow strokes.
+
+Good and bad:
+
+- Good: the most even and roundest cells, no matter how the cage is built.
+- Good: works on any shape, so also on triangle cages and sculpts.
+- Bad: every rebuild copies the paint to new cells, which can roughen the borders between colors.
+- Bad: thin parts are hard. Depending on the kind, two to eight models kept a spot that the skin
+  missed by more than a cell. With 1A, only one did.
 
 # Class 2: Triangle base
 
@@ -450,8 +469,16 @@ A stroke can start from any closed cage. For a quad cage, cut every quad in two 
 
 # Tried and dropped
 
-- **Fixing only the badly sized cells of a 1A skin.** That already dropped it to 84% hexagons, so
-  there's no useful middle ground between 1A and 1B.
+- **Small cells that find their own places**, without a coarse mesh first: 81% to 85% hexagons.
+- **Automatic quads at full resolution**: 156 to 618 odd corners with about 2,000 quads.
+- **One cell per vertex on a quad cage**, with every quad cut the best way: 98.3% to 99.3% hexagons
+  on four models. 1A isn't harder, and gives 100%.
+- **Zigzag rows in 1A**: letting the arrows of small rows alternate should make rows of hexagons
+  follow the face loops. It added 16 to 48 odd corners, and the cells barely got rounder.
+- **Triangles in pairs**: pair up all triangles into quads, then use 1A. It gave hexagons only, but
+  dense meshes got 56 to 283 odd corners, and on tiny ones some hexagons touched themselves. The
+  repair in 2B does better on both.
+- **Relaxing toward one edge length** instead of toward equal size: triangles folded over.
 
 # Suggested order
 
@@ -461,11 +488,22 @@ A stroke can start from any closed cage. For a quad cage, cut every quad in two 
 
 # References
 
+- [QuadriFlow](https://stanford.edu/~jingweih/papers/quadriflow/), the automatic quads in 1B. It's
+  built into [Blender's
+  remesher](https://docs.blender.org/manual/en/latest/modeling/meshes/retopology.html).
 - [Instant Field-Aligned Meshes](https://vcg.isti.cnr.it/Publications/2015/JTPS15), the paper behind
-  [Instant Meshes](https://github.com/wjakob/instant-meshes). Its 6-direction triangle mode,
-  followed by a dual mesh, is an existing version of 1C.
+  [Instant Meshes](https://github.com/wjakob/instant-meshes). It makes quad or triangle meshes whose
+  rows follow the shape, or strokes that you draw. Another source of hidden cages for 1B.
+- [Reconfiguration of colorings in triangulations of the sphere](https://arxiv.org/abs/2210.17105).
+  Section 2 has the rule behind 2B: without holes, if every vertex has an even number of edges,
+  three colors are enough for the vertices. Dark triangles have those colors in one order, and light
+  ones in the other.
+- [Balanced subdivisions and flips on surfaces](https://arxiv.org/abs/1701.08060): three local edits
+  that turn any balanced mesh into any other one for the same kind of surface. Balanced means that
+  three colors are enough for the vertices. A starting point for a brush that tidies up in 2B.
 - [Hexagonal Global Parameterization of Arbitrary
   Surfaces](https://web.engr.oregonstate.edu/~zhange/images/HexParam.pdf): covers a surface with an
-  almost regular hexagon pattern, also relevant to 1C.
+  almost regular hexagon pattern.
 - [Blender's Dual Mesh
-  node](https://docs.blender.org/manual/en/dev/modeling/geometry_nodes/mesh/operations/dual_mesh.html)
+  node](https://docs.blender.org/manual/en/dev/modeling/geometry_nodes/mesh/operations/dual_mesh.html),
+  for 2A.
