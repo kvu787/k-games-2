@@ -90,36 +90,49 @@ So "entirely hexagons" is true by count, but anything that isn't a donut still h
 look slightly different. No method can remove them. What an approach decides is how many extra ones
 there are, and where they go.
 
+# From triangles to hexagons
+
+![Two recipes, from triangles to hexagons](image/two_recipes.png)
+
+There are two ways to turn a triangle mesh into cells. Every approach uses one of them.
+
+- **One cell per vertex** (top). Draw a cell around every vertex. It gets as many sides as the
+  vertex has edges. The orange vertex has five edges, so its cell has five sides.
+- **One hexagon per dark triangle** (bottom). Color the triangles like a checkerboard. Every dark
+  triangle takes a third of each of its three light neighbors, and that always makes a hexagon. It
+  needs an even number of edges at every vertex. Half as many cells as edges meet there. The vertex
+  in the middle has four edges, so it becomes a 2-way corner (between the orange cells).
+
+Both have the same useful property. Splitting triangles into smaller ones only adds vertices with
+six edges, so everything odd stays on the vertices of the coarse mesh that you started from. **Get a
+coarse mesh right first, then split it as finely as you like.** Small cells that had to find their
+own places got to only 81% to 85% hexagons.
+
 # Shared architecture
 
 ```text
-author -> shape -> cells -> relax -> paint -> draw
+cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
 ```
 
-- **Author**: what you edit, such as a cage or brush strokes.
-- **Shape**: a smooth surface that can answer two questions: "what are the position and normal
-  here?" and "what is the closest point on the surface to this one?"
-- **Cells**: hub-and-corner triangles. Every cell has a hub in the middle, joined to its corners, so
-  a hexagon is six triangles and every triangle belongs to exactly one cell.
-- **Relax**: slide hubs and corners along the surface until the cells are round and similar in size.
-- **Paint**: one color per cell, and optionally one height per cell. Brush, fill and pick work as in
-  the 2D hexel editor, except that a cell's neighbors come from a list instead of from coordinates.
-- **Draw**: one flat color per triangle, with smooth normals from the shape.
-
-An approach only replaces the first three stages. Three rules hold for all of them:
-
-- **Shape, cells and triangles have separate resolutions.** A coarse cage can carry fine cells. If
-  outlines look angular, split the triangles further; the pieces still belong to the same cell.
-- **Relax a coarse skin first, then refine it, and pull toward equal cell size.** On six cages, that
-  took the average roundness (1 is a regular hexagon) from 0.56-0.84 to 0.87-0.94. The pull matters:
-  with plain averaging of neighbors, cell sizes drifted 13x to 65x apart, and one donut collapsed.
-  Starting too coarse is also risky. A few hundred cells worked, but 27 cells didn't.
-- **Give cells an address that doesn't depend on positions**, such as "cage face 12, place 7". Then
-  moving a vertex never disturbs paint. Only when the cage's structure changes do the new cells have
-  to copy their color from the nearest old cell.
-
-For quads, `k-games-1\Library\polygon-mesh` already covers part of the shape stage, including
-`base_faces`, which says which cage face each small face came from.
+- **Cage to smooth shape**: any subdivision method. The cells ask it for two things: the position
+  and normal at a place on a cage face, and the closest point on the surface to some other point.
+- **Small triangles to cells**: one of the two recipes above.
+- **Relax**: slide the cells along the surface until they're round and similar in size. Three pulls
+  do that: toward the middle of the neighbors, toward equal size, and outward to any part of the
+  shape that the skin doesn't reach yet. Without the last one, thin rims and fins got cut off. Relax
+  a coarse skin of a few hundred cells first, then split it and relax a little more. On the 86
+  cages, that took the typical roundness from 0.81 to 0.92 (1 is a regular hexagon) and the typical
+  size range from 5.3x to 2.2x.
+- **Paint**: one color per cell, and optionally one height per cell. A cell's address is something
+  like "cage face 12, place (3, 7)", never a position in space. So paint doesn't care when vertices
+  move.
+- **Draw**: four triangles per hexagon, all in one flat color, with smooth normals from the shape.
+  Or no hexagon geometry at all: draw the plain smooth mesh, and let the pixel shader work out which
+  cell each pixel is in. Then cells can be much finer than the mesh. For one cell per vertex, it's
+  the vertex with the largest barycentric weight.
+- **Levels** (not tried): splitting once more gives four times as many cells, which start with the
+  old colors. So you can paint big areas on a coarse level and details on a fine one, and draw a
+  coarse level from far away. Levels can store height as well as color.
 
 # Class 1: Quad base
 
