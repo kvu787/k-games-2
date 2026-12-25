@@ -1,12 +1,10 @@
 # Hex skins
 
 Ways to model smooth, closed solids whose skin is made of hexagon cells, so that terrain can be
-painted like a 2D hexel grid. The approaches are grouped into four classes:
+painted like a 2D hexel grid. The approaches are grouped into two classes:
 
 1. Catmark base
 2. Loop base
-3. A low-resolution cage that gets computed into hexagons
-4. No constraints
 
 Everything except 1C and 2B was prototyped far enough to make its picture and its numbers. The
 prototypes were throwaway scripts and aren't in the repo.
@@ -21,30 +19,21 @@ prototypes were throwaway scripts and aren't in the repo.
   minimum six odd corners. It also works on `k-games-1\Blender\Terrain.blend`.
 - **Loop has the jaggedness problem too, if you paint its triangles.** Paint its vertices instead:
   the area around a vertex is a hexagon.
-- **Recommendation:** build 1A first, then add blocks (3B) or the hexel pillow (4A) as a faster way
-  to start a solid. They all produce the same kind of skin, so painting and drawing only have to be
-  built once.
+- **Recommendation:** build 1A first.
 
-| Approach                     | You edit         | Hexagons    | Sizes      | Paint   | Work   |
-| ---------------------------- | ---------------- | ----------- | ---------- | ------- | ------ |
-| 1A Cut each quad once        | Catmark cage     | 100%        | 2x to 8x   | stays   | medium |
-| 1B Free cells                | Catmark cage     | 85%         | 1.9x       | copied  | medium |
-| 1C Cells that follow strokes | Cage and strokes | not tested  | not tested | copied  | large  |
-| 2A Paint the vertices        | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays   | small  |
-| 2B Sculpt and paint cells    | Cage and brush   | same as 2A  | not tested | stays   | medium |
-| 3A Plates                    | Big plates       | 99%         | 3.6x       | stays   | large  |
-| 3B Blocks                    | Cubes            | 100%        | 1.6x       | copied  | small  |
-| 3C Bend a ready-made skin    | Bending cage     | 100%        | 4.0x       | stays   | small  |
-| 4A Hexel pillow              | 2D hexel drawing | 100%        | 2.6x       | stays   | small  |
-| 4B Living clay               | Brushes          | 89%         | 1.7x       | carried | large  |
-| 4C Blobs and cutters         | Simple solids    | 81%         | 2.0x       | copied  | medium |
+| Approach                     | You edit         | Hexagons    | Sizes      | Paint  | Work   |
+| ---------------------------- | ---------------- | ----------- | ---------- | ------ | ------ |
+| 1A Cut each quad once        | Catmark cage     | 100%        | 2x to 8x   | stays  | medium |
+| 1B Free cells                | Catmark cage     | 85%         | 1.9x       | copied | medium |
+| 1C Cells that follow strokes | Cage and strokes | not tested  | not tested | copied | large  |
+| 2A Paint the vertices        | Triangle cage    | 99% or 100% | 3.4x, 6.1x | stays  | small  |
+| 2B Sculpt and paint cells    | Cage and brush   | same as 2A  | not tested | stays  | medium |
 
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
   percentile of area). 1A was measured on six cages. The others come from one example each, so treat
   them as rough.
 - **Paint**: what happens to paint when you move things. *Stays*: cells keep their identity.
-  *Copied*: cells are rebuilt, and each one copies the nearest old cell. *Carried*: cells divide and
-  pass their color on.
+  *Copied*: cells are rebuilt, and each one copies the nearest old cell.
 - **Work**: a guess at how much there is to build on top of the shared parts.
 
 # Why hexagons paint better
@@ -105,7 +94,7 @@ there are, and where they go.
 author -> shape -> cells -> relax -> paint -> draw
 ```
 
-- **Author**: what you edit, such as a cage, blocks, a drawing or brush strokes.
+- **Author**: what you edit, such as a cage or brush strokes.
 - **Shape**: a smooth surface that can answer two questions: "what are the position and normal
   here?" and "what is the closest point on the surface to this one?"
 - **Cells**: hub-and-corner triangles. Every cell has a hub in the middle, joined to its corners, so
@@ -274,127 +263,8 @@ A coarse level is for hills and base colors, a fine level is for detail, and one
 jobs. The same idea works on a 1A skin: doubling `m` keeps the old hubs too, as long as the `== 1`
 in the hub rule switches to `== 2` and back with every doubling.
 
-# Class 3: low-resolution cage
-
-## 3A. Plates
-
-![30 plates, the skin they make, painted](image/plate_cage.png)
-
-30 plates, the patch of cells that each one becomes, and the painted result. Dark cells have five
-sides.
-
-The cage is itself a very coarse hex skin, like a turtle shell: big plates, with three meeting at
-every corner. You move, tilt and push plates.
-
-1. Join the centers of neighboring plates. That gives a triangle cage.
-2. Run 2A on it.
-
-The editing tools all keep three plates at every corner:
-
-- **Split** a plate, or **merge** two.
-- **Slide**: two plates that touch let go of each other, and the plates on either side meet instead.
-- **Grow**: shrink a plate and put a ring of new plates around it, to pull out a horn. Each ring
-  turns into hexagons once the next one is added.
-
-A hexagon plate makes only hexagons. Any other plate has exactly one odd cell, in its middle, with
-the same number of sides as the plate.
-
-- Good: the closest thing to modeling with hexagons directly.
-- Bad: no existing tool has these operations, so you'd be building a small modeler.
-
-## 3B. Blocks
-
-![54 blocks, the all-hexagon skin, painted](image/block_cage.png)
-
-54 blocks with a hole through them, the skin, and the painted result. Every cell is a hexagon.
-
-Stack cubes. The outside of a stack of cubes is a quad cage, so 1A does the rest:
-
-1. Keep a set of filled blocks.
-2. Collect every face between a filled block and an empty one.
-3. Refuse, or fill in, places where blocks touch only along an edge or at a corner. The surface
-   would pinch there.
-4. Run 1A.
-
-- Good: caves, arches and holes are just missing blocks, and the result is always a closed solid.
-- Good: all quads start the same size, which gave the most even cells of all (1.6x).
-- Good: it's also a starting point. Turn the blocks into a normal cage and drag its vertices.
-- Bad: shapes stay a bit boxy until you do that, and there are more odd corners (26 here).
-
-## 3C. Bend a ready-made skin
-
-![A painted ball and its cage, before and after bending](image/bent_ball.png)
-
-The same 1,728 painted hexagons before and after moving an 18-point cage.
-
-1. Keep a small library of finished skins, such as a ball (six odd corners) and a donut (none).
-2. Put a coarse cage around one. Work out once how much each cage point pulls on each hub and corner
-   (mean value coordinates do this well).
-3. Moving a cage point moves the skin. Relax if cells get too stretched.
-
-- Good: cells never change, so paint can never be lost, and the shape could even be animated.
-- Good: Blender's *Mesh Deform* modifier does the same kind of thing, so it could be tried there
-  first.
-- Bad: it only bends and stretches. New holes aren't possible, and long horns stretch cells a lot.
-
-# Class 4: no constraints
-
-## 4A. Hexel pillow
-
-![The drawing, the solid from above, the solid from below](image/pillow.png)
-
-The drawing, then the solid from above and from below. Every cell is a hexagon.
-
-1. Draw an outline in a normal 2D hexel editor, holes included.
-2. Make a top sheet and a bottom sheet, and join them along the outline.
-3. Inflate: the farther a cell is from the outline, the higher it goes. Top and bottom each get
-   their own roundness, and a height brush can add hills.
-4. Smooth the result.
-
-Both sheets are pieces of a flat hex grid, so every cell is a hexagon. All the odd corners are on
-the outline.
-
-- Good: reuses the 2D editor as it is. The paint for a solid is two ordinary hexel pictures.
-- Good: probably the fastest way from an idea to a floating island.
-- Bad: only shapes you can draw from above. No caves that go in from the side.
-- Bad: the outline is a visible seam, because the two sheets mirror each other there.
-
-## 4B. Living clay
-
-![A ball, sculpted by stretching cells, sculpted with dividing cells](image/clay.png)
-
-A painted ball, then the same strokes twice: with cells that only stretch, and with cells that
-divide.
-
-Sculpt with brushes, and let the cells behave like living tissue:
-
-1. A stroke moves the cells near the brush.
-2. Near the brush, run the loop from 1B: cells that got too far apart divide, crowded ones merge.
-3. A new cell takes its parent's color, so paint grows along with the shape.
-
-- Good: feels like sculpting, cell size stays even, and paint survives everything.
-- Bad: 89% hexagons, and there's no cage to go back to afterwards.
-- Best as a finishing step after 3B or 4A.
-
-## 4C. Blobs and cutters
-
-![Blobs and cutters, the skin, painted](image/blobs.png)
-
-Five blobs (tan) and two cutters (blue), the skin, and the painted result.
-
-1. The solid is a list of simple solids. Blobs melt together, and cutters carve. Together they form
-   a distance function: how far is this point from the surface?
-2. Extract a rough surface, then run the loop from 1B, using the distance function to pull cells
-   back onto the surface.
-
-- Good: tunnels, craters and merged asteroids take one step each, and the result is always a closed
-  solid. It's also easy to generate from code.
-- Bad: 81% hexagons, and every edit rebuilds cells, so paint has to be copied.
-
 # Tried and dropped
 
-- **3D hexels.** Truncated octahedra fill space the way hexagons fill a plane, and any set of them
-  has a clean closed surface. But only 54% of the cells were hexagons. The rest were squares.
 - **Fixing only the badly sized cells of a 1A skin.** That already dropped it to 84% hexagons, so
   there's no useful middle ground between 1A and 1B.
 
@@ -403,9 +273,6 @@ Five blobs (tan) and two cutters (blue), the skin, and the painted result.
 1. **1A as a Blender script** that turns the active cage into a skin with one paintable face per
    cell. It's the quickest way to see whether you like how this looks and paints on your own models.
 2. **The skin format and a hexel brush** in your own editor. Every other approach reuses them.
-3. **3B or 4A** for starting asteroids, depending on whether you'd rather stack or draw. 3B can make
-   caves. 4A is quicker and reuses the 2D editor.
-4. **4B** if you miss sculpting freely.
 
 # References
 
@@ -415,8 +282,5 @@ Five blobs (tan) and two cutters (blue), the skin, and the painted result.
 - [Hexagonal Global Parameterization of Arbitrary
   Surfaces](https://web.engr.oregonstate.edu/~zhange/images/HexParam.pdf): covers a surface with an
   almost regular hexagon pattern, also relevant to 1C.
-- [A corner-cutting scheme for hexagonal subdivision
-  surfaces](https://documentserver.uhasselt.be/handle/1942/4298): smooths a hexagon mesh directly.
-  An alternative to going through Loop in 3A.
 - [Blender's Dual Mesh
   node](https://docs.blender.org/manual/en/dev/modeling/geometry_nodes/mesh/operations/dual_mesh.html)
