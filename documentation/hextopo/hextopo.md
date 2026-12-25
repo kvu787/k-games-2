@@ -51,22 +51,189 @@ One painted model per approach: 1A, 1B, 2A and 2B.
   *Stays*: cells keep their address and their color. *Copied*: cells are rebuilt, and each one takes
   the color of the nearest old one.
 
-# Why hexagons paint better
+# The editor
 
-![The same shapes painted on squares, triangles and hexagons](image/cells_compared.png)
+You work in one 3D view. It shows the smooth, painted model with the cage over it, and the tools for
+modeling and painting are side by side. This chapter holds for every approach. Only 1B keeps its
+paint in another way.
 
-The same shapes painted with cells of equal area. Below, one rock with one painting rule.
+## What gets computed
 
-| Cell     | Best direction | Worst direction | Sharpest turn | Can cells touch only at a corner? |
-| -------- | -------------- | --------------- | ------------- | --------------------------------- |
-| Square   | 1.00           | 1.40            | 90 degrees    | yes                               |
-| Triangle | 1.14           | 1.41            | 120 degrees   | yes                               |
-| Hexagon  | 1.15           | 1.33            | 60 degrees    | no                                |
+```text
+cage -> smooth shape -> even map -> cells -> colors -> screen
+```
 
-The two direction columns are the length of a painted border divided by the length of the true line.
-All three cells average 1.27, so hexagons don't make borders shorter. They make them *even*: a
-border looks about the same in every direction, never turns sharply, and never falls apart into
-cells that only touch at a point.
+You only change the cage, the cell size and the colors. Everything else follows:
+
+| You                  | Computed again                    | 13,000 cells | 50,000 cells |
+| -------------------- | --------------------------------- | ------------ | ------------ |
+| Drag cage vertices   | Shape, even map, corners of cells | 6-10 ms      | 8-16 ms      |
+| Change the cell size | Cells and their colors            | 6-11 ms      | 23-37 ms     |
+| Extrude or loop cut  | Everything                        | 11-24 ms     | 22-35 ms     |
+| Paint with a brush   | Nothing                           | < 0.01 ms    | < 0.01 ms    |
+| Open a model         | Everything                        | 10-60 ms     | 18-73 ms     |
+
+A frame at 60 Hz has 16.7 ms, so dragging fits, even though only one CPU core works on it.
+
+**Every frame starts from scratch**, instead of continuing from the last one. So what you see only
+depends on what's saved, and undo gives back exactly what was there.
+
+While you drag, the cells glide along. In tests, a vertex moved by about a fifth of a cell per
+frame, and the cells usually moved by less than a tenth. A flyer with very thin wings was the worst
+of six models: in one of five frames some cells jumped, but less than 1% of them.
+
+## From the cage to the cells
+
+![A cage, its evenly divided faces, and the same cells after sliding](image/evening_out.png)
+
+Blue cells are small, orange ones are big. Middle: every cage face is divided evenly, and the big
+cells are 4.6 times as big as the small ones. Right: after sliding, it's 2.3 times.
+
+1. **Smooth shape.** Split every cage face in four, and move every vertex to a weighted average of
+   its surroundings. Do that three or four times. One rule covers quads and triangles, so a cage can
+   mix them.
+2. **Even map.** Divide the cage faces evenly into about 3,000 small triangles. Then slide their
+   corners along the shape. In each of 20 rounds, every corner moves toward the middle of the
+   triangles around it, and bigger triangles pull harder. A step that would fold something over or
+   cut off a tip gets shorter.
+3. **Cells.** Divide the cage faces again, now by the cell size, and group the small triangles into
+   cells. Only this step depends on the approach. The map tells where on the shape each corner goes.
+4. **Colors.** Look up every cell in the picture that you paint.
+5. **Screen** (not tried). Draw the map's triangles, and let the pixel shader work out which cell
+   each pixel is in. Then small cells cost no more than big ones, and a brush stroke only changes a
+   few numbers on the GPU. Light the whole cell the same way, and it stays one solid color.
+
+Three rules hold it together:
+
+- **The map doesn't know the cell size.** So a new cell size never changes the shape and never moves
+  the paint.
+- **"Which cell is here?" is plain arithmetic.** For any place on a cage face, it takes 5 to 15
+  nanoseconds. Painting, picking, drawing and keeping paint all come down to that question.
+- **Rows belong to face loops.** Opposite sides of a quad need equally many rows, and so do all
+  three sides of a triangle. So each loop gets one number of rows: its width divided by the cell
+  size.
+
+## Cell size
+
+![Paint with cells of three sizes, and close up](image/resolution.png)
+
+Top: painted with 1,660 cells (middle), and what that becomes with 558 and with 18,700 cells.
+Bottom, close up: the painted cells, then cells half as big that copy the color under them, then the
+same cells after a vote.
+
+- The cell size is a length, for example 0.5 meters. Give a whole level the same one, and all its
+  solids match. A bigger solid gets more cells, not bigger ones.
+- At a new cell size, the painted cells around each new cell **vote** for its color, and nearer ones
+  count more. Copying the color underneath makes borders look like the teeth of a comb. Only a cell
+  that sits exactly where an old one was keeps its color without a vote.
+- **Every size that you painted at keeps its own picture.** Go back, and each cell is as you left
+  it. New strokes go into all pictures, so they never contradict each other. With ten pictures, that
+  takes 1 to 12 ms per brush step.
+- So you can block in big areas with big cells first, and add details with small cells later.
+- The same model with bigger cells could also be its version for far away (not tried).
+
+Dragging vertices never adds or removes cells. When a part gets longer, its cells get longer with
+it. When you let go, every loop that became more than 15% too wide or too narrow gets a fitting
+number of rows again. That took about 10 ms, and all cells outside of those loops kept their colors.
+
+## Painting
+
+![Pencil, line, stripe, paint bucket, symmetry and custom brush on a mug](image/painting_tools.png)
+
+Top: pencil in two sizes, lines, stripes. Bottom: paint bucket, symmetry, custom brush. The dots,
+arrows and curves show what the pointer did.
+
+The tools only need two things. The first is the cell under the pointer: a ray finds a triangle of
+the map, and arithmetic finds the cell in it. The second is the list of cells around a cell, in
+order.
+
+| Tool         | What it does on the model                                                |
+| ------------ | ------------------------------------------------------------------------ |
+| Pencil       | Paints the shortest row of cells between two pointer positions           |
+| Brush size   | Adds all cells that are up to one, two or more steps away                |
+| Line         | The same as one long pencil step                                         |
+| Stripe       | Paints a whole row of cells around the model with one click              |
+| Paint bucket | Spreads through shared sides for as long as the color stays the same     |
+| Symmetry     | Runs the same tool a second time, at the mirrored place on the model     |
+| Custom brush | Stamps a pattern onto the cells around the pointer, as if they were flat |
+| Base coat    | Paints a whole cage face or face loop with one click                     |
+| By rule      | Paints all cells that face some direction, or that are inside a box      |
+
+- A cell stores one number, its color's place in a palette. So changing a palette color recolors the
+  whole model.
+- A stripe is a row of cells in a face loop of quads. Elsewhere, cut the model with a plane, and
+  paint every cell that the plane crosses.
+- Symmetry mirrors the pointer, not the cells. The cells on the two sides aren't always exact mirror
+  images, and copying paint from cell to cell would tear thin lines apart.
+- Offer a view without light. Otherwise the same palette color looks different on every side of the
+  model.
+
+## What happens to the paint
+
+A cell's address is a place on the cage, such as "face 12, 0.3 across, 0.7 up". It's never a
+position in space.
+
+| Edit                   | What happens to the paint                                              |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Move vertices          | Nothing                                                                |
+| Loop cut               | Nothing. The cut snaps between two rows, so no cell changes            |
+| Extrude, inset, crater | Every old cell keeps its color. The new side faces start blank         |
+| Tunnel                 | The same. If it joins two loops, one gets new rows, and its cells vote |
+| New cell size or rows  | The new cells vote                                                     |
+| Flip an arrow (1A)     | The cells of that loop shift by less than one cell, and vote           |
+| Switch the approach    | The new cells vote                                                     |
+
+In tests with a random color on every cell, 1,143 loop cuts on 85 cages didn't move or recolor any
+of 2.4 million cells. (One cage was left out, because most of its faces have no area.) 144
+extrusions on nine models kept the color of every old cell. Every trip to other cell sizes and back
+ended with exactly the same picture. Switching was only tried from 1A to 2A. There, no cell inside a
+painted area changed its color, only some at the borders between colors.
+
+## Helpers while modeling
+
+![The same cage with a slim, a fuller and a full shape](image/fullness.png)
+
+The same cage without any fullness, with half of it, and with all of it.
+
+- **Fullness.** A smooth shape shrinks away from its cage, so you'd have to exaggerate everything.
+  This slider adds back what's missing, once. Repeating that until the shape goes through every
+  vertex was tried too, and gave lumps.
+- **Grab the shape itself.** Click any place on the smooth shape and pull. The program moves the
+  cage vertices around it so that this place follows the pointer. In 113 test pulls it did so
+  exactly. With a single vertex, you'd have to pull 2.5 to 2.9 times as far.
+- **Arms that turn along.** When you extrude along a curve, the end turns to face the way you pull.
+  The second arm in the session was made that way.
+- **Odd spots as dots.** Show right in the cage where cells can't be ordinary hexagons. Then you can
+  put those spots where nobody looks.
+- **Mirror** (not tried). Compute one half as a surface that ends at the mirror plane, and show it
+  twice. Then both sides match exactly. In 2A, the half cells at the plane join up to whole ones. In
+  1A and 2B, the plane stays visible as a straight seam.
+
+## Borders and sharp edges
+
+![An open valley, and a mesa with a sharp rim](image/borders.png)
+
+Top: an open surface. Bottom: a mesa whose rim is marked as sharp (orange).
+
+- **Open surfaces** have a straight border. In 1A and 2B, the cells there are hexagons too, only a
+  bit smaller. In 2A, they're half cells.
+- **Sharp edges** are averaged only along themselves, and points on them don't slide. Cells simply
+  fold over the edge. 1B was only tried on closed shapes without sharp edges.
+
+## What gets saved
+
+| Saved    | What it is                                                               |
+| -------- | ------------------------------------------------------------------------ |
+| Cage     | Vertices, faces, sharp edges                                             |
+| Division | The cell size, the width of every loop, and the arrows (1A) or cuts (2B) |
+| Pictures | One number per cell, for every cell size that you painted at             |
+| Palette  | The colors                                                               |
+
+That's so little that undo can simply keep the old versions. A picture with 10,000 cells takes 10
+KB.
+
+A game (not tried) can load the same file and compute the rest, just like the editor does when it
+opens a model. Or the editor exports a plain mesh, with one color per cell.
 
 # Can a topology be entirely hexagons?
 
@@ -129,149 +296,6 @@ So an approach comes down to two choices:
 | -------------------------------- | ------------------- | ----------------------------- |
 | The cage that you model          | 2A                  | 1A, 2B                        |
 | A hidden cage from the program   | 1B                  | 1B                            |
-
-# Shared architecture
-
-```text
-cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
-```
-
-- **Cage to smooth shape**: any subdivision method. The cells ask it for two things: the position
-  and normal at a place on a cage face, and the closest point on the surface to some other point.
-  For quads, `k-games-1\Library\polygon-mesh` already does part of this, including `base_faces`,
-  which says which cage face each small face came from.
-- **Small triangles to cells**: one of the two recipes above.
-- **Relax**: slide the cells along the surface until they're round and similar in size. Three pulls
-  do that: toward the middle of the neighbors, toward equal size, and outward to any part of the
-  shape that the topology doesn't reach yet. Without the last one, thin rims and fins got cut off.
-  Relax a coarse topology of a few hundred cells first, then split it and relax a little more. On
-  the 86 cages, that took the typical roundness from 0.81 to 0.92 (1 is a regular hexagon) and the
-  typical size range from 5.3x to 2.2x.
-- **Paint**: one number per cell. The next chapter is about that.
-- **Draw**: four triangles per hexagon, all in one flat color, with smooth normals from the shape.
-  Or no hexagon geometry at all: draw the plain smooth mesh, and let the pixel shader work out which
-  cell each pixel is in. Then cells can be much finer than the mesh. For 1A, that lookup found the
-  right cell at all 20,000 tested places.
-
-Little has to be saved. Everything else is computed again when something changes:
-
-| Saved   | What it is                                                                     |
-| ------- | ------------------------------------------------------------------------------ |
-| Cage    | What you model                                                                 |
-| Pattern | What decides where cells go: arrows and rows, a hidden cage, or a list of cuts |
-| Paint   | One number per cell, sorted by cage face                                       |
-| Palette | The colors                                                                     |
-| Canvas  | Where each part of the flat picture lies                                       |
-
-The pattern is saved so that the topology never changes by itself.
-
-# Painting
-
-Every cell stores one number, its color's place in a palette, like an indexed sprite in Aseprite.
-Changing a palette color recolors the whole model. Layers and animation frames are just more lists
-of numbers.
-
-You can paint on the model, or on a flat canvas. Both change the same numbers, so you can switch at
-any time.
-
-## On the model
-
-![Pencil, line, stripe, paint bucket, symmetry and custom brush on a mug](image/painting_tools.png)
-
-Top: pencil in two sizes, lines, stripes. Bottom: paint bucket, symmetry, custom brush. The dots,
-arrows and curves show what the pointer did.
-
-The tools need only three things from the topology: the cell under the pointer, the cells around a
-cell in order, and the corners of a cell. Every approach has those, so one set of tools is enough.
-The terrain editor in `k-games-1\Program\veehiicuul` already has the most important ones for a flat
-hexel grid.
-
-| Tool            | What it does on the model                                                |
-| --------------- | ------------------------------------------------------------------------ |
-| Pencil          | Paints the shortest row of cells between two pointer positions           |
-| Brush size      | Adds all cells that are up to one, two or more steps away                |
-| Line            | The same as one long pencil step                                         |
-| Paint bucket    | Spreads through shared sides for as long as the color stays the same     |
-| Symmetry        | Runs the same tool a second time, at the mirrored place on the model     |
-| Custom brush    | Stamps a pattern onto the cells around the pointer, as if they were flat |
-| Stripe (new)    | Paints a whole row of cells that runs around the model, with one click   |
-| Base coat (new) | Paints all cells that face up, or that lie above some height             |
-
-- **Stripes** need a rule for what "straight on" means. In 1A, a stripe is a row of small quads,
-  like a face loop in Blender. It always closes, and it stays in one face loop of the cage. In class
-  2, it goes through every hexagon from one side to the opposite side. Around a limb, that closes
-  after one turn. With any approach, you can also cut the model with a plane, and paint every cell
-  that the plane crosses.
-- **Symmetry** has to mirror the pointer, not the cells. In 1A and 2B, the hexagons on the two sides
-  aren't exact mirror images, so copying paint from cell to cell tears thin lines apart.
-- **Show colors without light** while you paint, as MeshModeler can. Otherwise, one palette color
-  looks different on every side of the model.
-
-In tests on 89 models, every line was an unbroken shortest row, and all 8,098 stripes closed. 120
-mirrored strokes came out as whole as the originals.
-
-## On a flat canvas
-
-![A painted flyer, and its flat canvas](image/flat_canvas.png)
-
-The same flyer from two sides, and its canvas. Every pixel is one hexagon. The mirror line runs
-through the middle.
-
-If all cells are hexagons, as in 1A and 2B, they fit into a picture with one pixel per cell.
-Aseprite can paint that picture:
-
-1. Every cage quad is a block of pixels. In 2B, a dark and a light triangle share a block.
-2. Put blocks next to each other where they're neighbors on the model and their pixels line up.
-3. Leave a gap of at least one pixel everywhere else. So whatever touches on the canvas also touches
-   on the model, and the paint bucket can't leak to a wrong place.
-4. Save the picture, paint it in Aseprite, and reload it.
-
-That's good for stripes, panels and big areas. Round things are easier on the model: a pixel has
-four sides and a hexagon has six, so the round flowers on the wings look slanted on the canvas. An
-area that crosses a gap needs one click with the paint bucket on each side.
-
-If the cage is mirrored, the canvas is too. So Aseprite's own symmetry works.
-
-This was tested on 105 models. Every cell had its own pixel, and no two pixels touched that aren't
-neighbors on the model. Usually, only about one in ten neighbors in a row ended up on two sides of a
-gap. All 28 mirrored models got an exactly mirrored canvas.
-
-Three ideas that weren't tried:
-
-- When the model changes, keep the old blocks where they are, and put new ones into free space. Then
-  the layers and frames of an Aseprite file stay valid.
-- Save a second picture with the model's light and its cage edges, to use as a guide layer.
-- Start coarse and refine later. Doubling all rows turns every cell into four with the same color.
-  On the canvas, that's the same picture at 200%.
-
-2A has some cells that aren't hexagons, so it unfolds onto a hexel grid instead. Its chapter has a
-picture.
-
-## When the model changes
-
-![A painted rock, the same rock with a chimney, and the chimney painted](image/paint_stays.png)
-
-First the rock was painted. Then one quad on its top was extruded three times, and the new cells
-(pale blue) started without paint. Then those were painted too. All 2,632 old cells kept their
-color.
-
-That works because a cell's address is something like "cage face 12, place (3, 7)", and never a
-position in space. So paint doesn't care when vertices move, and an edit only touches the cage faces
-that it changes.
-
-## Where to paint
-
-Two ways can start from what you already have. Both were tested without opening a window:
-
-- **Blender and Aseprite**, for 1A. Model in Blender as usual. *Geometry Nodes* make the hexagons,
-  and look up the color of each one on the canvas. Paint the canvas in Aseprite, save it as PNG, and
-  reload the image in Blender. On four models, all 12,064 hexagons got the color of their own pixel,
-  also after painting again and after moving cage vertices.
-- **MeshModeler** (`k-games-1\Program\mesh-modeler`), for finished topologies of any approach.
-  They're ordinary meshes with one face per cell, so they can be saved as its models. Its own code
-  opened five painted ones, colored exactly the cells that test strokes went over, and saved
-  everything again. It has up to 16 paints. The other tools, and a cage that stays editable, would
-  have to be added.
 
 # Class 1: Quad base
 
