@@ -1,6 +1,6 @@
 # Hextopo
 
-This documents describes ways to model smooth surfaces and closed solids whose topology is made of
+This document describes ways to model smooth surfaces and closed solids whose topology is made of
 hexagon cells, so that terrain can be painted like a 2D hexel grid. There are two classes, by what
 you model with:
 
@@ -16,8 +16,8 @@ from `Worlds`, `ZoomTracks` and `k-games-1`. Ideas that weren't tried say so.
 
 # Short version
 
-- **Both bases can give a skin of hexagons only.** The price is a few *odd corners*, where two or
-  four cells meet instead of three. Typical models have 6 to 20 of them.
+- **Both bases can give a topology of hexagons only.** The price is a few *odd corners*, where two
+  or four cells meet instead of three. Typical models have 6 to 20 of them.
 - **1A turns the quad cages you already have into hexagons.** It worked on all 86 test cages and on
   `k-games-1\Blender\Terrain.blend`, and it ran live in Blender behind a *Subdivision Surface*
   modifier.
@@ -63,9 +63,9 @@ All three cells average 1.27, so hexagons don't make borders shorter. They make 
 border looks about the same in every direction, never turns sharply, and never falls apart into
 cells that only touch at a point.
 
-# Can a skin be entirely hexagons?
+# Can a topology be entirely hexagons?
 
-Yes. One rule decides what's possible. For any closed skin, add up:
+Yes. One rule decides what's possible. For any closed topology, add up:
 
 - `6 - sides` for every cell
 - `6 - 2 * cells` for every corner, where `cells` is how many cells meet there
@@ -136,10 +136,10 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
 - **Small triangles to cells**: one of the two recipes above.
 - **Relax**: slide the cells along the surface until they're round and similar in size. Three pulls
   do that: toward the middle of the neighbors, toward equal size, and outward to any part of the
-  shape that the skin doesn't reach yet. Without the last one, thin rims and fins got cut off. Relax
-  a coarse skin of a few hundred cells first, then split it and relax a little more. On the 86
-  cages, that took the typical roundness from 0.81 to 0.92 (1 is a regular hexagon) and the typical
-  size range from 5.3x to 2.2x.
+  shape that the topology doesn't reach yet. Without the last one, thin rims and fins got cut off.
+  Relax a coarse topology of a few hundred cells first, then split it and relax a little more. On
+  the 86 cages, that took the typical roundness from 0.81 to 0.92 (1 is a regular hexagon) and the
+  typical size range from 5.3x to 2.2x.
 - **Paint**: one color per cell, and optionally one height per cell. A cell's address is something
   like "cage face 12, place (3, 7)", never a position in space. So paint doesn't care when vertices
   move.
@@ -155,14 +155,15 @@ cage -> smooth shape -> small triangles -> cells -> relax -> paint -> draw
 
 ## 1A. One hexagon per small quad (recommended)
 
-![Terrain.blend: cage, hex skin, painted](image/terrain_cage.png)
+![Terrain.blend: cage, hex topology, painted](image/terrain_cage.png)
 
-![Whale2.blend: cage, hex skin, painted](image/whale_cage.png)
+![Whale2.blend: cage, hex topology, painted](image/whale_cage.png)
 
-`Terrain.blend` and `Whale2.blend`: the cage, its skin, and the skin painted. Orange cells touch a
-2-way corner, and blue cells touch a corner where four or more cells meet. Every cell is a hexagon.
+`Terrain.blend` and `Whale2.blend`: the cage, its hex topology, and the topology painted. Orange
+cells touch a 2-way corner, and blue cells touch a corner where four or more cells meet. Every cell
+is a hexagon.
 
-You model the way you do now. The skin is computed:
+You model the way you do now. The topology is computed:
 
 1. If the cage has faces that aren't quads, subdivide once. Now everything is a quad.
 2. Give every face loop an arrow that points across it.
@@ -198,8 +199,8 @@ hole got down to the minimum of six, and both donuts got down to none.
 
 **Choosing the arrows.** With up to 13 face loops, try every combination. With more, start from
 random arrows and keep every flip that removes odd corners. Save the arrows with the cage, so that
-the skin never changes by itself. Flipping an arrow by hand would make a nice control, because it
-moves odd corners somewhere less visible.
+the topology never changes by itself. Flipping an arrow by hand would make a nice control, because
+it moves odd corners somewhere less visible.
 
 ### Paint is one small picture per cage quad
 
@@ -294,8 +295,8 @@ are too.
 1. Make the smooth shape from your cage.
 2. Lay a hidden cage over it, as coarse as the shape allows. That's usually 50 to 200 faces.
 3. Make cells from the hidden cage, with either of the two recipes, and relax them.
-4. Check that the skin reaches every part of the shape. If it misses something by more than a cell,
-   try a finer hidden cage.
+4. Check that the topology reaches every part of the shape. If it misses something by more than a
+   cell, try a finer hidden cage.
 
 There are three kinds of hidden cage. The brackets again show a difficult model:
 
@@ -325,7 +326,7 @@ Good and bad:
 - Good: the most even and roundest cells, no matter how the cage is built.
 - Good: works on any shape, so also on triangle cages and sculpts.
 - Bad: every rebuild copies the paint to new cells, which can roughen the borders between colors.
-- Bad: thin parts are hard. Depending on the kind, two to eight models kept a spot that the skin
+- Bad: thin parts are hard. Depending on the kind, two to eight models kept a spot that the topology
   missed by more than a cell. With 1A, only one did.
 
 # Class 2: Triangle base
@@ -364,11 +365,11 @@ matching faces.
 ![A ball becomes a body with a horn and an arch](image/checker_cage.png)
 
 A ball that got a horn, then an arch, then a dent and a bump. Triangles that are new since the
-previous picture are orange. The painted skins below have hexagons only. The last one has 5,328 of
-them, and 22 odd corners.
+previous picture are orange. The painted topologies below have hexagons only. The last one has 5,328
+of them, and 22 odd corners.
 
 In this cage, every triangle is either dark or light, and neighbors always differ. That's all it
-takes for a skin of hexagons only:
+takes for a topology of hexagons only:
 
 1. Model a cage that's a checkerboard.
 2. Split every triangle into `n * n` small ones on the smooth surface. Inside a dark triangle, the
@@ -455,9 +456,9 @@ Good and bad:
 
 ![A ball, sculpted and painted in turns](image/sculpted_cage.png)
 
-The cage and its painted skin at the start, and after three, five and eight strokes. Triangles that
-changed since the previous picture are orange. The white and blue tips and the rings were painted
-between strokes.
+The cage and its painted topology at the start, and after three, five and eight strokes. Triangles
+that changed since the previous picture are orange. The white and blue tips and the rings were
+painted between strokes.
 
 This is 2A with a brush. The program keeps the triangles even all by itself, and doesn't care about
 a checkerboard:
@@ -522,7 +523,7 @@ finished shape.
 
 1. **1A in Blender**: a script that chooses the arrows, and the geometry nodes that build the
    hexagons. It's the quickest way to see your own models as hexagons.
-2. **The skin format and a hexel brush** in your own editor. 1A and 2B can share both.
+2. **The topology format and a hexel brush** in your own editor. 1A and 2B can share both.
 3. **2B**, the brush first. It can start from a ball or from any model that you made for 1A.
 4. **1B**, as a button for finished models whose cells are too uneven.
 
