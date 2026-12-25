@@ -275,11 +275,13 @@ Yes. One rule decides what's possible. For any closed topology, add up:
 The total is always `12 * (1 - holes)`, no matter how many cells there are. An ordinary corner joins
 three cells and adds 0, so:
 
-- If every corner is ordinary, a solid without holes needs twelve pentagons, like a soccer ball.
+- If every corner is ordinary, a solid without holes needs twelve pentagons, like a soccer ball (or
+  six cells with four sides).
 - A corner that joins only two cells adds 2. Six of those cover the 12, and then every cell can be a
   hexagon.
 - A donut's total is 0, so it can be perfect. Every further hole takes six corners that join four
   cells (-2 each).
+- An open surface has no such total. It can be ordinary hexagons all the way to its border.
 
 ![A ball made of 6, 24, 96 and 384 hexagons](image/ball_of_hexagons.png)
 
@@ -289,10 +291,10 @@ corners. Cells that touch one are orange.
 ![A 4-sided cell, a 2-way corner, an 8-sided cell, a 4-way corner](image/odd_spots.png)
 
 Odd spots up close: one 4-sided cell, a 2-way corner, one 8-sided cell, a 4-way corner. A 2-way
-corner looks like a pair of pentagons. A 4-way corner looks like a small cross, and it's the only
-place where two hexagons can touch at just a point.
+corner looks like a pair of pentagons. A 4-way corner looks like a small cross. Only there, and at
+even rarer 5-way corners, can two hexagons touch at just a point.
 
-So "entirely hexagons" is true by count, but anything that isn't a donut still has a few spots that
+So "entirely hexagons" is true by count, but any solid that isn't a donut still has a few spots that
 look slightly different. No method can remove them. What an approach decides is how many extra ones
 there are, and where they go.
 
@@ -309,7 +311,9 @@ into cells:
   checkerboard, so that neighbors always differ. Every dark triangle takes a third of each of its
   three light neighbors, and that always makes a hexagon. It needs an even number of edges at every
   vertex. Half as many cells as edges meet there. The vertex in the middle has four edges, so it
-  becomes a 2-way corner (between the orange cells).
+  becomes a 2-way corner (between the orange cells). At an open border, a light triangle has only
+  two dark neighbors, so they share all of it. A dark one gets its sixth corner in the middle of its
+  border side.
 
 Both have the same useful property. Splitting triangles into smaller ones only adds vertices with
 six edges, so everything odd stays on the vertices of the coarse cage. **If the coarse cage is
