@@ -1,42 +1,49 @@
 # Hex skins
 
-Ways to model smooth, closed solids whose skin is made of hexagon cells, so that terrain can be
-painted like a 2D hexel grid. The approaches are grouped into two classes:
+Ways to model smooth surfaces and closed solids whose skin is made of hexagon cells, so that terrain
+can be painted like a 2D hexel grid. There are two classes, by what you model with:
 
-1. Quad base: you model a quad subdivision surface
-2. Triangle base: you model a triangle subdivision surface
+1. A quad subdivision surface
+2. A triangle subdivision surface
 
-Nothing here depends on one particular subdivision method.
+Nothing here depends on one particular subdivision method. The cells only need a smooth surface that
+was made from a cage.
 
-Everything was prototyped far enough to make its picture and its numbers. The prototypes were
-throwaway scripts and aren't in the repo.
+Every approach was tried with throwaway scripts, which aren't in the repo. The test models were the
+86 closed, single-piece subdivision cages in `Worlds\Blender\Models`, and 12 closed triangle meshes
+from `Worlds`, `ZoomTracks` and `k-games-1`. Ideas that weren't tried say so.
 
 # Short version
 
-- **An entirely hexagon skin is possible for any closed solid.** The price is a few *odd corners*,
-  where two or four cells meet instead of three. A solid without holes needs at least six of them. A
-  donut needs none.
-- **It works on the quad cages you already have.** Approach 1A gave 100% hexagons on all 86 closed,
-  single-piece subdivision cages in `Worlds\Blender\Models`. 65 of them have just the minimum six
-  odd corners. It also works on `k-games-1\Blender\Terrain.blend`.
-- **Triangles have the jaggedness problem too, if you paint them.** Paint the vertices instead: the
-  area around a vertex is a hexagon.
-- **Recommendation:** build 1A first.
+- **Both bases can give a skin of hexagons only.** The price is a few *odd corners*, where two or
+  four cells meet instead of three. Typical models have 6 to 20 of them.
+- **1A turns the quad cages you already have into hexagons.** It worked on all 86 test cages and on
+  `k-games-1\Blender\Terrain.blend`, and it ran live in Blender behind a *Subdivision Surface*
+  modifier.
+- **2B is for sculpting.** Its triangle cage is a checkerboard, and every edit keeps it one. Edits
+  stay local, and paint stays where it is.
+- **The two connect.** A quad cage can become a checkerboard cage at any time. Its hexagons and
+  their paint can carry over, and the shape barely changes.
+- **Recommendation:** build 1A first, then 2B.
 
-| Approach                      | You edit      | Hexagons      | Sizes     | Paint     | Work   |
-| ----------------------------- | ------------- | ------------- | --------- | --------- | ------ |
-| 1A One hexagon per small quad | Quad cage     | 100%          | 2.2x      | stays     | medium |
-| 1B Hidden cage                | Quad cage     | 98.5% or 100% | 1.3x-2.1x | copied    | medium |
-| 2A One cell per vertex        | Triangle cage | 99.5%         | 1.5x      | stays     | small  |
-| 2B Checkerboard cage          | Triangle cage | 100%          | 1.6x      | stays     | large  |
-| 2C Self-repairing cage        | Triangle cage | 98.9%         | 2.3x      | 90% stays | large  |
+| Approach                      | You edit      | Hexagons      | Sizes       | Paint     | Work   |
+| ----------------------------- | ------------- | ------------- | ----------- | --------- | ------ |
+| 1A One hexagon per small quad | Quad cage     | 100%          | 2.2x (7.0x) | stays     | medium |
+| 1B Hidden cage                | Quad cage     | 98.5% or 100% | 1.3x-2.1x   | copied    | medium |
+| 2A One cell per vertex        | Triangle cage | 99.5%         | 1.5x (2.6x) | stays     | small  |
+| 2B Checkerboard cage          | Triangle cage | 100%          | 1.6x (2.3x) | stays     | large  |
+| 2C Self-repairing cage        | Triangle cage | 98.9%         | 2.3x        | 90% stays | large  |
 
+- **Hexagons**: the share of cells with six sides, at about 1,000 to 2,000 cells. More cells bring
+  it closer to 100%, because splitting only adds hexagons.
 - **Sizes**: how many times bigger the big cells are than the small ones (95th against 5th
-  percentile of area). Typical values of 86 quad cages and 12 triangle meshes. 2C is a single
-  example.
-- **Paint**: what happens to paint when you move things. *Stays*: cells keep their identity.
-  *Copied*: cells are rebuilt, and each one copies the nearest old cell.
-- **Work**: a guess at how much there is to build on top of the shared parts.
+  percentile of area) on a typical test model. In brackets: the same for a difficult one, which only
+  one in ten models exceeded. 2C is a single example.
+- **Paint**: what happens to paint when you edit. *Stays*: cells keep their address and their color.
+  *Copied*: cells are rebuilt, and each one copies the nearest old cell. The 90% are per brush
+  stroke, on average.
+- **Work**: a guess at how much there is to build on top of the shared parts. The large ones need a
+  sculpting tool.
 
 # Why hexagons paint better
 
@@ -107,6 +114,13 @@ Both have the same useful property. Splitting triangles into smaller ones only a
 six edges, so everything odd stays on the vertices of the coarse mesh that you started from. **Get a
 coarse mesh right first, then split it as finely as you like.** Small cells that had to find their
 own places got to only 81% to 85% hexagons.
+
+So an approach comes down to two choices:
+
+| Where the coarse mesh comes from | One cell per vertex | One hexagon per dark triangle |
+| -------------------------------- | ------------------- | ----------------------------- |
+| The cage that you model          | 2A, 2C              | 1A, 2B                        |
+| A hidden cage from the program   | 1B                  | 1B                            |
 
 # Shared architecture
 
@@ -467,6 +481,26 @@ relaxing.
 
 A stroke can start from any closed cage. For a quad cage, cut every quad in two first.
 
+# Which base?
+
+|                      | Quads                               | Triangles                       |
+| -------------------- | ----------------------------------- | ------------------------------- |
+| An edit changes      | Whole face loops                    | Only the spot that you edit     |
+| Feels like           | The modeling you already do         | Sculpting                       |
+| Tools                | Blender's own, plus one script      | Your own brush and *Extrude*    |
+| Cell size            | Can be set per face loop            | Follows the cage's triangles    |
+| Best for             | Planned shapes, such as veehiicuuls | Lumpy shapes, such as asteroids |
+| Closed models so far | 86                                  | 12, and most of them are tests  |
+
+Both can give hexagons only, and for the same reason: once everything is cut into triangles, every
+vertex has an even number of edges. With quads, the arrows take care of that, but new rows always
+run through whole face loops. With triangles, every edit has to take care of it, but it can do that
+on the spot.
+
+You don't have to pick one for good. Start with quads, and turn the cage into a checkerboard when
+you'd rather sculpt. The way back isn't as clean: 1B can only lay a new hidden cage over the
+finished shape.
+
 # Tried and dropped
 
 - **Small cells that find their own places**, without a coarse mesh first: 81% to 85% hexagons.
@@ -482,9 +516,13 @@ A stroke can start from any closed cage. For a quad cage, cut every quad in two 
 
 # Suggested order
 
-1. **1A as a Blender script** that turns the active cage into a skin with one paintable face per
-   cell. It's the quickest way to see whether you like how this looks and paints on your own models.
-2. **The skin format and a hexel brush** in your own editor. Every other approach reuses them.
+1. **1A in Blender**: a script that chooses the arrows, and the geometry nodes that build the
+   hexagons. It's the quickest way to see your own models as hexagons.
+2. **The skin format and a hexel brush** in your own editor. 1A and 2B can share both.
+3. **2B**, the brush first. It can start from a ball or from any model that you made for 1A.
+4. **1B**, as a button for finished models whose cells are too uneven.
+
+2A and 2C are the fallback if the tools for 2B turn out to be too much work.
 
 # References
 
