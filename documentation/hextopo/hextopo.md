@@ -148,23 +148,29 @@ use the tools that you know: move, turn, scale, extrude, inset, loop cut. These 
 ![Paint with cells of three sizes, and close up](image/resolution.png)
 
 Top: painted with 1,660 cells (middle), and what that becomes with 558 and with 18,700 cells.
-Bottom, close up: the painted cells, then cells half as big that copy the color under them, then the
-same cells after a vote.
+Bottom, close up: the painted cells, then cells half as wide that copy the color under them, then
+the same cells after a vote.
 
 - The cell size is a length, for example 0.5 meters. Give a whole level the same one, and all its
   solids match. A bigger solid gets more cells, not bigger ones.
-- At a new cell size, the painted cells around each new cell **vote** for its color, and nearer ones
-  count more. Copying the color underneath makes borders look like the teeth of a comb. Only a cell
-  that sits exactly where an old one was keeps its color without a vote.
-- **Every size that you painted at keeps its own picture.** Go back, and each cell is as you left
-  it. New strokes go into all pictures, so they never contradict each other. With ten pictures, that
-  takes 1 to 12 ms per brush step.
+- Every loop has at least one row, so the cage limits how big cells can get: one per quad in 1A, one
+  per vertex in 2A, and one per two triangles in 2B. In 1B, the hidden cage is the limit.
+- At a new cell size, the cells of the picture that you painted on last **vote** for the new colors.
+  The ones around each new cell count, and nearer ones count more. Copying the color underneath
+  makes borders look like the teeth of a comb.
+- A vote keeps areas and their borders. But it can lose single cells, and tear thin lines. So a cell
+  that sits exactly where an old one was just keeps its color.
+- **Every size that you painted at keeps its own picture.** When you go back, each cell is as you
+  left it, except where you painted since, or where a loop was cut or got new rows. A stroke goes
+  into all pictures: in the others, it colors every cell whose middle it covers. With ten pictures,
+  that takes 1 to 12 ms per brush step.
 - So you can block in big areas with big cells first, and add details with small cells later.
 - The same model with bigger cells could also be its version for far away (not tried).
 
 Dragging vertices never adds or removes cells. When a part gets longer, its cells get longer with
 it. When you let go, every loop that became more than 15% too wide or too narrow gets a fitting
-number of rows again. That took about 10 ms, and all cells outside of those loops kept their colors.
+number of rows again, and its cells vote. That took about 10 ms, and all cells outside of those
+loops kept their colors.
 
 ## Painting
 
@@ -201,23 +207,33 @@ order.
 ## What happens to the paint
 
 A cell's address is a place on the cage, such as "face 12, 0.3 across, 0.7 up". It's never a
-position in space.
+position in space. So every modeling tool only has to say where each new face lies on the old ones.
 
 | Edit                   | What happens to the paint                                              |
 | ---------------------- | ---------------------------------------------------------------------- |
-| Move vertices          | Nothing                                                                |
-| Loop cut               | Nothing. The cut snaps between two rows, so no cell changes            |
+| Move vertices          | Nothing, until a loop gets new rows when you let go                    |
+| Loop cut               | Nothing at this cell size, because the cut snaps between two rows      |
 | Extrude, inset, crater | Every old cell keeps its color. The new side faces start blank         |
 | Tunnel                 | The same. If it joins two loops, one gets new rows, and its cells vote |
-| New cell size or rows  | The new cells vote                                                     |
+| New cell size or rows  | The old cells vote for the new colors                                  |
 | Flip an arrow (1A)     | The cells of that loop shift by less than one cell, and vote           |
-| Switch the approach    | The new cells vote                                                     |
+| Switch the approach    | The old cells vote for the new colors                                  |
 
-In tests with a random color on every cell, 1,143 loop cuts on 85 cages didn't move or recolor any
-of 2.4 million cells. (One cage was left out, because most of its faces have no area.) 144
-extrusions on nine models kept the color of every old cell. Every trip to other cell sizes and back
-ended with exactly the same picture. Switching was only tried from 1A to 2A. There, no cell inside a
-painted area changed its color, only some at the borders between colors.
+Deleting, joining and turning edges would follow the same rule (not tried).
+
+**Loop cuts have two limits.** A cut can't snap in all pictures at once. In the pictures of other
+cell sizes, the cells of that loop shift a bit, and vote. In 96 test cuts, 1% of those cells got
+another color in a picture with cells twice as wide, and nearly none in one with cells half as wide.
+And a loop with only one row has no line to snap to. The cut gives it a second one, and its cells
+vote.
+
+In tests with a random color on every cell, 1,143 loop cuts on 85 cages didn't recolor any of 2.4
+million cells, or shift one on the cage. (One cage was left out, because most of its faces have no
+area.) 144 extrusions on nine models kept the color of every old cell. Every trip to other cell
+sizes and back ended with exactly the same picture.
+
+Switching was tried between all four approaches, on seven models with 60 spots of paint each. A
+switch changed the color of 5% to 9% of the surface, nearly always at borders between colors.
 
 ## Borders and sharp edges
 
