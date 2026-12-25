@@ -267,10 +267,11 @@ Two ways can start from what you already have. Both were tested without opening 
   and look up the color of each one on the canvas. Paint the canvas in Aseprite, save it as PNG, and
   reload the image in Blender. On four models, all 12,064 hexagons got the color of their own pixel,
   also after painting again and after moving cage vertices.
-- **MeshModeler**, for finished topologies of any approach. They're ordinary meshes with one face
-  per cell. `k-games-1\Library\polygon-mesh` loaded five painted ones, and found the right cell for
-  all 11,294 test clicks. So the *Paint* tool should already color single cells, with up to 16
-  paints. The other tools, and a cage that stays editable, would have to be added.
+- **MeshModeler** (`k-games-1\Program\mesh-modeler`), for finished topologies of any approach.
+  They're ordinary meshes with one face per cell, so they can be saved as its models. Its own code
+  opened five painted ones, colored exactly the cells that test strokes went over, and saved
+  everything again. It has up to 16 paints. The other tools, and a cage that stays editable, would
+  have to be added.
 
 # Class 1: Quad base
 
@@ -536,6 +537,9 @@ shared. Together they fit into one `n * n` square, which is exactly the picture 
 1A. And every dark triangle can always get a light partner of its own, because each triangle has
 three neighbors of the other color. So 2B can use 1A's canvas, tools and files as they are.
 
+Cells keep their paint wherever the checkerboard stays the same. Where an edit changes it, the new
+cells copy the nearest old ones.
+
 ### What the tests showed
 
 - The repair worked after all of 800 random edits on two cages: extruding with side faces cut any
@@ -544,8 +548,8 @@ three neighbors of the other color. So 2B can use 1A's canvas, tools and files a
   The worst one left 79%.
 - All 12 triangle meshes became checkerboards, and so did 11 made-up ones with holes. The eight
   small ones of the 12 got 6 to 12 odd corners, and the four dense ones 20 to 78.
-- About 1,000 extrusions, insets and tunnels that cut their side quads the right way kept the
-  checkerboard without any repair.
+- About 1,000 random edits that cut their own side quads the right way, such as extrusions, insets
+  and tunnels, kept the checkerboard without any repair.
 - An extrusion usually adds four to six odd corners, as in 1A. Making an arm longer usually adds
   none.
 
