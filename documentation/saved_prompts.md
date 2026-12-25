@@ -32,3 +32,9 @@ additional requirements:
 - it is unnecessary to support any kind of "sculpting modeling workflow"
 
 do the core logic/architecture for each approach, not the implementation details. you may use this machine, but don't be disruptive to my active usage, so don't launch any gui programs.
+
+****************************************************************************************************
+
+I'm going to leave this machine unlocked and idle. Ensure that you test/validate in a way that is as close as possible to real human usage.
+
+****************************************************************************************************
