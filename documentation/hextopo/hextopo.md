@@ -121,7 +121,7 @@ So an approach comes down to two choices:
 
 | Where the coarse mesh comes from | One cell per vertex | One hexagon per dark triangle |
 | -------------------------------- | ------------------- | ----------------------------- |
-| The cage that you model          | 2A, 2C              | 1A, 2B                        |
+| The cage that you model          | 2A                  | 1A, 2B                        |
 | A hidden cage from the program   | 1B                  | 1B                            |
 
 # Shared architecture
@@ -471,44 +471,24 @@ You can try it in Blender now: triangle cage, then `Worlds\Scripts\LoopSubdivisi
 vertices became 2,550 hexagons and 12 pentagons, and values stored per vertex arrived on the
 matching faces.
 
-## 2B. Checkerboard cage (recommended for sculpting)
+## 2B. Checkerboard cage (recommended for triangles)
 
-![A ball becomes a body with a horn and an arch](image/checker_cage.png)
+![A cage with four arms, its checkerboard, painted](image/checkerboard_cage.png)
 
-A ball that got a horn, then an arch, then a dent and a bump. Triangles that are new since the
-previous picture are orange. The painted topologies below have hexagons only. The last one has 5,328
-of them, and 22 odd corners.
+Left: a cage with four arms. The orange vertices have an odd number of edges. Middle: six cuts (red,
+not all of them visible) make it a checkerboard. Right: the painted model, with 3,168 cells. All of
+them are hexagons.
 
-In this cage, every triangle is either dark or light, and neighbors always differ. That's all it
-takes for a topology of hexagons only:
+In a checkerboard, every triangle is either dark or light, and neighbors always differ. That's all
+it takes for a topology of hexagons only:
 
-1. Model a cage that's a checkerboard.
-2. Split every triangle into `n * n` small ones on the smooth surface. Inside a dark triangle, the
+1. Model any closed triangle cage with ordinary tools.
+2. The program makes it a checkerboard, by cutting a few edges in two.
+3. Split every triangle into `n * n` small ones on the smooth surface. Inside a dark triangle, the
    small ones that point the same way are dark. Inside a light one, they're light.
-3. Every small dark triangle becomes a hexagon. Relax.
+4. Every small dark triangle becomes a hexagon. Relax.
 
-**Where the cage comes from:**
-
-- An octahedron is a checkerboard, and it stays one when you split all its triangles. That's how the
-  ball was made.
-- Any quad cage with the arrows from 1A: split every quad in four, then cut each one from its low to
-  its high corner. All 86 test cages kept their odd corners. If all face loops have the same, even
-  number of rows, the hexagons and their paint carry over one to one. The surface moves a little,
-  because triangles are smoothed differently than quads: by at most a tenth of a cell on a typical
-  model, and a third on the worst. Without the split, it's half a cell.
-- Any other closed triangle cage, after cutting a few edges in two. This worked on all 12 triangle
-  meshes, and on 11 made-up ones with holes. More on that below.
-
-**Edits have to keep the checkerboard**, and they can do that on the spot:
-
-| Edit                   | What the tool does                                                  |
-| ---------------------- | ------------------------------------------------------------------- |
-| Move vertices          | Nothing special                                                     |
-| Extrude or inset       | Cuts each new side quad the way that the color next to it asks for  |
-| Pull with a brush      | Moves vertices, and insets a ring wherever triangles got too long   |
-| Make an arch or tunnel | Removes two patches, and joins their borders so that the colors fit |
-| Split an area          | Splits its triangles into four, and puts a special ring around them |
-| Anything else          | Repairs the checkerboard by cutting edges                           |
+### Making the checkerboard
 
 ![Insetting a patch, and cutting an edge between two odd vertices](image/keep_checkerboard.png)
 
@@ -516,86 +496,55 @@ Left: an inset. The new triangle next to an old one gets the opposite color, and
 the side quad is cut. Right: a repair. The orange vertices have five edges each. Cutting the edge
 between them gives both a sixth one, and the checkerboard is back.
 
-```text
-extrude or inset a patch:
-  give the patch its own copy of its border
-  for every border edge, with the patch on its left:
-    look at the triangle on the edge's right
-    dark:  cut the side quad from the edge's start to the copy of its end
-    light: cut it from the edge's end to the copy of its start
-  (or swap dark and light for the whole border, if that gives fewer odd corners)
+Your own cage never changes. The cuts are a list that's saved next to it:
 
-repair, while there are vertices with an odd number of edges:
-  walk from one of them to another. Every step crosses the far edge of a triangle,
-    and ends on the vertex behind it
-  cut every edge that the walk crossed in two
+```text
+after every edit:
+  repeat the saved cuts, except for those whose edge is gone
+  while there are vertices with an odd number of edges:
+    walk from one of them to another. Every step crosses the far edge of a triangle,
+      and ends on the vertex behind it
+    cut every edge that the walk crossed in two
+  save the new list of cuts
 ```
 
 Every cut gives the vertices on both sides of the edge one more edge. So both ends of the walk
 become even, and everything in between stays even. If the model has a hole, that isn't always
 enough. When the colors still don't fit, try other walks.
 
-**Paint** is one small triangular picture per cage triangle. A dark triangle has `n * (n + 1) / 2`
-hexagons, a light one has `n * (n - 1) / 2`, and none is shared. Together they fit into one `n * n`
-square, which is exactly the picture of a quad in 1A. So 1A and 2B can share one format and one
-brush.
+*Extrude* and *Inset* don't need any cuts if their side faces stay quads. The program then cuts each
+quad the way that the triangle next to it asks for.
 
-**What the tests showed:**
+### Paint
 
-- After about 1,000 random edits, on balls and on the 86 quad cages, every cage was still a
-  checkerboard. Old triangles kept their color and their address. The edited quad cages gave 84,000
-  cells, all of them hexagons.
-- An extrusion usually adds four to six odd corners. Making a horn longer usually adds none.
-- Eight brush strokes on a ball gave 18 odd corners. The same strokes gave 71 odd cells with 2C.
-  After relaxing, the size range was 1.6x.
-- Repairing the 12 triangle meshes left 6 to 12 odd corners on the eight small ones, and 20 to 78 on
-  the four dense ones.
+A dark triangle has `n * (n + 1) / 2` hexagons, a light one has `n * (n - 1) / 2`, and none is
+shared. Together they fit into one `n * n` square, which is exactly the picture of a cage quad in
+1A. And every dark triangle can always get a light partner of its own, because each triangle has
+three neighbors of the other color. So 2B can use 1A's canvas, tools and files as they are.
 
-Good and bad:
+### What the tests showed
 
-- Good: hexagons only, and edits stay local.
-- Good: sculpting and painting can take turns. Extruding, insetting and pulling never touch an old
-  cell.
+- The repair worked after all of 800 random edits on two cages: extruding with side faces cut any
+  which way, and splitting, turning and merging edges. It usually took one or two cuts and a few
+  milliseconds. A typical edit left 99% of the checkerboard as it was, with its cells and its paint.
+  The worst one left 79%.
+- All 12 triangle meshes became checkerboards, and so did 11 made-up ones with holes. The eight
+  small ones of the 12 got 6 to 12 odd corners, and the four dense ones 20 to 78.
+- About 1,000 extrusions, insets and tunnels that cut their side quads the right way kept the
+  checkerboard without any repair.
+- An extrusion usually adds four to six odd corners, as in 1A. Making an arm longer usually adds
+  none.
+
+### Good and bad
+
+- Good: hexagons only, from any closed triangle cage, and edits stay local.
+- Good: there are no face loops to plan. An arm can start from any triangle.
 - Good: exact mirror images work like in 1A.
-- Bad: it needs its own editing tools. Blender's *Extrude* leaves quads on the sides, so a script
-  would have to cut those.
+- Bad: Blender can't smooth triangle cages by itself, so it doesn't show the result live. This needs
+  an editor of your own, or a script.
 - Bad: cell size follows the cage's triangles, because all of them get the same number of rows.
-- Bad: the brush can't tidy up yet. Taking a ring out again works exactly, but deciding when to do
-  it doesn't: when a horn was pushed back in, most of its rings stayed.
-
-## 2C. Self-repairing cage
-
-![A ball, sculpted and painted in turns](image/sculpted_cage.png)
-
-The cage and its painted topology at the start, and after three, five and eight strokes. Triangles
-that changed since the previous picture are orange. The white and blue tips and the rings were
-painted between strokes.
-
-This is 2A with a brush. The program keeps the triangles even all by itself, and doesn't care about
-a checkerboard:
-
-```text
-a stroke moves the cage vertices under the brush
-near the stroke, repeat a few times:
-  split edges that are longer than 1.4 times the normal length
-  merge edges that are shorter than 0.6 times the normal length
-  swap edges where that brings vertices closer to six edges
-  slide vertices toward the middle of their neighbors
-make cells as in 2A
-cells whose triangles didn't change keep their paint
-new cells copy the color of the nearest cell from before the repair
-```
-
-In the example, a stroke left 90% of the cells untouched on average, and 81% at worst. After all
-eight strokes, 98.9% of the 6,252 cells were hexagons. The size range was 2.3x, without any
-relaxing.
-
-- Good: it copes with any stroke, also with ones that squash triangles.
-- Bad: odd cells add up, from 12 at the start to 71 after eight strokes. The repair from 2B can turn
-  the result into hexagons only, but here that left 98 odd corners.
-- Bad: the cage stops being something you'd want to edit by hand.
-
-A stroke can start from any closed cage. For a quad cage, cut every quad in two first.
+- Bad: turning or splitting single edges adds about three odd corners each time. Extruding whole
+  patches keeps the cage cleaner.
 
 # Which base?
 
