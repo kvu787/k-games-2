@@ -341,7 +341,6 @@ void Renderer::CreateDevice()
 
     ComPtr<IDXGIFactory6> factory6;
     const bool supportsGpuPreference = SUCCEEDED(m_factory.As(&factory6));
-    ComPtr<IDXGIAdapter1> selectedAdapter;
     for (std::uint32_t adapterIndex = 0; !m_useSoftwareAdapter; ++adapterIndex)
     {
         ComPtr<IDXGIAdapter1> candidate;
@@ -370,23 +369,24 @@ void Renderer::CreateDevice()
             SUCCEEDED(candidateDevice->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &candidateModel, sizeof(candidateModel))) &&
             candidateModel.HighestShaderModel >= D3D_SHADER_MODEL_6_0)
         {
-            selectedAdapter = candidate;
+            // Kept, because creating a device takes almost 0.2 seconds.
+            m_device = candidateDevice;
             break;
         }
     }
 
     if (m_useSoftwareAdapter)
     {
-        Check(m_factory->EnumWarpAdapter(IID_PPV_ARGS(&selectedAdapter)), "IDXGIFactory::EnumWarpAdapter");
+        ComPtr<IDXGIAdapter1> softwareAdapter;
+        Check(m_factory->EnumWarpAdapter(IID_PPV_ARGS(&softwareAdapter)), "IDXGIFactory::EnumWarpAdapter");
+        Check(
+            D3D12CreateDevice(softwareAdapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&m_device)),
+            "D3D12CreateDevice");
     }
-    else if (!selectedAdapter)
+    else if (!m_device)
     {
         throw std::runtime_error("No GPU that supports DirectX 12 and Shader Model 6.0 was found.");
     }
-
-    Check(
-        D3D12CreateDevice(selectedAdapter.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&m_device)),
-        "D3D12CreateDevice");
     SetDebugName(m_device.Get(), L"D3D12 Device");
 
     D3D12_FEATURE_DATA_SHADER_MODEL shaderModelSupport{.HighestShaderModel = D3D_SHADER_MODEL_6_0};
