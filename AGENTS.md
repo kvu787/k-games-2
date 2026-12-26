@@ -35,6 +35,17 @@ Agents have frozen the Windows taskbar twice by opening several Blender windows 
 - Only have one window open at a time.
 - If it has to be on the user's own desktop, ask first. Afterwards, compare the taskbar's clock with the real time. A frozen taskbar still counts as responding, so the clock is the only reliable sign.
 
+Any window that you open on the user's own desktop, for whatever reason, must be on the left-most monitor that isn't the primary one. This finds it:
+
+```powershell
+Add-Type -AssemblyName System.Windows.Forms
+[Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Sort-Object { $_.Bounds.X } | Select-Object -First 1
+```
+
+- Look it up every time, because the monitors can change.
+- Make the window open there, instead of moving it there afterwards.
+- If there's no such monitor, or the program can't open there, don't open it. Tell the user why and ask what to do.
+
 # For agents and humans
 
 ## Where to find certain things on this machine
