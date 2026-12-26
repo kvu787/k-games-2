@@ -343,9 +343,11 @@ def steps():
 
     print("== Grid highlight", flush=True)
     in_viewport = np.s_[viewport.y : viewport.y + viewport.height, viewport.x : sidebar.x]
+    check("it's on at first", preferences().grid_highlight, True)
+    yield from click(in_sidebar(0.1, 298))
+    check("clicking the checkbox turns it off", preferences().grid_highlight, False)
     event("MOUSEMOVE", "NOTHING", sky)
     yield 0.4
-    check("it's off at first", preferences().grid_highlight, False)
     without = screenshot("3_grid_off")
     distance = distance_to_edges(FREE_CELL, without.shape[:2])
     top_of_cube = [
@@ -354,8 +356,7 @@ def steps():
         for y in np.linspace(-0.8, 0.8, 9)
     ]
     yield from click(in_sidebar(0.1, 298))
-    check("clicking the checkbox turns it on", preferences().grid_highlight, True)
-    preferences().grid_highlight = True
+    check("clicking it again turns it back on", preferences().grid_highlight, True)
     for color, thickness in (((0, 0, 0), 3), ((0.2, 0.5, 0.8), 12)):
         preferences().grid_highlight_color, preferences().grid_highlight_thickness = color, thickness
         event("MOUSEMOVE", "NOTHING", sky)
@@ -388,8 +389,6 @@ def steps():
     yield 0.3
     yield from type_number(in_sidebar(0.4, 336), "7")
     check("typing a thickness changes it", preferences().grid_highlight_thickness, 7)
-    yield from click(in_sidebar(0.1, 298))
-    check("clicking the checkbox again turns it off", preferences().grid_highlight, False)
     preferences().property_unset("grid_highlight_color")
     preferences().property_unset("grid_highlight_thickness")
 

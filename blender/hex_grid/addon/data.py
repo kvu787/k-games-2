@@ -214,7 +214,7 @@ class HexGridPreferences(bpy.types.AddonPreferences):
     grid_highlight: BoolProperty(
         name="Grid Highlight",
         description="Show lines around all cells of the grid. They don't render or export",
-        default=False,
+        default=True,
         update=_preferences_changed,
     )
     grid_highlight_color: FloatVectorProperty(
