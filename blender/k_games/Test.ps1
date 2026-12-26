@@ -1,6 +1,6 @@
 #Requires -Version 7
 
-# Installs the add-on into a temporary Blender profile and runs all tests at the same time.
+# Installs the add-on into a temporary Blender profile and runs all tests.
 # The user's own Blender settings are never touched, and nothing opens on the user's screen.
 
 param(
@@ -13,6 +13,37 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+$windowOptions = '--no-window-focus', '--enable-event-simulate', '--window-geometry', '80', '80', '1500', '950'
+
+function Start-Test([string] $Name, [string[]] $Options) {
+    # Each test gets its own copy of the profile, because Blender can write to it.
+    $folder = Join-Path $testFolder ([IO.Path]::GetFileNameWithoutExtension($Name))
+    Copy-Item -LiteralPath $profileFolder -Destination (Join-Path $folder 'profile') -Recurse -Force
+    $env:BLENDER_USER_RESOURCES = Join-Path $folder 'profile'
+    $env:TEMP = $env:TMP = $folder
+    $script = Join-Path $PSScriptRoot "tests\$Name"
+    # Without the crash handler, a crash ends Blender. With it, Blender waits for a click on a message nobody can see.
+    $arguments = $Options + @('--disable-crash-handler', '--python-exit-code', '1', '--python', $script)
+    $output = Join-Path $folder 'output.txt'
+    $errors = Join-Path $folder 'errors.txt'
+    $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
+    @{ Name = $Name; Process = $process; Files = $output, $errors }
+}
+
+# Waits for a test, shows its output, and returns whether it passed.
+function Complete-Test($Run) {
+    if (-not $Run.Process.WaitForExit(120000)) {
+        $Run.Process.Kill()
+    }
+    $text = ($Run.Files | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
+    # Blender only prints errors that happen while it draws, so the exit code isn't enough.
+    $isOk = $Run.Process.ExitCode -eq 0 -and $text -match '(?m)^ALL PASSED' -and $text -notmatch 'Traceback'
+    Write-Host "== $($Run.Name): $($isOk ? 'passed' : "FAILED (exit code $($Run.Process.ExitCode))")" `
+        -ForegroundColor ($isOk ? 'Green' : 'Red')
+    Write-Host $text.Trim()
+    $isOk
+}
 
 $variables = 'BLENDER_USER_RESOURCES', 'TEMP', 'TMP', 'K_GAMES_SCREENSHOTS'
 $before = @{}
@@ -34,42 +65,17 @@ try {
     $env:TEMP = $env:TMP = $testFolder
     Install-KGames -Blender $blender -PackageFolder $testFolder
 
-    $window = '--no-window-focus', '--enable-event-simulate', '--window-geometry', '80', '80', '1500', '950'
-    $tests = [ordered] @{
-        'test_cells.py' = @('--background')
-        'test_fills.py' = @('--background')
-        'test_layers.py' = @('--background')
-        'test_export.py' = @('--background')
-    }
-    if (-not $NoWindow) { $tests['test_window.py'] = $window }
+    $background = 'test_cells.py', 'test_fills.py', 'test_layers.py', 'test_export.py'
+    $windowed = $NoWindow ? @() : @('test_window.py')
 
-    $runs = foreach ($test in $tests.GetEnumerator()) {
-        # Each test gets its own copy of the profile, because Blender can write to it.
-        $folder = Join-Path $testFolder ([IO.Path]::GetFileNameWithoutExtension($test.Key))
-        Copy-Item -LiteralPath $profileFolder -Destination (Join-Path $folder 'profile') -Recurse -Force
-        $env:BLENDER_USER_RESOURCES = Join-Path $folder 'profile'
-        $env:TEMP = $env:TMP = $folder
-        $script = Join-Path $PSScriptRoot "tests\$($test.Key)"
-        # Without the crash handler, a crash ends Blender. With it, Blender waits for a click on a message nobody can see.
-        $arguments = $test.Value + @('--disable-crash-handler', '--python-exit-code', '1', '--python', $script)
-        $output = Join-Path $folder 'output.txt'
-        $errors = Join-Path $folder 'errors.txt'
-        $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
-        @{ Name = $test.Key; Process = $process; Files = $output, $errors }
-    }
-
-    $failed = @()
-    foreach ($run in $runs) {
-        if (-not $run.Process.WaitForExit(120000)) {
-            $run.Process.Kill()
-        }
-        $text = ($run.Files | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
-        # Blender only prints errors that happen while it draws, so the exit code isn't enough.
-        $isOk = $run.Process.ExitCode -eq 0 -and $text -match '(?m)^ALL PASSED' -and $text -notmatch 'Traceback'
-        if (-not $isOk) { $failed += $run.Name }
-        Write-Host "== $($run.Name): $($isOk ? 'passed' : "FAILED (exit code $($run.Process.ExitCode))")" `
-            -ForegroundColor ($isOk ? 'Green' : 'Red')
-        Write-Host $text.Trim()
+    # Everything runs at the same time, except that only one test has a window at any moment.
+    $runs = @($background | ForEach-Object { Start-Test $_ '--background' })
+    $openWindow = $windowed ? (Start-Test $windowed[0] $windowOptions) : $null
+    $failed = @($runs | Where-Object { -not (Complete-Test $_) } | ForEach-Object Name)
+    foreach ($name in $windowed) {
+        if (-not $openWindow) { $openWindow = Start-Test $name $windowOptions }
+        if (-not (Complete-Test $openWindow)) { $failed += $name }
+        $openWindow = $null
     }
     if ($failed) { throw "Failed: $($failed -join ', ')" }
     $passed = $true

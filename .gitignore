@@ -9,3 +9,6 @@
 
 # Some things put their logs in this folder
 MyLogOutput/
+
+# Python puts compiled code here
+__pycache__/
