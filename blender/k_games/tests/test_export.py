@@ -161,6 +161,7 @@ class ExportTest(unittest.TestCase):
         # The next export doesn't have two of them, even if the timer hasn't run yet.
         self.assertEqual(node_names(), ["Cube", "k-games"])
         self.assert_nothing_is_left()
+
     def test_import_gives_an_ordinary_mesh(self):
         write_file()
         bpy.ops.import_scene.gltf(filepath=PATH)

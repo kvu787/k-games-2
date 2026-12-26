@@ -176,6 +176,7 @@ def corner_points(size):
     middles = np.stack([2 * q + r, 3 * r], 1)
     return _frozen((middles[:, None] + CORNERS[None]) * (SQRT3 / 2, 0.5))
 
+
 def _edge_points(numbers, edges, size):
     """The two ends of an edge of each given cell. Edge i is from corner i to corner i + 1."""
     q, r = coordinates(size)[numbers].T
