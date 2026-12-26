@@ -33,6 +33,13 @@ You must ignore:
 - Various programs: `%UserProfile%\Program\`
 - Various external repositories: `%UserProfile%\RepositoryExternal\`
 
+## Blender
+
+When working with Blender stuff, you may refer to these local copies of Blender repos:
+
+- `%UserProfile%\RepositoryExternal\blender`
+- `%UserProfile%\RepositoryExternal\blender-manual`
+
 ## Stuff this machine should have
 
 - Blender
