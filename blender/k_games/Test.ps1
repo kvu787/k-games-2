@@ -65,8 +65,8 @@ try {
     $env:TEMP = $env:TMP = $testFolder
     Install-KGames -Blender $blender -PackageFolder $testFolder
 
-    $background = 'test_cells.py', 'test_fills.py', 'test_layers.py', 'test_export.py'
-    $windowed = $NoWindow ? @() : @('test_window.py')
+    $background = 'test_cells.py', 'test_fills.py', 'test_layers.py', 'test_vector.py', 'test_export.py'
+    $windowed = $NoWindow ? @() : @('test_window.py', 'test_shapes_window.py')
 
     # Everything runs at the same time, except that only one test has a window at any moment.
     $runs = @($background | ForEach-Object { Start-Test $_ '--background' })

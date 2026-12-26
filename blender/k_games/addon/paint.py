@@ -264,16 +264,16 @@ class HexPaintTool(bpy.types.WorkSpaceTool):
         draw_cell_highlight(context, xy)
 
 
-def put_tool_away():
-    """Goes back to Blender's own tool wherever Hex Paint is active.
+def put_away(ours):
+    """Goes back to Blender's own tool wherever one of this add-on is active.
 
     Otherwise, it stays active without the add-on, and Blender keeps calling its draw_cursor().
     """
     default = "builtin.select_box"
     workspaces = set()
     for workspace in bpy.data.workspaces:
-        tool = workspace.tools.from_space_view3d_mode(HexPaintTool.bl_context_mode, create=False)
-        if tool and tool.idname == HexPaintTool.bl_idname:
+        tool = workspace.tools.from_space_view3d_mode(ours.bl_context_mode, create=False)
+        if tool and tool.idname == ours.bl_idname:
             # Only the name matters, because Blender sets up the rest when somebody opens the workspace or enters the
             # mode. But it crashes if one of the other strings is missing.
             strings = ("keymap", "gizmo_group", "data_block", "operator", "idname_fallback", "keymap_fallback")
@@ -281,9 +281,9 @@ def put_tool_away():
             workspaces.add(workspace)
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:
-            if window.workspace in workspaces and area.type == HexPaintTool.bl_space_type:
+            if window.workspace in workspaces and area.type == ours.bl_space_type:
                 with bpy.context.temp_override(window=window, area=area):
-                    if bpy.context.mode == HexPaintTool.bl_context_mode:
+                    if bpy.context.mode == ours.bl_context_mode:
                         bpy.ops.wm.tool_set_by_id(name=default)
 
 
@@ -297,7 +297,7 @@ def register():
 
 
 def unregister():
-    put_tool_away()
+    put_away(HexPaintTool)
     bpy.utils.unregister_tool(HexPaintTool)
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

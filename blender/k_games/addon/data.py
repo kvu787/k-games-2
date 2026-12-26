@@ -36,7 +36,10 @@ EMPTY = -1
 # Without "ANIMATABLE", because an animation changes a property without calling its update function.
 NOT_ANIMATED = set()
 
-LAYER_TYPES = (("HEX", "Hex", "A hex grid with cells to paint", "MESH_GRID", 0),)
+LAYER_TYPES = (
+    ("HEX", "Hex", "A hex grid with cells to paint", "MESH_GRID", 0),
+    ("VECTOR", "Vector", "Shapes with any outline, made of curves or meshes", "OUTLINER_OB_CURVE", 1),
+)
 
 
 def _picture_changed(self, _context):
@@ -115,9 +118,21 @@ class KGamesColor(bpy.types.PropertyGroup):
     material: PointerProperty(type=bpy.types.Material)
 
 
-class KGamesLayer(bpy.types.PropertyGroup):
-    """One layer. Its name is the one that every PropertyGroup has."""
+class KGamesShape(bpy.types.PropertyGroup):
+    """What the add-on knows about an object in one of its layers."""
 
+    # Whether it was in a layer before. A new object still needs a color.
+    is_known: BoolProperty()
+    # The place of a curve in the palette. A mesh has one for each face instead, which is the material.
+    color: IntProperty(options=NOT_ANIMATED)
+    # 1 is the lowest shape of the layer. 0 is a new one.
+    order: IntProperty(options=NOT_ANIMATED)
+
+
+class KGamesLayer(bpy.types.PropertyGroup):
+    """One layer."""
+
+    name: StringProperty(name="Name", options=NOT_ANIMATED, update=_picture_changed)
     type: EnumProperty(items=LAYER_TYPES)
     visible: BoolProperty(
         name="Visible",
@@ -159,6 +174,15 @@ class KGamesLayer(bpy.types.PropertyGroup):
     )
     # One byte per cell: its place in the palette, plus FIRST_COLOR. It has every cell that was ever painted.
     cells: StringProperty(subtype="BYTE_STRING")
+
+    # ---- Only for the other layers
+
+    # Has the objects that the layer is made of.
+    collection: PointerProperty(type=bpy.types.Collection)
+
+    @property
+    def has_objects(self):
+        return self.type != "HEX"
 
     def read_cells(self):
         """The palette number of every cell in the grid, and of every hidden one that has a color."""
@@ -296,13 +320,14 @@ def preferences():
     return bpy.context.preferences.addons[__package__].preferences
 
 
-CLASSES = (KGamesColor, KGamesLayer, KGamesPicture, KGamesTool, KGamesPreferences)
+CLASSES = (KGamesColor, KGamesShape, KGamesLayer, KGamesPicture, KGamesTool, KGamesPreferences)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
     bpy.types.Scene.k_games = PointerProperty(type=KGamesPicture)
+    bpy.types.Object.k_games = PointerProperty(type=KGamesShape)
     bpy.types.WindowManager.k_games_tool = PointerProperty(type=KGamesTool)
     # Whether the add-on turned on the filter of the Outliners in there. Like the filter, it isn't part of undo.
     bpy.types.Screen.k_games_is_filtered = BoolProperty()
@@ -311,6 +336,7 @@ def register():
 def unregister():
     del bpy.types.Screen.k_games_is_filtered
     del bpy.types.WindowManager.k_games_tool
+    del bpy.types.Object.k_games
     del bpy.types.Scene.k_games
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

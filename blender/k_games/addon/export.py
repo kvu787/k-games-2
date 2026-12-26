@@ -39,9 +39,15 @@ def glTF2_post_export_callback(_settings):
 class glTF2ExportUserExtension:
     def gather_tree_filter_tag_hook(self, tree, _settings):
         """Leaves out what only shows the picture in Blender."""
-        shown = {scene.k_games.object for scene in bpy.data.scenes} - {None}
+        ours = set()
+        for scene in bpy.data.scenes:
+            ours.add(scene.k_games.object)
+            for layer in scene.k_games.layers:
+                if layer.collection:
+                    # The exporter can also make nodes for collections.
+                    ours |= {layer.collection, *layer.collection.children_recursive, *layer.collection.all_objects}
         for node in tree.nodes.values():
-            if node.blender_object in shown:
+            if node.blender_object is not None and node.blender_object in ours:
                 node.keep_tag = False
 
     def gather_node_hook(self, node, blender_object, _settings):

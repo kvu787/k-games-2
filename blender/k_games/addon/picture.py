@@ -14,7 +14,8 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Color, Matrix
 
-from . import hexes
+from . import hexes, objects, vector
+from .repairs import repair_materials, repair_name, repair_state
 
 NAME = "k-games"
 # Blender leaves names with a dot out of its menus. So nobody picks these for another object by accident.
@@ -91,7 +92,7 @@ COLOR_SETTINGS = (
 #     key(layer)         Something that's different whenever the layer looks different
 #     fills(layer)       What to show, as Fills
 #     outlines(layer)    The same for flatten(), as Outlines
-CONTENTS = {"HEX": hexes}
+CONTENTS = {"HEX": hexes, "VECTOR": vector}
 
 _is_writing = False
 # The session_uid of the Grease Pencil data that was just written, until Blender reports that with its next update.
@@ -111,6 +112,10 @@ def writing():
         yield
     finally:
         _is_writing = before
+
+
+def is_writing():
+    return _is_writing
 
 
 # ---- What the other modules use
@@ -188,6 +193,10 @@ def repair(scene, compare=True):
         _separate(scene)
         _repair_object(scene)
         _repair_materials(scene.k_games)
+        objects.repair(scene)
+        for layer in scene.k_games.layers:
+            if layer.type == "VECTOR":
+                vector.repair_order(layer)
         repair_drawings(scene, compare)
 
 
@@ -224,6 +233,12 @@ def _separate(scene):
     for color in scene_data.palette:
         if color.material in shared:
             color.material = None
+    for layer in scene_data.layers:
+        if layer.collection in shared:
+            original = layer.collection
+            layer.collection = objects.copy(original)
+            if original in scene.collection.children[:]:
+                scene.collection.children.unlink(original)
 
 
 def shared_with_others(scene):
@@ -236,7 +251,8 @@ def shared_with_others(scene):
 
 def _datablocks(scene_data):
     materials = (color.material for color in scene_data.palette)
-    return {scene_data.object, scene_data.grease_pencil, *materials} - {None}
+    collections = (layer.collection for layer in scene_data.layers)
+    return {scene_data.object, scene_data.grease_pencil, *materials, *collections} - {None}
 
 
 def _repair_object(scene):
@@ -299,33 +315,8 @@ def _repair_materials(scene_data):
         if not is_unlit(color.material, color.rgb):
             _make_unlit(color.material, color.rgb)
 
-    for slot in scene_data.object.material_slots:
-        if slot.link != "DATA":
-            slot.material = None
-            slot.link = "DATA"
-    repair_slots(scene_data.grease_pencil, scene_data)
+    repair_materials(scene_data.object, scene_data)
 
-
-def repair_slots(datablock, scene_data):
-    """Gives something the whole palette as its materials."""
-    wanted = [color.material for color in scene_data.palette]
-    if datablock.materials[:] != wanted:
-        datablock.materials.clear()
-        for material in wanted:
-            datablock.materials.append(material)
-
-
-def repair_name(datablock, wanted, collection):
-    # Something else can already have the name, for example the picture of another scene. Then it gets a number.
-    if datablock.name != wanted and not (datablock.name.startswith(wanted + ".") and wanted in collection):
-        datablock.name = wanted
-
-
-def repair_state(datablock, state):
-    for prop, wanted in state.items():
-        value = getattr(datablock, prop)
-        if (tuple(value) if isinstance(wanted, tuple) else value) != wanted:
-            setattr(datablock, prop, wanted)
 
 
 # ---- Drawings
@@ -505,6 +496,7 @@ def _can_repair(scene):
 def _on_update(scene, depsgraph):
     global _just_written
     just_written, _just_written = _just_written, None
+    objects.note_changes(depsgraph.updates)
     if not _can_repair(scene):
         return
     drawn = scene.k_games.object, scene.k_games.grease_pencil
@@ -518,6 +510,7 @@ def _on_update(scene, depsgraph):
 
 @persistent
 def _on_undo(scene, _depsgraph=None):
+    objects.note_everything()
     if _can_repair(scene):
         repair(scene)
     # Undo can bring the layers back or take them away, but it doesn't change the Outliner.
@@ -548,6 +541,7 @@ def _check_open_file():
 
 
 def _repair_all():
+    objects.note_everything()
     # Backwards, because a copied scene comes after its original, and the copy is what should get the new object.
     for scene in reversed(bpy.data.scenes[:]):
         if _can_repair(scene):

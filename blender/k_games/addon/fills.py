@@ -53,6 +53,17 @@ class Fills:
             np.concatenate([part.colors for part in parts]).astype(np.int32),
         )
 
+    def at(self, x, y):
+        """The number of the topmost area that covers a place, or None."""
+        outlines = self.outlines()
+        (x0, y0), (x1, y1) = outlines.edges[:, 0].T, outlines.edges[:, 1].T
+        crosses = (y0 > y) != (y1 > y)
+        x0, y0, x1, y1 = x0[crosses], y0[crosses], x1[crosses], y1[crosses]
+        is_right = x < x0 + (y - y0) / (y1 - y0) * (x1 - x0)
+        counts = np.bincount(outlines.fills[crosses][is_right], minlength=len(self.colors))
+        covering = np.nonzero(counts % 2)[0]
+        return int(covering[-1]) if len(covering) else None
+
     def outlines(self):
         ends = np.cumsum(self.sizes)
         following = np.arange(1, len(self.points) + 1)

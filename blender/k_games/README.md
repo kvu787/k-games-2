@@ -23,7 +23,7 @@ In the 3D viewport, press `N`, click the **k-games** tab, and add a layer. All l
 
 You always work on the active layer, which is the one that's selected in the list. Everything in the tab works immediately, and can be undone, except the choice of color, mode, brush size and highlights. Layers can only be changed in Object Mode, because undo doesn't work for them in the other modes.
 
-All layers share one **palette**. Click a color to use it. Below the palette, change it with the color picker, a hex value, or exact RGB values, and everything that has the color changes too. If you remove a color, everything that had it gets the first one.
+All layers share one **palette**. Click a color to use it for painting and new shapes. This also gives it to the selected shapes. Below the palette, change it with the color picker, a hex value, or exact RGB values, and everything that has the color changes too. If you remove a color, everything that had it gets the first one.
 
 ## Hex layers
 
@@ -43,6 +43,24 @@ To paint, switch to Object Mode and choose the **Hex Paint** tool at the bottom 
 
 The mode is in the tab, and also in the bar at the top of the viewport. **Erase** makes cells empty. **Fill** paints a cell and all connected cells of the same color, so on a new layer, it fills everything. **Pick** picks up a color and goes back to **Brush**.
 
+## Vector layers
+
+A vector layer is a stack of shapes. Each shape is a normal Blender object, either a curve or a mesh, so all of Blender's tools for editing them work. While the layer is active, its shapes have lines around them. The picture shows the filled areas, and updates while you edit.
+
+- **Add Curve** looks from above and starts the Curve Pen tool. Click to add points, drag to bend the curve, and click the first point to close it. Every closed curve is filled, and curves inside of it cut holes. Bezier, NURBS and poly curves all work. A curve has one color.
+- **Add Circle** does the same, but starts with a circle at the 3D cursor.
+- **Add Mesh** starts an empty mesh. `Ctrl` + right-click adds a vertex that's connected to the last one, and `F` connects or fills what's selected. Every face has its own color: new ones get the selected one, and clicking a color changes the selected faces.
+- To finish, click **Done** or press `Tab`. To edit a shape again, select it and press `Tab`.
+- The four arrows bring the selected shapes to the top, up, down, or to the bottom of the stack.
+
+With the **Shape Select** tool at the bottom of the toolbar, you can click anywhere inside a shape to select it, or drag it to move it. `Shift` + click selects several. Blender's own selection tools only react to the lines.
+
+Only the shapes of the active layer can be selected. Whatever is open, such as a curve that isn't closed or an edge without a face, is only visible while its layer is active. The tab tells you about it.
+
+Shapes are always at height 0. If something moves them up or tilts them, they go right back.
+
+While a vector layer is active, every new mesh and curve becomes a shape. To add a 3D object instead, make a hex layer active first, or select another collection in the Outliner.
+
 ## Highlights
 
 - **Cell Highlight** shows a line around the cells that a click changes, even if another object is in front of them.
@@ -52,7 +70,7 @@ The settings of both belong to Blender's preferences, so they're the same in all
 
 ## Export
 
-File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh called `k-games`, without overlaps: where layers cover each other, only the topmost color is there. Each color is one unlit material. Everything else in the scene exports as usual.
+File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh called `k-games`, without overlaps: where layers or shapes cover each other, only the topmost color is there. Each color is one unlit material. The objects of vector layers stay out of the file, and everything else in the scene exports as usual.
 
 - The **Selected Objects** option leaves the picture out, because it can't be selected.
 - Other formats aren't supported.
@@ -62,7 +80,7 @@ File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh 
 - Colors are exact in the viewport, in EEVEE and Workbench renders, and in glTF files.
 - For exact colors, adding the first layer sets the scene's view transform to Standard, resets the other color management settings, and turns off dithering. This also changes how other objects look, and removing the layers doesn't change it back. The tab warns you if one of these settings is different later.
 - Only the k-games tab and tools can change the picture. It can't be selected, and any other change to it gets undone right away.
-- Layers can't be animated.
+- Layers can't be animated, and modifiers have no effect on shapes.
 - Every scene has its own layers. A copy of a scene starts with a copy of them.
 - The viewport doesn't show anything beyond 1000 m by default. If a big picture gets cut off, raise **Clip End** in the sidebar's View tab.
 - Adding the first layer also turns on the **Selectable** filter in the Outliners, so they leave out the picture and everything else that can't be selected. Removing the last layer turns it off again, but only where the add-on turned it on.
@@ -77,4 +95,4 @@ File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh 
 .\Test.ps1
 ```
 
-They install the add-on into a temporary Blender profile, so your own settings stay the same. One of them clicks through everything in a Blender window. It opens on a hidden desktop, so you won't see it, and you can keep using the computer. That part takes about a minute, and `-NoWindow` skips it.
+They install the add-on into a temporary Blender profile, so your own settings stay the same. Some of them click through everything in a Blender window. It opens on a hidden desktop, so you won't see it, and you can keep using the computer. That part takes about two minutes, and `-NoWindow` skips it.

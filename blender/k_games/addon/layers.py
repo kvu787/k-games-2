@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from . import data, picture
+from . import data, objects, picture, vector
+from .repairs import repair_materials
 
 START_PALETTE = ((76, 175, 80), (140, 140, 140), (33, 150, 243), (230, 195, 92))
 MORE_COLORS = (
@@ -36,6 +37,7 @@ def add(scene, layer_type):
         layer = _insert(scene_data, _free_name(scene_data, f"{label} Layer"), max(0, scene_data.active))
         layer.type = layer_type
         picture.repair(scene)
+        objects.make_active(scene)
     if is_first:
         picture.filter_outliners(True)
     return layer
@@ -53,7 +55,10 @@ def duplicate(scene):
         layer.type = original.type
         for prop in COPIED:
             setattr(layer, prop, getattr(original, prop))
+        if original.collection:
+            layer.collection = objects.copy(original.collection)
         picture.repair(scene)
+        objects.make_active(scene)
     return layer
 
 
@@ -61,10 +66,12 @@ def remove(scene):
     """Removes the active layer. Without layers, only the palette stays."""
     scene_data = scene.k_games
     with picture.writing():
+        objects.remove(scene_data.active_layer)
         scene_data.layers.remove(scene_data.active)
         scene_data.active = max(0, min(scene_data.active, len(scene_data.layers) - 1))
         if scene_data.exists:
             picture.repair(scene)
+            objects.make_active(scene)
         else:
             picture.delete(scene)
     if not scene_data.exists:
@@ -84,7 +91,10 @@ def move(scene, step):
 
 def activated(scene):
     """Runs whenever another layer becomes the active one."""
-    picture.changed(scene)
+    if scene.k_games.exists and not picture.is_writing():
+        with picture.writing():
+            picture.repair(scene, compare=False)
+            objects.make_active(scene)
 
 
 def _insert(scene_data, name, place):
@@ -121,6 +131,36 @@ def set_cells(scene, layer, colors):
         picture.repair_drawings(scene)
 
 
+# ---- Shapes
+
+
+def recolor(context, color):
+    """Gives a color to what's selected in the active layer: whole objects, or faces of a mesh in Edit Mode.
+
+    Returns whether that changed anything.
+    """
+    layer = context.scene.k_games.active_layer
+    if layer is None or layer.type != "VECTOR":
+        return False
+    is_editing = context.mode != "OBJECT"
+    chosen = context.objects_in_mode if is_editing else context.selected_objects
+    shapes = [shape for shape in vector.shapes(layer) if shape in chosen[:]]
+    with picture.writing():
+        # A list, because it has to be done for all of them, also after the first one that changes.
+        is_changed = any([objects.set_color(shape, color, only_selected=is_editing) for shape in shapes])
+        if is_changed:
+            picture.repair(context.scene, compare=False)
+    return is_changed
+
+
+def arrange(context, where):
+    """Moves the selected shapes in the active layer: UP, DOWN, TOP or BOTTOM. Returns whether that changed anything."""
+    with picture.writing():
+        is_changed = vector.arrange(context.scene.k_games.active_layer, context.selected_objects[:], where)
+        picture.repair(context.scene, compare=False)
+    return is_changed
+
+
 # ---- Palette
 
 
@@ -139,13 +179,23 @@ def remove_color(scene, index):
     """Removes a color. Everything that has it gets the first color, also hidden cells."""
     scene_data = scene.k_games
     with picture.writing():
+        drawn = [scene_data.object]
         for layer in scene_data.layers:
             if layer.type == "HEX":
                 layer.write_cells(_without(layer.read_cells(), index))
+            for object in objects.in_layer(layer):
+                if object.type == "CURVE":
+                    object.k_games.color = int(_without(object.k_games.color, index))
+                else:
+                    drawn.append(object)
+        # Several objects can have the same mesh.
+        for mesh in {object.data for object in drawn[1:]}:
+            objects.change_colors(mesh, lambda colors: _without(colors, index).astype(np.int32))
         material = scene_data.palette[index].material
         scene_data.palette.remove(index)
-        # This has to be gone before the repair, which gives its name to the next color.
-        scene_data.grease_pencil.materials.clear()
+        # The material has to be gone before the repair, which gives its name to the next color.
+        for object in drawn:
+            repair_materials(object, scene_data)
         picture.remove_unused([material])
         picture.repair(scene)
 
