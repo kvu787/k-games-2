@@ -245,8 +245,14 @@ def _repair_object(scene):
     grid = data.object
     if grid.data != data.mesh:
         grid.data = data.mesh
-    if scene.objects.get(grid.name) != grid:
-        scene.collection.objects.link(grid)
+    # Only here, because other collections can be hidden or excluded. Looking for the name is quick, but it finds the
+    # wrong object if a linked one has the same name.
+    objects = scene.collection.objects
+    if objects.get(grid.name) != grid and grid not in objects[:]:
+        objects.link(grid)
+        for collection in scene.collection.children_recursive:
+            if grid in collection.objects[:]:
+                collection.objects.unlink(grid)
     _repair_name(grid, NAME, bpy.data.objects)
     _repair_name(data.mesh, NAME, bpy.data.meshes)
 
@@ -289,6 +295,11 @@ def _repair_materials(data):
         _repair_name(color.material, f"{MATERIAL_NAME} {number}", bpy.data.materials)
         if not _is_unlit(color.material, color.rgb):
             _make_unlit(color.material, color.rgb)
+
+    for slot in data.object.material_slots:
+        if slot.link != "DATA":
+            slot.material = None
+            slot.link = "DATA"
 
     wanted = [color.material for color in data.palette]
     if data.mesh.materials[:] == wanted:

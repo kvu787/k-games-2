@@ -46,7 +46,8 @@ class GridTest(unittest.TestCase):
         hex_grid, mesh = data().object, data().object.data
         count = cells.cell_count(data().size)
         vertices, triangles = cells.mesh_arrays(data().size)
-        self.assertIn(hex_grid, bpy.context.scene.objects[:])
+        self.assertIn(hex_grid, bpy.context.view_layer.objects[:])
+        self.assertEqual(hex_grid.users_collection, (bpy.context.scene.collection,))
         self.assertTrue(hex_grid.hide_select)
         self.assertEqual(hex_grid.matrix_world, hex_grid.matrix_world.Identity(4))
         self.assertEqual(len(hex_grid.modifiers), 0)
@@ -55,6 +56,7 @@ class GridTest(unittest.TestCase):
         shown = [face.material_index for face in mesh.polygons]
         np.testing.assert_array_equal(shown, np.repeat(colors(count), 6))
         self.assertEqual(mesh.materials[:], [color.material for color in data().palette])
+        self.assertEqual([slot.material for slot in hex_grid.material_slots], mesh.materials[:])
         for number, color in enumerate(data().palette, 1):
             self.assertEqual(color.material.name, f".HexGrid {number}{name_end}")
             self.assertTrue(grid._is_unlit(color.material, color.rgb))
@@ -285,6 +287,18 @@ class GridTest(unittest.TestCase):
             hex_grid().location.x = 5
             hex_grid().keyframe_insert("location", frame=1)
 
+        def move_to_excluded_collection():
+            collection = bpy.data.collections.new("Excluded")
+            bpy.context.scene.collection.children.link(collection)
+            collection.objects.link(hex_grid())
+            bpy.context.scene.collection.objects.unlink(hex_grid())
+            bpy.context.view_layer.layer_collection.children["Excluded"].exclude = True
+
+        def link_slot_to_object():
+            slot = hex_grid().material_slots[1]
+            slot.link = "OBJECT"
+            slot.material = other
+
         def edit_mode():
             # Without this, the grid stops being the active object before the mode can change.
             with grid._writing():
@@ -312,6 +326,7 @@ class GridTest(unittest.TestCase):
             "other mesh": lambda: setattr(hex_grid(), "data", bpy.data.meshes["Cube"]),
             "edit mode": edit_mode,
             "unlink": lambda: bpy.context.scene.collection.objects.unlink(hex_grid()),
+            "move to an excluded collection": move_to_excluded_collection,
             "delete the object": lambda: bpy.data.objects.remove(hex_grid()),
             "delete the mesh": lambda: bpy.data.meshes.remove(hex_grid().data),
             "material: color": lambda: setattr(node("EMISSION").inputs["Color"], "default_value", (0, 1, 0, 1)),
@@ -325,6 +340,7 @@ class GridTest(unittest.TestCase):
             "material: delete": lambda: bpy.data.materials.remove(material()),
             "material: replace": lambda: hex_grid().data.materials.__setitem__(1, other),
             "material: clear": lambda: hex_grid().data.materials.clear(),
+            "material: link a slot to the object": link_slot_to_object,
         }
         for name, change in changes.items():
             with self.subTest(name):
@@ -333,6 +349,23 @@ class GridTest(unittest.TestCase):
                 update()
                 self.assert_grid_is_right()
         self.assertIn("Cube", bpy.context.scene.objects)
+
+    def test_linked_grid_with_the_same_name(self):
+        self.create(2)
+        path = os.path.join(tempfile.gettempdir(), "library.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        self.setUp()
+        self.create(3)
+        with bpy.data.libraries.load(path, link=True) as (_source, target):
+            target.objects = ["HexGrid"]
+        # In this order, looking for the name finds the linked one.
+        objects = bpy.context.scene.collection.objects
+        objects.unlink(data().object)
+        objects.link(target.objects[0])
+        update()
+        self.assertIsNotNone(objects[0].library)
+        grid.repair(bpy.context.scene)
+        self.assert_grid_is_right()
 
     def test_never_becomes_the_active_object(self):
         self.create()
