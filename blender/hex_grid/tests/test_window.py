@@ -240,6 +240,10 @@ def steps():
     check("A selects everything else", selected(), ["Camera", "Cube", "Light"])
     yield from press("TAB", pixel(FREE_CELL))
     check("Tab edits the cube, not the grid", (bpy.data.objects["Cube"].mode, data().object.mode), ("EDIT", "OBJECT"))
+    screenshot("2_edit_mode")
+    # A line above it says to switch to Object Mode, so the field is lower.
+    yield from type_number(in_sidebar(0.4, 70), "5")
+    check("typing a size in Edit Mode doesn't work", data().size, 10)
     yield from press("TAB", pixel(FREE_CELL))
     filters = {space.filter_state for area in window().screen.areas for space in area.spaces if space.type == "OUTLINER"}
     check("the Outliner leaves out the grid", filters, {"SELECTABLE"})

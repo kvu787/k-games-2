@@ -394,6 +394,18 @@ class GridTest(unittest.TestCase):
             with self.subTest(path), self.assertRaisesRegex(TypeError, "not animatable"):
                 bpy.context.scene.keyframe_insert("hex_grid." + path)
 
+    def test_buttons_only_work_in_object_mode(self):
+        names = ("delete", "show_or_hide", "fix_color_settings", "add_color", "remove_color")
+        for mode, is_on in (("SCULPT", False), ("EDIT", False), ("OBJECT", True)):
+            bpy.ops.object.mode_set(mode=mode)
+            self.assertEqual(bpy.ops.hex_grid.create.poll(), is_on, mode)
+        self.create()
+        bpy.context.view_layer.objects.active = bpy.data.objects["Cube"]
+        for mode, is_on in (("SCULPT", False), ("EDIT", False), ("OBJECT", True)):
+            bpy.ops.object.mode_set(mode=mode)
+            for name in names:
+                self.assertEqual(getattr(bpy.ops.hex_grid, name).poll(), is_on, f"{name} in {mode}")
+
     def test_never_becomes_the_active_object(self):
         self.create()
         bpy.context.view_layer.objects.active = data().object

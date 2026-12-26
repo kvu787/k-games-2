@@ -13,7 +13,7 @@ To uninstall it, go to Edit > Preferences > Add-ons > Hex Grid.
 
 ## Use
 
-In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlights isn't part of undo.
+In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlights isn't part of undo. The grid can only be changed in Object Mode, because undo doesn't work for it in the other modes.
 
 - **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
 - **Scale** is the distance from the center to a corner of every cell. At 2 m, a cell is 4 m from corner to opposite corner.
