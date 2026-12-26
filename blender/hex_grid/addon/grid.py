@@ -70,7 +70,8 @@ COLOR_SETTINGS = (
 )
 
 _is_writing = False
-_outliner_is_filtered = False
+# The session_uid of the mesh that was just painted, until the next update, which is when Blender reports that.
+_painted_mesh = None
 
 
 @contextlib.contextmanager
@@ -106,6 +107,7 @@ def create(scene):
 def delete(scene):
     data = scene.hex_grid
     with _writing():
+        _separate(scene)
         materials = [color.material for color in data.palette if color.material]
         data.exists = False
         if data.object:
@@ -165,10 +167,12 @@ def paint(scene, numbers, color):
 
 
 def set_cells(scene, colors):
+    global _painted_mesh
     data = scene.hex_grid
     with _writing():
         data.write_cells(colors)
         _write_face_colors(data)
+    _painted_mesh = data.mesh.session_uid
 
 
 def wrong_color_settings(scene):
@@ -183,15 +187,21 @@ def fix_color_settings(scene):
 
 
 def filter_outliners(on):
-    """Leaves everything that can't be selected out of the Outliners, or puts it back."""
-    global _outliner_is_filtered
-    _outliner_is_filtered = on
+    """Leaves everything that can't be selected out of the Outliners, or puts it back.
+
+    Every screen remembers whether this changed it, so what the user chose stays.
+    """
     old, new = ("ALL", "SELECTABLE") if on else ("SELECTABLE", "ALL")
     for screen in bpy.data.screens:
+        if screen.hex_grid_is_filtered == on:
+            continue
+        is_changed = False
         for area in screen.areas:
             for space in area.spaces:
                 if space.type == "OUTLINER" and space.filter_state == old:
                     space.filter_state = new
+                    is_changed = True
+        screen.hex_grid_is_filtered = on and is_changed
 
 
 # ---- Comparing and repairing
@@ -201,10 +211,38 @@ def repair(scene, check_mesh=True):
     """Puts back everything that isn't like the scene says. Without check_mesh, it skips the slowest part."""
     data = scene.hex_grid
     with _writing():
+        _separate(scene)
         _repair_object(scene)
         materials_changed = _repair_materials(data)
         if check_mesh or materials_changed or len(data.mesh.polygons) != 6 * cells.cell_count(data.size):
             _repair_mesh(data)
+
+
+def _separate(scene):
+    """Lets go of everything that another scene uses too, so that the repair makes new ones."""
+    data = scene.hex_grid
+    shared = _shared_with_others(scene)
+    if data.object in shared:
+        if data.object in scene.collection.objects[:]:
+            scene.collection.objects.unlink(data.object)
+        data.object = None
+    if data.mesh in shared:
+        data.mesh = None
+    for color in data.palette:
+        if color.material in shared:
+            color.material = None
+
+
+def _shared_with_others(scene):
+    """What another scene uses too, because a copy of a scene starts with the grid of the original."""
+    others = [other.hex_grid for other in bpy.data.scenes if other != scene and other.hex_grid.exists]
+    if not others:
+        return set()
+    return _datablocks(scene.hex_grid) & set().union(*map(_datablocks, others))
+
+
+def _datablocks(data):
+    return {data.object, data.mesh, *(color.material for color in data.palette)} - {None}
 
 
 def _repair_object(scene):
@@ -216,8 +254,14 @@ def _repair_object(scene):
     grid = data.object
     if grid.data != data.mesh:
         grid.data = data.mesh
-    if scene.objects.get(grid.name) != grid:
-        scene.collection.objects.link(grid)
+    # Only here, because other collections can be hidden or excluded. Looking for the name is quick, but it finds the
+    # wrong object if a linked one has the same name.
+    objects = scene.collection.objects
+    if objects.get(grid.name) != grid and grid not in objects[:]:
+        objects.link(grid)
+        for collection in scene.collection.children_recursive:
+            if grid in collection.objects[:]:
+                collection.objects.unlink(grid)
     _repair_name(grid, NAME, bpy.data.objects)
     _repair_name(data.mesh, NAME, bpy.data.meshes)
 
@@ -260,6 +304,11 @@ def _repair_materials(data):
         _repair_name(color.material, f"{MATERIAL_NAME} {number}", bpy.data.materials)
         if not _is_unlit(color.material, color.rgb):
             _make_unlit(color.material, color.rgb)
+
+    for slot in data.object.material_slots:
+        if slot.link != "DATA":
+            slot.material = None
+            slot.link = "DATA"
 
     wanted = [color.material for color in data.palette]
     if data.mesh.materials[:] == wanted:
@@ -426,13 +475,17 @@ def _can_repair(scene):
 
 @persistent
 def _on_update(scene, depsgraph):
+    global _painted_mesh
+    painted_mesh, _painted_mesh = _painted_mesh, None
     if not _can_repair(scene):
         return
     data = scene.hex_grid
     mesh_changed = any(
         update.is_updated_geometry and update.id.original in (data.object, data.mesh) for update in depsgraph.updates
     )
-    repair(scene, check_mesh=mesh_changed)
+    # Right after painting, the mesh is right, and comparing a big one takes much longer than painting it.
+    is_only_painted = data.mesh is not None and data.mesh.session_uid == painted_mesh
+    repair(scene, check_mesh=mesh_changed and not is_only_painted)
 
 
 @persistent
@@ -440,8 +493,7 @@ def _on_undo(scene, _depsgraph=None):
     if _can_repair(scene):
         repair(scene)
     # Undo can bring the grid back or take it away, but it doesn't change the Outliner.
-    if _any_exists() != _outliner_is_filtered:
-        filter_outliners(_any_exists())
+    filter_outliners(_any_exists())
 
 
 @persistent
@@ -455,6 +507,14 @@ def _on_load(_path):
     filter_outliners(_any_exists())
 
 
+def _on_draw():
+    """Finds copied scenes, because Blender doesn't report them. They always get drawn before anybody can use them."""
+    scene = bpy.context.scene
+    if _can_repair(scene) and _shared_with_others(scene) and not bpy.app.timers.is_registered(_repair_all):
+        # Nothing may change while Blender draws.
+        bpy.app.timers.register(_repair_all, first_interval=0)
+
+
 def _check_open_file():
     _on_load(None)
 
@@ -464,10 +524,13 @@ def _any_exists():
 
 
 def _repair_all():
-    for scene in bpy.data.scenes:
+    # Backwards, because a copied scene comes after its original, and the copy is what should get the new object.
+    for scene in reversed(bpy.data.scenes[:]):
         if _can_repair(scene):
             repair(scene)
 
+
+_draw_handler = None
 
 HANDLERS = (
     ("depsgraph_update_post", _on_update),
@@ -479,14 +542,17 @@ HANDLERS = (
 
 
 def register():
+    global _draw_handler
     for name, handler in HANDLERS:
         getattr(bpy.app.handlers, name).append(handler)
+    _draw_handler = bpy.types.SpaceView3D.draw_handler_add(_on_draw, (), "WINDOW", "PRE_VIEW")
     # While add-ons register, the open file isn't accessible yet.
     bpy.app.timers.register(_check_open_file, first_interval=0)
 
 
 def unregister():
-    for timer in (_check_open_file, _leave_mode):
+    bpy.types.SpaceView3D.draw_handler_remove(_draw_handler, "WINDOW")
+    for timer in (_check_open_file, _leave_mode, _repair_all):
         if bpy.app.timers.is_registered(timer):
             bpy.app.timers.unregister(timer)
     for name, handler in HANDLERS:

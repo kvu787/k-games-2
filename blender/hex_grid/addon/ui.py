@@ -19,6 +19,10 @@ def _icon(color):
     return _icons[name].icon_id
 
 
+def can_change_grid(context):
+    """Only in Object Mode, because in Sculpt Mode and others, undo doesn't bring back what changed in the scene."""
+    return context.mode == "OBJECT"
+
 
 class _GridButton:
     """A button that only works when there's a grid."""
@@ -27,7 +31,7 @@ class _GridButton:
 
     @classmethod
     def poll(cls, context):
-        return context.scene.hex_grid.exists
+        return can_change_grid(context) and context.scene.hex_grid.exists
 
 
 class HEXGRID_OT_create(bpy.types.Operator):
@@ -38,7 +42,7 @@ class HEXGRID_OT_create(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return not context.scene.hex_grid.exists
+        return can_change_grid(context) and not context.scene.hex_grid.exists
 
     def execute(self, context):
         grid.create(context.scene)
@@ -146,12 +150,15 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         hex_grid = context.scene.hex_grid
+        if not can_change_grid(context):
+            layout.label(text="Switch to Object Mode", icon="INFO")
         if not hex_grid.exists:
             layout.operator("hex_grid.create", icon="ADD")
             return
 
         self.draw_warning(context, layout)
         column = layout.column(align=True)
+        column.enabled = can_change_grid(context)
         column.prop(hex_grid, "size")
         column.prop(hex_grid, "scale")
         self.draw_palette(context, layout)
@@ -211,6 +218,7 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
         palette = context.scene.hex_grid.palette
         color = palette[context.window_manager.hex_grid_tool.color_in(palette)]
         column = layout.column(align=True)
+        column.enabled = can_change_grid(context)
         column.prop(color, "swatch", text="")
         column.prop(color, "hex", text="")
         column.row(align=True).prop(color, "rgb", text="")

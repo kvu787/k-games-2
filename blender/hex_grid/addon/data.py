@@ -3,7 +3,8 @@
 The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
 object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
 
-The settings of the paint tool and the look of the highlights aren't about a scene, so they're elsewhere.
+The settings of the paint tool, the look of the highlights and the filter of the Outliners aren't about a scene, so
+they're elsewhere.
 """
 
 import re
@@ -29,6 +30,8 @@ DEFAULT_SIZE = 10
 MAX_SIZE = 200
 # A cell is stored as one byte, and 0 can't be used because it would end the string.
 MAX_COLORS = 255
+# Without "ANIMATABLE", because an animation changes a property without calling its update function.
+NOT_ANIMATED = set()
 
 
 def _shape_changed(self, _context):
@@ -83,6 +86,7 @@ class HexGridColor(bpy.types.PropertyGroup):
         min=0,
         max=255,
         default=(255, 255, 255),
+        options=NOT_ANIMATED,
         update=_color_changed,
     )
     swatch: FloatVectorProperty(
@@ -92,12 +96,14 @@ class HexGridColor(bpy.types.PropertyGroup):
         size=3,
         min=0,
         max=1,
+        options=NOT_ANIMATED,
         get=_get_swatch,
         set=_set_swatch,
     )
     hex: StringProperty(
         name="Hex",
         description="Exact color, such as #C81E5A",
+        options=NOT_ANIMATED,
         get=_get_hex,
         set=_set_hex,
     )
@@ -115,6 +121,7 @@ class HexGridData(bpy.types.PropertyGroup):
         min=1,
         max=MAX_SIZE,
         soft_max=100,
+        options=NOT_ANIMATED,
         update=_shape_changed,
     )
     scale: FloatProperty(
@@ -126,6 +133,7 @@ class HexGridData(bpy.types.PropertyGroup):
         max=10000,
         soft_min=0.1,
         soft_max=100,
+        options=NOT_ANIMATED,
         update=_shape_changed,
     )
     palette: CollectionProperty(type=HexGridColor)
@@ -251,9 +259,12 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.hex_grid = PointerProperty(type=HexGridData)
     bpy.types.WindowManager.hex_grid_tool = PointerProperty(type=HexGridTool)
+    # Whether the add-on turned on the filter of the Outliners in there. Like the filter, it isn't part of undo.
+    bpy.types.Screen.hex_grid_is_filtered = BoolProperty()
 
 
 def unregister():
+    del bpy.types.Screen.hex_grid_is_filtered
     del bpy.types.WindowManager.hex_grid_tool
     del bpy.types.Scene.hex_grid
     for cls in reversed(CLASSES):

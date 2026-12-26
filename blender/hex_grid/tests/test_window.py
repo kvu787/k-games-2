@@ -240,6 +240,10 @@ def steps():
     check("A selects everything else", selected(), ["Camera", "Cube", "Light"])
     yield from press("TAB", pixel(FREE_CELL))
     check("Tab edits the cube, not the grid", (bpy.data.objects["Cube"].mode, data().object.mode), ("EDIT", "OBJECT"))
+    screenshot("2_edit_mode")
+    # A line above it says to switch to Object Mode, so the field is lower.
+    yield from type_number(in_sidebar(0.4, 70), "5")
+    check("typing a size in Edit Mode doesn't work", data().size, 10)
     yield from press("TAB", pixel(FREE_CELL))
     filters = {space.filter_state for area in window().screen.areas for space in area.spaces if space.type == "OUTLINER"}
     check("the Outliner leaves out the grid", filters, {"SELECTABLE"})
@@ -258,7 +262,7 @@ def steps():
     yield 0.3
     is_new = data().object.session_uid != deleted
     check("deleting it in the Outliner makes a new one", (is_new, data().object in scene().objects[:]), (True, True))
-    grid.filter_outliners(True)
+    area("OUTLINER").spaces.active.filter_state = "SELECTABLE"
 
     print("== Brush", flush=True)
     set_tool("hex_grid.paint_tool")
@@ -452,6 +456,20 @@ def steps():
     screenshot("5_hidden")
     with bpy.context.temp_override(window=window(), area=view, region=region(view)):
         bpy.ops.hex_grid.show_or_hide()
+
+    print("== Copied scenes", flush=True)
+    first = scene()
+    for kind in ("EMPTY", "LINK_COPY", "FULL_COPY"):
+        with bpy.context.temp_override(window=window()):
+            bpy.ops.scene.new(type=kind)
+        yield 0.4
+        copy = scene()
+        shared = grid._datablocks(copy.hex_grid) & grid._datablocks(first.hex_grid)
+        check(f"{kind}: the copy has its own grid", (len(shared), data().object in copy.objects[:]), (0, True))
+        check(f"{kind}: with the same colors", colors(), before)
+        window().scene = first
+        yield 0.2
+        bpy.data.scenes.remove(copy)
 
     print("== Exact colors on the screen", flush=True)
     bpy.data.objects["Cube"].hide_set(True)

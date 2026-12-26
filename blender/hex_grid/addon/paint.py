@@ -66,7 +66,7 @@ class HEXGRID_OT_paint(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.region_data is not None
+        return ui.can_change_grid(context) and context.region_data is not None
 
     def invoke(self, context, event):
         scene_data = context.scene.hex_grid

@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 import bpy
 import numpy as np
@@ -30,6 +31,27 @@ def set_random_colors(seed=1):
     return wanted
 
 
+def outliners():
+    spaces = [space for screen in bpy.data.screens for area in screen.areas for space in area.spaces]
+    return [space for space in spaces if space.type == "OUTLINER"]
+
+
+def outliner_filters():
+    return {space.filter_state for space in outliners()}
+
+
+def set_outliner_filters(state):
+    for space in outliners():
+        space.filter_state = state
+
+
+def save_and_open(name):
+    path = os.path.join(tempfile.gettempdir(), name)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.read_homefile(use_factory_startup=True)
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=True)
+
+
 class GridTest(unittest.TestCase):
     def setUp(self):
         bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=False)
@@ -41,12 +63,13 @@ class GridTest(unittest.TestCase):
             data().size = size
         update()
 
-    def assert_grid_is_right(self):
-        """Compares what Blender shows with what the scene says."""
+    def assert_grid_is_right(self, name_end=""):
+        """Compares what Blender shows with what the scene says. Names end with a number if another scene has them."""
         hex_grid, mesh = data().object, data().object.data
         count = cells.cell_count(data().size)
         vertices, triangles = cells.mesh_arrays(data().size)
-        self.assertIn(hex_grid, bpy.context.scene.objects[:])
+        self.assertIn(hex_grid, bpy.context.view_layer.objects[:])
+        self.assertEqual(hex_grid.users_collection, (bpy.context.scene.collection,))
         self.assertTrue(hex_grid.hide_select)
         self.assertEqual(hex_grid.matrix_world, hex_grid.matrix_world.Identity(4))
         self.assertEqual(len(hex_grid.modifiers), 0)
@@ -55,8 +78,9 @@ class GridTest(unittest.TestCase):
         shown = [face.material_index for face in mesh.polygons]
         np.testing.assert_array_equal(shown, np.repeat(colors(count), 6))
         self.assertEqual(mesh.materials[:], [color.material for color in data().palette])
+        self.assertEqual([slot.material for slot in hex_grid.material_slots], mesh.materials[:])
         for number, color in enumerate(data().palette, 1):
-            self.assertEqual(color.material.name, f".HexGrid {number}")
+            self.assertEqual(color.material.name, f".HexGrid {number}{name_end}")
             self.assertTrue(grid._is_unlit(color.material, color.rgb))
 
     # ---- Creating and deleting
@@ -285,6 +309,18 @@ class GridTest(unittest.TestCase):
             hex_grid().location.x = 5
             hex_grid().keyframe_insert("location", frame=1)
 
+        def move_to_excluded_collection():
+            collection = bpy.data.collections.new("Excluded")
+            bpy.context.scene.collection.children.link(collection)
+            collection.objects.link(hex_grid())
+            bpy.context.scene.collection.objects.unlink(hex_grid())
+            bpy.context.view_layer.layer_collection.children["Excluded"].exclude = True
+
+        def link_slot_to_object():
+            slot = hex_grid().material_slots[1]
+            slot.link = "OBJECT"
+            slot.material = other
+
         def edit_mode():
             # Without this, the grid stops being the active object before the mode can change.
             with grid._writing():
@@ -312,6 +348,7 @@ class GridTest(unittest.TestCase):
             "other mesh": lambda: setattr(hex_grid(), "data", bpy.data.meshes["Cube"]),
             "edit mode": edit_mode,
             "unlink": lambda: bpy.context.scene.collection.objects.unlink(hex_grid()),
+            "move to an excluded collection": move_to_excluded_collection,
             "delete the object": lambda: bpy.data.objects.remove(hex_grid()),
             "delete the mesh": lambda: bpy.data.meshes.remove(hex_grid().data),
             "material: color": lambda: setattr(node("EMISSION").inputs["Color"], "default_value", (0, 1, 0, 1)),
@@ -325,6 +362,7 @@ class GridTest(unittest.TestCase):
             "material: delete": lambda: bpy.data.materials.remove(material()),
             "material: replace": lambda: hex_grid().data.materials.__setitem__(1, other),
             "material: clear": lambda: hex_grid().data.materials.clear(),
+            "material: link a slot to the object": link_slot_to_object,
         }
         for name, change in changes.items():
             with self.subTest(name):
@@ -333,6 +371,57 @@ class GridTest(unittest.TestCase):
                 update()
                 self.assert_grid_is_right()
         self.assertIn("Cube", bpy.context.scene.objects)
+
+    def test_linked_grid_with_the_same_name(self):
+        self.create(2)
+        path = os.path.join(tempfile.gettempdir(), "library.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+        self.setUp()
+        self.create(3)
+        with bpy.data.libraries.load(path, link=True) as (_source, target):
+            target.objects = ["HexGrid"]
+        # In this order, looking for the name finds the linked one.
+        objects = bpy.context.scene.collection.objects
+        objects.unlink(data().object)
+        objects.link(target.objects[0])
+        update()
+        self.assertIsNotNone(objects[0].library)
+        grid.repair(bpy.context.scene)
+        self.assert_grid_is_right()
+
+    def test_settings_cannot_be_animated(self):
+        self.create()
+        for path in ("size", "scale", "palette[0].rgb", "palette[0].swatch", "palette[0].hex"):
+            with self.subTest(path), self.assertRaisesRegex(TypeError, "not animatable"):
+                bpy.context.scene.keyframe_insert("hex_grid." + path)
+
+    def test_buttons_only_work_in_object_mode(self):
+        names = ("delete", "show_or_hide", "fix_color_settings", "add_color", "remove_color")
+        for mode, is_on in (("SCULPT", False), ("EDIT", False), ("OBJECT", True)):
+            bpy.ops.object.mode_set(mode=mode)
+            self.assertEqual(bpy.ops.hex_grid.create.poll(), is_on, mode)
+        self.create()
+        bpy.context.view_layer.objects.active = bpy.data.objects["Cube"]
+        for mode, is_on in (("SCULPT", False), ("EDIT", False), ("OBJECT", True)):
+            bpy.ops.object.mode_set(mode=mode)
+            for name in names:
+                self.assertEqual(getattr(bpy.ops.hex_grid, name).poll(), is_on, f"{name} in {mode}")
+
+    def test_painting_does_not_compare_the_whole_mesh(self):
+        self.create(3)
+        update()
+        with unittest.mock.patch.object(grid, "_repair_mesh", wraps=grid._repair_mesh) as repair_mesh:
+            for color in (1, 2, 1):
+                grid.paint(bpy.context.scene, np.arange(7), color)
+                update()
+            repair_mesh.assert_not_called()
+            # But a change by something else right after that gets noticed.
+            data().object.data.vertices[3].co.z = 1
+            data().object.data.update()
+            update()
+            repair_mesh.assert_called()
+        update()
+        self.assert_grid_is_right()
 
     def test_never_becomes_the_active_object(self):
         self.create()
@@ -354,6 +443,39 @@ class GridTest(unittest.TestCase):
         np.testing.assert_array_equal(colors(), wanted)
         self.assertEqual(len(first.hex_grid.object.data.polygons), 19 * 6)
 
+    def test_copied_scenes_have_their_own_grids(self):
+        for kind in ("EMPTY", "LINK_COPY", "FULL_COPY"):
+            with self.subTest(kind):
+                self.setUp()
+                self.create(3)
+                first = bpy.context.scene
+                wanted = set_random_colors()
+                rgb = [tuple(color.rgb) for color in data().palette]
+                bpy.ops.scene.new(type=kind)
+                # This runs by itself when there's a window.
+                grid._repair_all()
+                second = bpy.context.scene
+                np.testing.assert_array_equal(colors(), wanted)
+                self.assert_grid_is_right(name_end=".001")
+                self.assertNotIn(first.hex_grid.object, second.objects[:])
+
+                data().size = 4
+                data().palette[1].rgb = (1, 2, 3)
+                grid.paint(second, np.arange(7), 1)
+                update()
+                self.assert_grid_is_right(name_end=".001")
+                bpy.context.window.scene = first
+                update()
+                self.assertEqual([tuple(color.rgb) for color in data().palette], rgb)
+                np.testing.assert_array_equal(colors(), wanted)
+                self.assert_grid_is_right()
+
+                bpy.context.window.scene = second
+                bpy.ops.hex_grid.delete()
+                bpy.context.window.scene = first
+                update()
+                self.assert_grid_is_right()
+
     def test_turning_the_add_on_off_and_on(self):
         self.create(4)
         wanted = set_random_colors()
@@ -370,6 +492,39 @@ class GridTest(unittest.TestCase):
         grid._check_open_file()
         np.testing.assert_array_equal(colors(), wanted)
         self.assert_grid_is_right()
+
+    # ---- Outliner
+
+    def test_outliner_filter_is_on_while_there_is_a_grid(self):
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.hex_grid.create()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.ed.undo_push(message="Create")
+        bpy.ops.ed.undo()
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.ed.redo()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        save_and_open("filtered.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.hex_grid.delete()
+        self.assertEqual(outliner_filters(), {"ALL"})
+
+    def test_outliner_filter_of_the_user_stays(self):
+        set_outliner_filters("SELECTABLE")
+        save_and_open("without_grid.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.hex_grid.create()
+        bpy.ops.hex_grid.delete()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        set_outliner_filters("ALL")
+        bpy.ops.hex_grid.create()
+        set_outliner_filters("ALL")
+        save_and_open("without_filter.blend")
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.hex_grid.delete()
+        set_outliner_filters("SELECTABLE")
+        save_and_open("without_grid.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
 
     # ---- Speed
 
