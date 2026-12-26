@@ -79,6 +79,16 @@ class ExportTest(unittest.TestCase):
             seen += len(triangles)
         self.assertEqual(seen, 6 * COUNT)
 
+    def test_gltf_has_the_right_scale(self):
+        self.data.scale = 2
+        gltf, binary = self.export()
+        node = next(node for node in gltf["nodes"] if node["name"] == "HexGrid")
+        self.assertEqual(set(node), {"name", "mesh"})
+        for primitive in gltf["meshes"][node["mesh"]]["primitives"]:
+            triangles = self.positions(gltf, binary, primitive)
+            # From the center to a corner is as far as from corner to corner, so all edges are 2 m long.
+            np.testing.assert_allclose(np.linalg.norm(triangles - np.roll(triangles, 1, 1), axis=2), 2, rtol=1e-5)
+
     def test_gltf_with_other_options(self):
         def names(**options):
             return {node["name"] for node in self.export(**options)[0].get("nodes", ())}

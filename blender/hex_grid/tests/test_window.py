@@ -63,9 +63,10 @@ def region(area, kind="WINDOW"):
 
 
 def pixel(cell, offset=(0, 0)):
-    """Where a cell is in the window."""
+    """Where a cell is in the window. The offset is in units of the grid's scale."""
     q, r = cell
-    point = (cells.SQRT3 * (q + r / 2) + offset[0], 1.5 * r + offset[1], 0)
+    scale = data().scale
+    point = (scale * (cells.SQRT3 * (q + r / 2) + offset[0]), scale * (1.5 * r + offset[1]), 0)
     view = area("VIEW_3D")
     x, y = location_3d_to_region_2d(region(view), view.spaces.active.region_3d, point)
     return region(view).x + x, region(view).y + y
@@ -142,6 +143,18 @@ def screenshot(name):
     return pixels
 
 
+def outlined_edges(cell, pixels):
+    """How many of the six edges of a cell have a white line."""
+    q, r = cell
+    center = np.array((cells.SQRT3 * (q + r / 2), 1.5 * r))
+    edges = cells.outline(np.array([number(cell)]), data().size)
+    count = 0
+    for middle in edges.mean(1):
+        x, y = pixel(cell, middle - center)
+        count += pixels[int(y) - 3 : int(y) + 4, int(x) - 3 : int(x) + 4].min(2).max() > 240
+    return int(count)
+
+
 def set_tool(name):
     view = area("VIEW_3D")
     with bpy.context.temp_override(window=window(), area=view, region=region(view)):
@@ -187,11 +200,11 @@ def steps():
     check("typing a size resizes the grid", (data().size, len(data().object.data.polygons)), (5, 61 * 6))
     yield from press("Z", pixel(FREE_CELL), ctrl=True)
     check("undo resizes it back", (data().size, len(data().object.data.polygons)), (10, 271 * 6))
-    yield from click(in_sidebar(0.48, 71))
+    yield from click(in_sidebar(0.48, 91))
     check("clicking a color selects it", tool().color, 2)
-    yield from click(in_sidebar(0.833, 71))
-    check("+ adds a color and selects it", (len(data().palette), tool().color), (5, 4))
     yield from click(in_sidebar(0.833, 91))
+    check("+ adds a color and selects it", (len(data().palette), tool().color), (5, 4))
+    yield from click(in_sidebar(0.833, 111))
     check("- removes it", (len(data().palette), tool().color), (4, 3))
 
     print("== Selecting", flush=True)
@@ -272,14 +285,7 @@ def steps():
     event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
     yield 0.4
     pixels = screenshot("3_outline")
-    middle = np.mean(cells.outline(np.array([number(FREE_CELL)]), data().size), axis=1)
-    q, r = FREE_CELL
-    center = np.array((cells.SQRT3 * (q + r / 2), 1.5 * r))
-    whites = 0
-    for point in middle:
-        x, y = pixel(FREE_CELL, point - center)
-        whites += pixels[int(y) - 3 : int(y) + 4, int(x) - 3 : int(x) + 4].min(2).max() > 240
-    check("the cell under the pointer has an outline", whites, 6)
+    check("the cell under the pointer has an outline", outlined_edges(FREE_CELL, pixels), 6)
 
     print("== Pick and fill", flush=True)
     tool().color = 0
@@ -311,6 +317,25 @@ def steps():
     data().size = 10
     check("the hidden ones aren't", colors()[cells.cell_count(3) :], before[cells.cell_count(3) :])
     tool().brush_size = 1
+
+    print("== Scale", flush=True)
+    before = colors()
+    yield from type_number(in_sidebar(0.4, 66), "2")
+    check("typing a scale changes it", (data().scale, tuple(data().object.dimensions)[1]), (2, 2 * 29))
+    check("the colors stay the same", colors(), before)
+    # These two are at the same place, where nothing covers them.
+    for scale, cell in ((2, (1, -2)), (0.5, (4, -8))):
+        data().scale = scale
+        yield 0.3
+        event("MOUSEMOVE", "NOTHING", pixel(cell))
+        yield 0.4
+        pixels = screenshot(f"5_scale_{scale}")
+        check(f"scale {scale}: the outline is around the cell under the pointer", outlined_edges(cell, pixels), 6)
+        before = colors()
+        tool().color = 1 if before[number(cell)] == 2 else 2
+        yield from click(pixel(cell))
+        check(f"scale {scale}: a click paints only that cell", np.nonzero(colors() != before)[0], [number(cell)])
+    data().scale = 1
 
     print("== Hidden grid", flush=True)
     with bpy.context.temp_override(window=window(), area=view, region=region(view)):

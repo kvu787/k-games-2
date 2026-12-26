@@ -50,7 +50,7 @@ class GridTest(unittest.TestCase):
         self.assertTrue(hex_grid.hide_select)
         self.assertEqual(hex_grid.matrix_world, hex_grid.matrix_world.Identity(4))
         self.assertEqual(len(hex_grid.modifiers), 0)
-        np.testing.assert_array_equal([vertex.co[:] for vertex in mesh.vertices], vertices)
+        np.testing.assert_array_equal([vertex.co[:] for vertex in mesh.vertices], vertices * data().scale)
         np.testing.assert_array_equal([face.vertices[:] for face in mesh.polygons], triangles)
         shown = [face.material_index for face in mesh.polygons]
         np.testing.assert_array_equal(shown, np.repeat(colors(count), 6))
@@ -89,6 +89,7 @@ class GridTest(unittest.TestCase):
 
     def test_delete_and_undo(self):
         self.create(4)
+        data().scale = 3
         wanted = set_random_colors()
         bpy.ops.ed.undo_push(message="Paint")
         bpy.ops.hex_grid.delete()
@@ -119,40 +120,75 @@ class GridTest(unittest.TestCase):
         self.assertEqual(data().size, 200)
         self.assertEqual(len(data().object.data.polygons), 119401 * 6)
 
+    def test_scale_is_the_distance_from_center_to_corner(self):
+        self.create(6)
+        self.assertEqual(data().scale, 1)
+        wanted = set_random_colors()
+        for scale in (2, 0.1, 37.5, 1000):
+            data().scale = scale
+            mesh = data().object.data
+            corners = np.array([[mesh.vertices[i].co[:] for i in face.vertices] for face in mesh.polygons])
+            for corner in (1, 2):
+                distances = np.linalg.norm(corners[:, corner] - corners[:, 0], axis=1)
+                np.testing.assert_allclose(distances, scale, rtol=1e-4)
+            # Only the mesh changes, so exported files have the real lengths and no extra scale.
+            self.assertEqual(data().object.scale[:], (1, 1, 1))
+            np.testing.assert_array_equal(colors(), wanted)
+            self.assert_grid_is_right()
+        data().size = 9
+        self.assert_grid_is_right()
+
+    def test_scale_has_limits_and_starts_at_1(self):
+        self.create(2)
+        data().scale = 0
+        self.assertAlmostEqual(data().scale, 0.001)
+        self.assert_grid_is_right()
+        bpy.ops.hex_grid.delete()
+        self.create(2)
+        self.assertEqual(data().scale, 1)
+
     def test_undo_and_redo(self):
         self.create(5)
         states = []
 
+        def state():
+            return data().size, data().scale, colors().tolist(), [tuple(color.rgb) for color in data().palette]
+
         def push(name):
             update()
             bpy.ops.ed.undo_push(message=name)
-            states.append((data().size, colors().tolist(), [tuple(color.rgb) for color in data().palette]))
+            states.append(state())
 
         push("Create")
         set_random_colors()
         push("Paint")
         data().size = 2
         push("Shrink")
+        data().scale = 2.5
+        push("Scale")
         grid.paint(bpy.context.scene, np.array([0, 1]), 2)
         push("Paint again")
         data().palette[2].hex = "#C81E5A"
         push("Color")
         data().size = 6
         push("Grow")
-        steps = [(bpy.ops.ed.undo, state) for state in reversed(states[:-1])] + [(bpy.ops.ed.redo, state) for state in states[1:]]
-        for step, state in steps:
+        steps = [(bpy.ops.ed.undo, wanted) for wanted in reversed(states[:-1])]
+        steps += [(bpy.ops.ed.redo, wanted) for wanted in states[1:]]
+        for step, wanted in steps:
             step()
-            self.assertEqual((data().size, colors().tolist(), [tuple(color.rgb) for color in data().palette]), state)
+            self.assertEqual(state(), wanted)
             self.assert_grid_is_right()
 
     def test_save_and_open_while_shrunk(self):
         self.create(9)
         wanted = set_random_colors()
         data().size = 2
+        data().scale = 2
         path = os.path.join(tempfile.gettempdir(), "saved.blend")
         bpy.ops.wm.save_as_mainfile(filepath=path)
         bpy.ops.wm.read_homefile(use_factory_startup=True)
         bpy.ops.wm.open_mainfile(filepath=path)
+        self.assertEqual(data().scale, 2)
         data().size = 9
         np.testing.assert_array_equal(colors(), wanted)
         self.assert_grid_is_right()
@@ -224,6 +260,7 @@ class GridTest(unittest.TestCase):
 
     def test_repairs_everything(self):
         self.create(3)
+        data().scale = 2
         set_random_colors()
         other = bpy.data.materials.new("Other")
 
@@ -344,13 +381,17 @@ class GridTest(unittest.TestCase):
             data().size = size
             update()
             resized = time.perf_counter()
+            data().scale = 2 if data().scale == 1 else 1
+            update()
+            scaled = time.perf_counter()
             for color in range(10):
                 grid.paint(bpy.context.scene, np.arange(19), color % 2 + 1)
                 update()
             painted = time.perf_counter()
             print(
                 f"\n  size {size}, {cells.cell_count(size)} cells: "
-                f"resize {(resized - start) * 1e3:.0f} ms, paint 19 cells {(painted - resized) * 1e2:.1f} ms",
+                f"resize {(resized - start) * 1e3:.0f} ms, scale {(scaled - resized) * 1e3:.0f} ms, "
+                f"paint 19 cells {(painted - scaled) * 1e2:.1f} ms",
                 end="",
             )
         print()
