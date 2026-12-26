@@ -39,6 +39,7 @@ try {
         'test_cells.py' = @('--background')
         'test_fills.py' = @('--background')
         'test_layers.py' = @('--background')
+        'test_export.py' = @('--background')
     }
     if (-not $NoWindow) { $tests['test_window.py'] = $window }
 
