@@ -54,4 +54,4 @@ The mode is in the tab, and also in the bar at the top of the viewport. **Fill**
 .\Test.ps1
 ```
 
-They install the add-on into a temporary Blender profile, so your own settings stay the same. For about half a minute, a Blender window opens and clicks through everything. Keep the mouse out of it, or skip that part with `-NoWindow`.
+They install the add-on into a temporary Blender profile, so your own settings stay the same. One of them clicks through everything in a Blender window. It opens on a hidden desktop, so you won't see it, and you can keep using the computer. That part takes about a minute, and `-NoWindow` skips it.
