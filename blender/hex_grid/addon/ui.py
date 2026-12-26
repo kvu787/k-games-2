@@ -171,6 +171,13 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
         column.prop(preferences, "cell_highlight_thickness", text="Thickness")
 
         column = layout.column(align=True)
+        column.prop(preferences, "grid_highlight")
+        column = column.column(align=True)
+        column.active = preferences.grid_highlight
+        column.prop(preferences, "grid_highlight_color", text="")
+        column.prop(preferences, "grid_highlight_thickness", text="Thickness")
+
+        column = layout.column(align=True)
         if hex_grid.object and hex_grid.object.hide_get():
             column.operator("hex_grid.show_or_hide", text="Show Hex Grid", icon="HIDE_ON")
         else:

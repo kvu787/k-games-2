@@ -176,9 +176,7 @@ def draw_cell_highlight(context, xy):
     """Draws a line around the cells that a click would paint. xy is in pixels of the window."""
     region, region_3d = context.region, context.region_data
     scene_data = context.scene.hex_grid
-    if region_3d is None or region.type != "WINDOW" or not scene_data.exists or not scene_data.object:
-        return
-    if not scene_data.object.visible_in_viewport_get(context.space_data):
+    if region_3d is None or region.type != "WINDOW" or not scene_data.is_visible_in(context.space_data):
         return
     cell = cell_under(region, region_3d, scene_data.scale, xy[0] - region.x, xy[1] - region.y)
     if cell is None:
