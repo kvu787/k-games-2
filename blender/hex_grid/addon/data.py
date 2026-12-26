@@ -3,7 +3,8 @@
 The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
 object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
 
-The settings of the paint tool and the look of the highlights aren't about a scene, so they're elsewhere.
+The settings of the paint tool, the look of the highlights and the filter of the Outliners aren't about a scene, so
+they're elsewhere.
 """
 
 import re
@@ -251,9 +252,12 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.hex_grid = PointerProperty(type=HexGridData)
     bpy.types.WindowManager.hex_grid_tool = PointerProperty(type=HexGridTool)
+    # Whether the add-on turned on the filter of the Outliners in there. Like the filter, it isn't part of undo.
+    bpy.types.Screen.hex_grid_is_filtered = BoolProperty()
 
 
 def unregister():
+    del bpy.types.Screen.hex_grid_is_filtered
     del bpy.types.WindowManager.hex_grid_tool
     del bpy.types.Scene.hex_grid
     for cls in reversed(CLASSES):

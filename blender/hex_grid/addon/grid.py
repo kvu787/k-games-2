@@ -70,7 +70,6 @@ COLOR_SETTINGS = (
 )
 
 _is_writing = False
-_outliner_is_filtered = False
 
 
 @contextlib.contextmanager
@@ -184,15 +183,21 @@ def fix_color_settings(scene):
 
 
 def filter_outliners(on):
-    """Leaves everything that can't be selected out of the Outliners, or puts it back."""
-    global _outliner_is_filtered
-    _outliner_is_filtered = on
+    """Leaves everything that can't be selected out of the Outliners, or puts it back.
+
+    Every screen remembers whether this changed it, so what the user chose stays.
+    """
     old, new = ("ALL", "SELECTABLE") if on else ("SELECTABLE", "ALL")
     for screen in bpy.data.screens:
+        if screen.hex_grid_is_filtered == on:
+            continue
+        is_changed = False
         for area in screen.areas:
             for space in area.spaces:
                 if space.type == "OUTLINER" and space.filter_state == old:
                     space.filter_state = new
+                    is_changed = True
+        screen.hex_grid_is_filtered = on and is_changed
 
 
 # ---- Comparing and repairing
@@ -480,8 +485,7 @@ def _on_undo(scene, _depsgraph=None):
     if _can_repair(scene):
         repair(scene)
     # Undo can bring the grid back or take it away, but it doesn't change the Outliner.
-    if _any_exists() != _outliner_is_filtered:
-        filter_outliners(_any_exists())
+    filter_outliners(_any_exists())
 
 
 @persistent

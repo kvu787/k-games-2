@@ -30,6 +30,27 @@ def set_random_colors(seed=1):
     return wanted
 
 
+def outliners():
+    spaces = [space for screen in bpy.data.screens for area in screen.areas for space in area.spaces]
+    return [space for space in spaces if space.type == "OUTLINER"]
+
+
+def outliner_filters():
+    return {space.filter_state for space in outliners()}
+
+
+def set_outliner_filters(state):
+    for space in outliners():
+        space.filter_state = state
+
+
+def save_and_open(name):
+    path = os.path.join(tempfile.gettempdir(), name)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.read_homefile(use_factory_startup=True)
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=True)
+
+
 class GridTest(unittest.TestCase):
     def setUp(self):
         bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=False)
@@ -436,6 +457,39 @@ class GridTest(unittest.TestCase):
         grid._check_open_file()
         np.testing.assert_array_equal(colors(), wanted)
         self.assert_grid_is_right()
+
+    # ---- Outliner
+
+    def test_outliner_filter_is_on_while_there_is_a_grid(self):
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.hex_grid.create()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.ed.undo_push(message="Create")
+        bpy.ops.ed.undo()
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.ed.redo()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        save_and_open("filtered.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.hex_grid.delete()
+        self.assertEqual(outliner_filters(), {"ALL"})
+
+    def test_outliner_filter_of_the_user_stays(self):
+        set_outliner_filters("SELECTABLE")
+        save_and_open("without_grid.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        bpy.ops.hex_grid.create()
+        bpy.ops.hex_grid.delete()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
+        set_outliner_filters("ALL")
+        bpy.ops.hex_grid.create()
+        set_outliner_filters("ALL")
+        save_and_open("without_filter.blend")
+        self.assertEqual(outliner_filters(), {"ALL"})
+        bpy.ops.hex_grid.delete()
+        set_outliner_filters("SELECTABLE")
+        save_and_open("without_grid.blend")
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
 
     # ---- Speed
 

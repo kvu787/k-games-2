@@ -258,7 +258,7 @@ def steps():
     yield 0.3
     is_new = data().object.session_uid != deleted
     check("deleting it in the Outliner makes a new one", (is_new, data().object in scene().objects[:]), (True, True))
-    grid.filter_outliners(True)
+    area("OUTLINER").spaces.active.filter_state = "SELECTABLE"
 
     print("== Brush", flush=True)
     set_tool("hex_grid.paint_tool")

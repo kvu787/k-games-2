@@ -41,7 +41,7 @@ The mode is in the tab, and also in the bar at the top of the viewport. **Fill**
 - Only the Hex Grid tab and the Hex Paint tool can change the grid. It can't be selected, and any other change to its object, mesh or materials gets undone right away.
 - Every scene has its own grid. A copy of a scene starts with a copy of the grid.
 - The viewport doesn't show anything beyond 1000 m by default. If a big grid gets cut off, raise **Clip End** in the sidebar's View tab.
-- Creating a grid also turns on the **Selectable** filter in the Outliners, so they leave out the grid and everything else that can't be selected.
+- Creating a grid also turns on the **Selectable** filter in the Outliners, so they leave out the grid and everything else that can't be selected. Deleting the grid turns it off again, but only where the add-on turned it on.
 - File > Export > glTF 2.0 exports the visible cells as a normal mesh. The **Selected Objects** option leaves the grid out, because it can't be selected.
 - Without the add-on, a file with a grid still opens and looks the same, but nothing protects the grid.
 
