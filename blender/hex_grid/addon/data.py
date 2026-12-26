@@ -1,0 +1,162 @@
+"""What gets stored.
+
+The scene has everything that matters: the size, the palette, and one palette number per cell. The object, its
+mesh and its materials are only a copy of that, which grid.py makes and repairs.
+"""
+
+import re
+
+import bpy
+import numpy as np
+from bpy.props import (
+    BoolProperty,
+    CollectionProperty,
+    EnumProperty,
+    FloatVectorProperty,
+    IntProperty,
+    IntVectorProperty,
+    PointerProperty,
+    StringProperty,
+)
+
+from . import cells, grid
+
+DEFAULT_SIZE = 10
+# 119,401 cells. This keeps a typo from freezing Blender.
+MAX_SIZE = 200
+# A cell is stored as one byte, and 0 can't be used because it would end the string.
+MAX_COLORS = 255
+
+
+def _size_changed(self, _context):
+    grid.size_changed(self.id_data)
+
+
+def _color_changed(self, _context):
+    grid.color_changed(self.id_data)
+
+
+def _get_swatch(self):
+    return tuple(channel / 255 for channel in self.rgb)
+
+
+def _set_swatch(self, value):
+    self.rgb = tuple(round(channel * 255) for channel in value)
+
+
+def _get_hex(self):
+    return "#{:02X}{:02X}{:02X}".format(*self.rgb)
+
+
+def _set_hex(self, value):
+    digits = value.strip().lstrip("#")
+    if len(digits) == 3:
+        digits = "".join(digit * 2 for digit in digits)
+    # Anything else isn't a color, so the field goes back to what it was.
+    if re.fullmatch("[0-9a-fA-F]{6}", digits):
+        self.rgb = tuple(bytes.fromhex(digits))
+
+
+class HexGridColor(bpy.types.PropertyGroup):
+    # The other two properties only show this one in other ways.
+    rgb: IntVectorProperty(
+        name="RGB",
+        description="Exact color, from 0 to 255",
+        size=3,
+        min=0,
+        max=255,
+        default=(255, 255, 255),
+        update=_color_changed,
+    )
+    swatch: FloatVectorProperty(
+        name="Color",
+        description="Color of all cells that use this palette color",
+        subtype="COLOR_GAMMA",
+        size=3,
+        min=0,
+        max=1,
+        get=_get_swatch,
+        set=_set_swatch,
+    )
+    hex: StringProperty(
+        name="Hex",
+        description="Exact color, such as #C81E5A",
+        get=_get_hex,
+        set=_set_hex,
+    )
+    material: PointerProperty(type=bpy.types.Material)
+
+
+class HexGridData(bpy.types.PropertyGroup):
+    """The grid of a scene."""
+
+    exists: BoolProperty()
+    size: IntProperty(
+        name="Size",
+        description="Number of cells from the center to a corner of the grid, including the center",
+        default=DEFAULT_SIZE,
+        min=1,
+        max=MAX_SIZE,
+        soft_max=100,
+        update=_size_changed,
+    )
+    palette: CollectionProperty(type=HexGridColor)
+    # One byte per cell: its place in the palette, plus 1. It has every cell that was ever visible.
+    cells: StringProperty(subtype="BYTE_STRING")
+    object: PointerProperty(type=bpy.types.Object)
+    mesh: PointerProperty(type=bpy.types.Mesh)
+
+    def read_cells(self):
+        """The palette number of every visible cell, and of every hidden one that has a color."""
+        stored = np.frombuffer(self.cells, np.uint8).astype(np.int32) - 1
+        missing = cells.cell_count(self.size) - len(stored)
+        return np.concatenate([stored, np.zeros(max(0, missing), np.int32)])
+
+    def write_cells(self, colors):
+        self.cells = (np.asarray(colors) + 1).astype(np.uint8).tobytes()
+
+
+class HexGridTool(bpy.types.PropertyGroup):
+    """The settings of the paint tool.
+
+    They belong to the window manager because that isn't part of undo. So undoing a stroke never brings back an
+    old color or brush size.
+    """
+
+    mode: EnumProperty(
+        name="Mode",
+        items=[
+            ("BRUSH", "Brush", "Paint cells", "BRUSH_DATA", 0),
+            ("FILL", "Fill", "Paint a cell and all connected cells of the same color", "MATFLUID", 1),
+            ("PICK", "Pick", "Pick up the color of a cell, and go back to the brush", "EYEDROPPER", 2),
+        ],
+    )
+    color: IntProperty(name="Color", description="Place in the palette", min=0)
+    brush_size: IntProperty(
+        name="Brush Size",
+        description="Size of the brush, which counts like the size of the grid: 1 is one cell, 2 is seven",
+        default=1,
+        min=1,
+        max=20,
+    )
+
+    def color_in(self, palette):
+        """The chosen color. It can be out of date, for example after undo."""
+        return max(0, min(self.color, len(palette) - 1))
+
+
+CLASSES = (HexGridColor, HexGridData, HexGridTool)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.types.Scene.hex_grid = PointerProperty(type=HexGridData)
+    bpy.types.WindowManager.hex_grid_tool = PointerProperty(type=HexGridTool)
+
+
+def unregister():
+    del bpy.types.WindowManager.hex_grid_tool
+    del bpy.types.Scene.hex_grid
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)
