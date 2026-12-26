@@ -185,6 +185,17 @@ def set_tool(name):
         bpy.ops.wm.tool_set_by_id(name=name)
 
 
+def active_tools():
+    """The tools for Object Mode of all workspaces that have one."""
+    tools = [workspace.tools.from_space_view3d_mode("OBJECT", create=False) for workspace in bpy.data.workspaces]
+    return {tool.idname for tool in tools if tool}
+
+
+def outliner_filters():
+    spaces = [space for screen in bpy.data.screens for area in screen.areas for space in area.spaces]
+    return {space.filter_state for space in spaces if space.type == "OUTLINER"}
+
+
 def selected():
     return sorted(object.name for object in window().view_layer.objects if object.select_get())
 
@@ -493,6 +504,51 @@ def steps():
     scene().view_settings.view_transform = "AgX"
     yield 0.5
     screenshot("7_warning")
+
+    print("== Turning the add-on off in Edit Mode", flush=True)
+    space.shading.type = "SOLID"
+    space.overlay.show_overlays = True
+    bpy.data.objects["Cube"].hide_set(False)
+    window().view_layer.objects.active = bpy.data.objects["Cube"]
+    # An error while drawing the cell highlight would make the whole test fail.
+    places = [pixel(cell) for cell in ((0, -3), (1, -3), (2, -3), (3, -3))]
+    set_tool("hex_grid.paint_tool")
+    yield from press("TAB", places[0])
+    check("the cube is in Edit Mode", bpy.data.objects["Cube"].mode, "EDIT")
+    bpy.ops.preferences.addon_disable(module="bl_ext.user_default.hex_grid")
+    yield from press("TAB", places[0])
+    check("back in Object Mode, Hex Paint isn't active", active_tools(), {"builtin.select_box"})
+    for place in places:
+        event("MOUSEMOVE", "NOTHING", place)
+        yield 0.1
+    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.hex_grid")
+    yield 0.3
+    check("turning it on again brings back the filter of the Outliners", outliner_filters(), {"SELECTABLE"})
+
+    print("== Uninstalling", flush=True)
+    layout = window().workspace
+    window().workspace = bpy.data.workspaces["Shading"]
+    yield 0.5
+    set_tool("hex_grid.paint_tool")
+    window().workspace = layout
+    yield 0.5
+    set_tool("hex_grid.paint_tool")
+    event("MOUSEMOVE", "NOTHING", places[0])
+    yield 0.2
+    repositories = [repository.module for repository in bpy.context.preferences.extensions.repos]
+    bpy.ops.extensions.package_uninstall(repo_index=repositories.index("user_default"), pkg_id="hex_grid")
+    yield 0.5
+    folder = os.path.join(bpy.utils.user_resource("EXTENSIONS"), "user_default", "hex_grid")
+    check("the add-on is gone", (hasattr(bpy.types.Scene, "hex_grid"), os.path.exists(folder)), (False, False))
+    check("Hex Paint isn't active in any workspace", active_tools(), {"builtin.select_box"})
+    check("the Outliners show everything again", outliner_filters(), {"ALL"})
+    for workspace in (layout, bpy.data.workspaces["Shading"]):
+        window().workspace = workspace
+        yield 0.5
+        for place in places:
+            event("MOUSEMOVE", "NOTHING", place)
+            yield 0.1
+    screenshot("8_uninstalled")
 
 
 def tick(generator=steps()):
