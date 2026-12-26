@@ -9,7 +9,13 @@ A Blender 5.2 add-on that makes a flat, hexagon-shaped ground grid, and lets you
 
 It uses the newest Blender 5.2 in `%UserProfile%\Program`. For another one, run `Install.ps1 -BlenderPath <path of blender.exe>`.
 
-To uninstall it, go to Edit > Preferences > Add-ons > Hex Grid.
+## Uninstall
+
+1. In every file that has a grid you don't want to keep, click **Delete Hex Grid** and save the file. Do this first: if you delete the grid without the add-on, its mesh and materials stay in the file.
+2. Go to Edit > Preferences > Get Extensions > Installed.
+3. Open the menu at the right of **Hex Grid**, and click **Uninstall**.
+
+The Add-ons page of the preferences can only turn it off.
 
 ## Use
 
@@ -44,7 +50,7 @@ The mode is in the tab, and also in the bar at the top of the viewport. **Fill**
 - The viewport doesn't show anything beyond 1000 m by default. If a big grid gets cut off, raise **Clip End** in the sidebar's View tab.
 - Creating a grid also turns on the **Selectable** filter in the Outliners, so they leave out the grid and everything else that can't be selected. Deleting the grid turns it off again, but only where the add-on turned it on.
 - File > Export > glTF 2.0 exports the visible cells as a normal mesh. The **Selected Objects** option leaves the grid out, because it can't be selected.
-- Without the add-on, a file with a grid still opens and looks the same, but nothing protects the grid.
+- Without the add-on, a file with a grid still opens and looks the same, but nothing protects the grid. To find the grid in the Outliner, set its filter from **Selectable** back to **All**. Turning off or uninstalling the add-on only does that in the open file.
 
 ## Develop
 
