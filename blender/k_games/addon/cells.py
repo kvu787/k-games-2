@@ -16,6 +16,8 @@ import math
 
 import numpy as np
 
+from .fills import Outlines
+
 SQRT3 = math.sqrt(3.0)
 
 # Corner i is at 30 + 60 * i degrees, in units of (sqrt(3) / 2, 1 / 2).
@@ -142,6 +144,15 @@ def all_edges(size):
     return _edge_points(cell, edge, size)
 
 
+def color_outlines(colors, size, scale):
+    """The outlines of all areas of the same color, without the edges between their cells. -1 is an empty cell."""
+    colors = colors[: cell_count(size)]
+    used = np.unique(colors[colors >= 0])
+    edges = [outline(np.nonzero(colors == color)[0], size) * scale for color in used]
+    fills = np.repeat(np.arange(len(used)), [len(part) for part in edges])
+    return Outlines(np.concatenate([np.zeros((0, 2, 2)), *edges]), fills, used)
+
+
 def next_edges(outline):
     """For each edge of an outline, the place of the edge that starts where it ends."""
     starts, ends = np.lexsort(outline[:, 0].T), np.lexsort(outline[:, 1].T)
@@ -149,6 +160,21 @@ def next_edges(outline):
     following[ends] = starts
     return following
 
+
+@functools.lru_cache(maxsize=4)
+def middle_points(size):
+    """The middle of every cell: (cells, 2)."""
+    q, r = coordinates(size).T
+    return _frozen(np.stack([2 * q + r, 3 * r], 1) * (SQRT3 / 2, 0.5))
+
+
+@functools.lru_cache(maxsize=4)
+def corner_points(size):
+    """The six corners of every cell: (cells, 6, 2). The corners that neighbors share are exactly equal."""
+    q, r = coordinates(size).T
+    # Whole numbers, so that the order of the calculation doesn't matter.
+    middles = np.stack([2 * q + r, 3 * r], 1)
+    return _frozen((middles[:, None] + CORNERS[None]) * (SQRT3 / 2, 0.5))
 
 @functools.lru_cache(maxsize=4)
 def mesh_arrays(size):

@@ -37,6 +37,7 @@ try {
     $window = '--no-window-focus', '--enable-event-simulate', '--window-geometry', '80', '80', '1500', '950'
     $tests = [ordered] @{
         'test_cells.py' = @('--background')
+        'test_fills.py' = @('--background')
         'test_grid.py' = @('--background')
         'test_export.py' = @('--background')
     }
