@@ -1,4 +1,4 @@
-"""The Hex Paint tool: finds the cells under the pointer, outlines them, and paints them."""
+"""The Hex Paint tool: finds the cells under the pointer, highlights them, and paints them."""
 
 import bpy
 import gpu
@@ -33,7 +33,7 @@ _filled = (None, None, np.zeros(0, np.int64))
 
 
 def _connected(scene_data, number):
-    """Like cells.connected(), but remembers the last area, because the outline needs it for every mouse move."""
+    """Like cells.connected(), but remembers the last area, because the highlight needs it for every mouse move."""
     global _filled
     size, stored, area = _filled
     if size != scene_data.size or stored != scene_data.cells or number not in area:
@@ -146,8 +146,34 @@ class HEXGRID_OT_resize_brush(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def draw_outline(context, xy):
-    """Draws the edges around the cells that a click would paint. xy is in pixels of the window."""
+# A ribbon along an edge has four points at each end, from one side to the other. The outer ones are transparent,
+# which makes the sides smooth. Between them are three strips of two triangles.
+RIBBON_ALPHA = np.array((0, 1, 1, 0))
+RIBBON_TRIANGLES = np.array([corners for i in range(3) for corners in ((i, i + 4, i + 5), (i, i + 5, i + 1))])
+# How far a sharp corner can stick out, in units of half the thickness.
+MAX_MITER = 4
+
+
+def ribbons(edges, following, thickness):
+    """The points of a ribbon along each edge: (edges, 2, 4, 2). They meet at the corners without gaps.
+
+    The edges are pairs of points in pixels, and following is what cells.next_edges() returns.
+    """
+    along = edges[:, 1] - edges[:, 0]
+    along /= np.maximum(np.linalg.norm(along, axis=1), 1e-9)[:, None]
+    sideways = np.stack([along[:, 1], -along[:, 0]], 1)
+    both = sideways + sideways[following]
+    miter_at_end = both / np.maximum((both**2).sum(1) / 2, 2 / MAX_MITER**2)[:, None]
+    miter_at_start = np.empty_like(miter_at_end)
+    miter_at_start[following] = miter_at_end
+    miters = np.stack([miter_at_start, miter_at_end], 1)
+    half = max(thickness, 1) / 2
+    offsets = np.array((-half - 0.5, -half + 0.5, half - 0.5, half + 0.5))
+    return edges[:, :, None] + miters[:, :, None] * offsets[:, None]
+
+
+def draw_highlight(context, xy):
+    """Draws a line around the cells that a click would paint. xy is in pixels of the window."""
     region, region_3d = context.region, context.region_data
     scene_data = context.scene.hex_grid
     if region_3d is None or region.type != "WINDOW" or not scene_data.exists or not scene_data.object:
@@ -161,26 +187,30 @@ def draw_outline(context, xy):
     if not len(numbers):
         return
 
-    edges = cells.outline(numbers, scene_data.size)
-    points = np.zeros((len(edges), 2, 4))
-    points[..., :2] = edges * scene_data.scale
+    outline = cells.outline(numbers, scene_data.size)
+    points = np.zeros((len(outline), 2, 4))
+    points[..., :2] = outline * scene_data.scale
     points[..., 3] = 1
     points = points @ np.array(region_3d.perspective_matrix).T
-    points = points[(points[..., 3] > 1e-6).all(1)]  # The others are behind the view.
-    pixels = np.zeros((*points.shape[:2], 3), np.float32)
-    pixels[..., :2] = (points[..., :2] / points[..., 3:] + 1) / 2 * (region.width, region.height)
-    pixels[..., :2] += (region.x, region.y)
+    depth = points[..., 3:]
+    edges = (points[..., :2] / np.maximum(depth, 1e-6) + 1) / 2 * (region.width, region.height)
+    edges += (region.x, region.y)
 
-    # White on black, so that it shows up on every color.
-    shader = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
-    batch = batch_for_shader(shader, "LINES", {"pos": pixels.reshape(-1, 3)})
-    scale = context.preferences.system.ui_scale
+    preferences = data.preferences()
+    thickness = preferences.highlight_thickness * context.preferences.system.ui_scale
+    ribbon = ribbons(edges, cells.next_edges(outline), thickness)
+    ribbon = ribbon[(depth > 1e-6).all((1, 2))]  # The others are behind the view.
+    positions = np.zeros((ribbon.size // 2, 3), np.float32)
+    positions[:, :2] = ribbon.reshape(-1, 2)
+    colors = np.empty((len(positions), 4), np.float32)
+    colors[:, :3] = preferences.highlight_color
+    colors[:, 3] = np.tile(RIBBON_ALPHA, len(positions) // 4)
+    triangles = (8 * np.arange(len(ribbon))[:, None, None] + RIBBON_TRIANGLES).reshape(-1, 3).astype(np.int32)
+
+    shader = gpu.shader.from_builtin("SMOOTH_COLOR")
+    batch = batch_for_shader(shader, "TRIS", {"pos": positions, "color": colors}, indices=triangles)
     gpu.state.blend_set("ALPHA")
-    shader.uniform_float("viewportSize", gpu.state.viewport_get()[2:])
-    for width, color in ((4, (0, 0, 0, 1)), (1.5, (1, 1, 1, 1))):
-        shader.uniform_float("lineWidth", width * scale)
-        shader.uniform_float("color", color)
-        batch.draw(shader)
+    batch.draw(shader)
     gpu.state.blend_set("NONE")
 
 
@@ -215,7 +245,7 @@ class HexPaintTool(bpy.types.WorkSpaceTool):
         ui.draw_tool_settings(context, layout)
 
     def draw_cursor(context, _tool, xy):
-        draw_outline(context, xy)
+        draw_highlight(context, xy)
 
 
 CLASSES = (HEXGRID_OT_paint, HEXGRID_OT_resize_brush)

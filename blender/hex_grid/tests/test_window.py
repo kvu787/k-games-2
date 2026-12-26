@@ -42,6 +42,10 @@ def tool():
     return bpy.context.window_manager.hex_grid_tool
 
 
+def preferences():
+    return bpy.context.preferences.addons["bl_ext.user_default.hex_grid"].preferences
+
+
 def colors():
     return data().read_cells()[: cells.cell_count(data().size)].copy()
 
@@ -143,16 +147,35 @@ def screenshot(name):
     return pixels
 
 
-def outlined_edges(cell, pixels):
-    """How many of the six edges of a cell have a white line."""
+def edges_of(cell):
+    """The two ends of each of the six edges of a cell, in pixels of the window."""
     q, r = cell
     center = np.array((cells.SQRT3 * (q + r / 2), 1.5 * r))
     edges = cells.outline(np.array([number(cell)]), data().size)
-    count = 0
-    for middle in edges.mean(1):
-        x, y = pixel(cell, middle - center)
-        count += pixels[int(y) - 3 : int(y) + 4, int(x) - 3 : int(x) + 4].min(2).max() > 240
-    return int(count)
+    return np.array([[pixel(cell, end - center) for end in edge] for edge in edges])
+
+
+def is_highlight(pixels):
+    return np.abs(pixels - np.multiply(preferences().highlight_color, 255)).max(-1) < 3
+
+
+def highlighted_edges(cell, pixels):
+    """How many of the six edges of a cell have a line in the highlight color."""
+    middles = edges_of(cell).mean(1).astype(int)
+    return sum(bool(is_highlight(pixels[y - 3 : y + 4, x - 3 : x + 4]).any()) for x, y in middles)
+
+
+def distance_to_edges(cell, shape):
+    """How far each pixel of the window is outside of a cell, or inside if it's negative."""
+    y, x = np.indices(shape) + 0.5
+    edges = edges_of(cell)
+    middle = edges.mean((0, 1))
+    distances = []
+    for start, end in edges:
+        across = np.array((end[1] - start[1], start[0] - end[0])) / np.linalg.norm(end - start)
+        across *= np.sign(across @ (start - middle))
+        distances.append((x - start[0]) * across[0] + (y - start[1]) * across[1])
+    return np.max(distances, 0)
 
 
 def set_tool(name):
@@ -281,11 +304,31 @@ def steps():
     yield 0.3
     check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
 
-    print("== Outline", flush=True)
-    event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
+    print("== Highlight", flush=True)
+    # In the sky, because Blender also changes the border of the area that has the pointer.
+    viewport = region(view)
+    event("MOUSEMOVE", "NOTHING", (viewport.x + viewport.width * 0.4, viewport.y + viewport.height * 0.85))
     yield 0.4
-    pixels = screenshot("3_outline")
-    check("the cell under the pointer has an outline", outlined_edges(FREE_CELL, pixels), 6)
+    without = screenshot("3_no_highlight")
+    check("there's no highlight without the pointer", highlighted_edges(FREE_CELL, without), 0)
+    distance = np.abs(distance_to_edges(FREE_CELL, without.shape[:2]))
+    # The sidebar shows the settings, so it changes too.
+    distance = distance[:, : sidebar.x]
+    for color, thickness in (((1, 1, 1), 3), ((1, 0, 1), 12)):
+        preferences().highlight_color, preferences().highlight_thickness = color, thickness
+        event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
+        yield 0.4
+        pixels = screenshot(f"3_highlight_{thickness}")[:, : sidebar.x]
+        half = thickness * bpy.context.preferences.system.ui_scale / 2
+        # At the sides of the line, one pixel is a mix, and everything can be off by half a pixel.
+        inside, outside = distance < half - 1.5, distance > half + 1.5
+        check(f"thickness {thickness}: the line is there, also at the corners", (~is_highlight(pixels[inside])).sum(), 0)
+        is_changed = (pixels != without[:, : sidebar.x]).any(-1)
+        check(f"thickness {thickness}: nothing else is", is_changed[outside].sum(), 0)
+    yield from type_number(in_sidebar(0.4, 274), "7")
+    check("typing a thickness changes it", preferences().highlight_thickness, 7)
+    preferences().property_unset("highlight_color")
+    preferences().property_unset("highlight_thickness")
 
     print("== Pick and fill", flush=True)
     tool().color = 0
@@ -301,7 +344,7 @@ def steps():
     wanted[cells.connected(wanted, number((-3, 1)), data().size)] = 3
     event("MOUSEMOVE", "NOTHING", pixel((-3, 1)))
     yield 0.3
-    screenshot("4_fill_outline")
+    screenshot("4_fill_highlight")
     yield from click(pixel((-3, 1)))
     check("fill paints the connected area", colors(), wanted)
     yield from press("Z", pixel(FREE_CELL), ctrl=True)
@@ -330,7 +373,7 @@ def steps():
         event("MOUSEMOVE", "NOTHING", pixel(cell))
         yield 0.4
         pixels = screenshot(f"5_scale_{scale}")
-        check(f"scale {scale}: the outline is around the cell under the pointer", outlined_edges(cell, pixels), 6)
+        check(f"scale {scale}: the highlight is around the cell under the pointer", highlighted_edges(cell, pixels), 6)
         before = colors()
         tool().color = 1 if before[number(cell)] == 2 else 2
         yield from click(pixel(cell))
