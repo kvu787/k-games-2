@@ -192,7 +192,7 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
         for index, color in enumerate(palette):
             button = colors.operator(
                 "hex_grid.select_color",
-                text=str(index + 1),
+                text="",
                 icon_value=_icon(color),
                 depress=index == selected,
             )
