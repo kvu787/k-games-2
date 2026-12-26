@@ -2,6 +2,8 @@
 
 The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
 object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
+
+The settings of the paint tool and the look of its highlight aren't about a scene, so they're elsewhere.
 """
 
 import re
@@ -37,12 +39,18 @@ def _color_changed(self, _context):
     grid.color_changed(self.id_data)
 
 
-def _tool_changed(self, _context):
+def _tool_changed(_self, context):
     """Shows the change in the sidebar and in the bar at the top, whichever of them it came from."""
-    for window in self.id_data.windows:
+    for window in context.window_manager.windows:
         for area in window.screen.areas:
             if area.type == "VIEW_3D":
                 area.tag_redraw()
+
+
+def _preferences_changed(self, context):
+    # Otherwise, Blender doesn't save them when it closes.
+    context.preferences.is_dirty = True
+    _tool_changed(self, context)
 
 
 def _get_swatch(self):
@@ -167,7 +175,39 @@ class HexGridTool(bpy.types.PropertyGroup):
         return max(0, min(self.color, len(palette) - 1))
 
 
-CLASSES = (HexGridColor, HexGridData, HexGridTool)
+class HexGridPreferences(bpy.types.AddonPreferences):
+    """What the user chooses once for all files. Blender saves it with its own preferences."""
+
+    bl_idname = __package__
+
+    # The shader takes a color like it's on the screen, so this has the same subtype as the swatches.
+    highlight_color: FloatVectorProperty(
+        name="Highlight Color",
+        description="Color of the line around the cells that a click changes",
+        subtype="COLOR_GAMMA",
+        size=3,
+        default=(1, 1, 1),
+        min=0,
+        max=1,
+        update=_preferences_changed,
+    )
+    highlight_thickness: IntProperty(
+        name="Highlight Thickness",
+        description="Thickness of the line around the cells that a click changes",
+        subtype="PIXEL",
+        default=3,
+        min=1,
+        max=50,
+        soft_max=20,
+        update=_preferences_changed,
+    )
+
+
+def preferences():
+    return bpy.context.preferences.addons[__package__].preferences
+
+
+CLASSES = (HexGridColor, HexGridData, HexGridTool, HexGridPreferences)
 
 
 def register():
