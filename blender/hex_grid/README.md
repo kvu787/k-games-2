@@ -13,14 +13,15 @@ To uninstall it, go to Edit > Preferences > Add-ons > Hex Grid.
 
 ## Use
 
-In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode and brush size isn't part of undo.
+In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlight isn't part of undo.
 
 - **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
 - **Scale** is the distance from the center to a corner of every cell. At 2 m, a cell is 4 m from corner to opposite corner.
 - **Palette**: click a color to paint with it. Below the palette, change it with the color picker, a hex value, or exact RGB values. All cells with that color change too. If you remove a color, its cells get the first one.
+- **Highlight Color** and **Highlight Thickness** change the line around the cells under the pointer. They belong to Blender's preferences, so they're the same in all files.
 - **Hide Hex Grid** only hides it in the viewport. It still renders and exports.
 
-To paint, switch to Object Mode and choose the **Hex Paint** tool at the bottom of the toolbar. The outline shows which cells a click changes, even if another object is in front of them.
+To paint, switch to Object Mode and choose the **Hex Paint** tool at the bottom of the toolbar. The highlight shows which cells a click changes, even if another object is in front of them.
 
 | Input | Action |
 | --- | --- |
