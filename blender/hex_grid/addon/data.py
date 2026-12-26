@@ -205,7 +205,7 @@ class HexGridPreferences(bpy.types.AddonPreferences):
         name="Cell Highlight Thickness",
         description="Thickness of the line around the cells that a click changes",
         subtype="PIXEL",
-        default=3,
+        default=2,
         min=1,
         max=50,
         soft_max=20,
