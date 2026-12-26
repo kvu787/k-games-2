@@ -132,10 +132,14 @@ def outline(numbers, size):
     inside[numbers] = True
     inside[-1] = False  # This is where the -1 of neighbor_numbers() ends up.
     cell, edge = np.nonzero(~inside[neighbor_numbers(size)[numbers]])
-    q, r = coordinates(size)[numbers[cell]].T
-    center = np.stack([2 * q + r, 3 * r], 1)
-    points = np.stack([center + CORNERS[edge], center + CORNERS[(edge + 1) % 6]], 1)
-    return points * (SQRT3 / 2, 0.5)
+    return _edge_points(numbers[cell], edge, size)
+
+
+def all_edges(size):
+    """Every edge of the grid once, as pairs of points: (edges, 2, 2)."""
+    # Of two neighbors, the one with the higher number has the edge. The end of the grid counts as -1.
+    cell, edge = np.nonzero(neighbor_numbers(size) < np.arange(cell_count(size))[:, None])
+    return _edge_points(cell, edge, size)
 
 
 def next_edges(outline):
@@ -168,6 +172,14 @@ def mesh_arrays(size):
     middle = np.repeat(np.arange(count)[:, None], 6, 1)
     triangles = np.stack([middle, corner_of, np.roll(corner_of, -1, 1)], 2).reshape(-1, 3).astype(np.int32)
     return _frozen(vertices), _frozen(triangles)
+
+
+def _edge_points(numbers, edges, size):
+    """The two ends of an edge of each given cell. Edge i is from corner i to corner i + 1."""
+    q, r = coordinates(size)[numbers].T
+    center = np.stack([2 * q + r, 3 * r], 1)
+    points = np.stack([center + CORNERS[edges], center + CORNERS[(edges + 1) % 6]], 1)
+    return points * (SQRT3 / 2, 0.5)
 
 
 def _rounded(cells):

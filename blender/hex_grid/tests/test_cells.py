@@ -73,6 +73,15 @@ class CellsTest(unittest.TestCase):
             np.testing.assert_array_equal(outline[following, 0], outline[:, 1])
             self.assertEqual(sorted(following), list(range(edges)))
 
+    def test_all_edges_has_every_edge_once(self):
+        for size in SIZES:
+            edges = cells.all_edges(size)
+            np.testing.assert_allclose(np.linalg.norm(edges[:, 0] - edges[:, 1], axis=1), 1)
+            found = np.unique(edges.mean(1).round(3), axis=0)
+            self.assertEqual(len(found), len(edges))
+            outlines = [cells.outline(np.array([number]), size) for number in range(cells.cell_count(size))]
+            np.testing.assert_array_equal(found, np.unique(np.concatenate(outlines).mean(1).round(3), axis=0))
+
     def test_mesh(self):
         for size in SIZES:
             count = cells.cell_count(size)
