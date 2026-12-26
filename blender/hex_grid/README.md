@@ -1,0 +1,50 @@
+# Hex Grid
+
+A Blender 5.2 add-on that makes a flat, hexagon-shaped ground grid, and lets you paint its cells.
+
+## Install or update
+
+1. Close Blender.
+2. Double-click `Install.cmd`.
+
+It uses the newest Blender 5.2 in `%UserProfile%\Program`. For another one, run `Install.ps1 -BlenderPath <path of blender.exe>`.
+
+To uninstall it, go to Edit > Preferences > Add-ons > Hex Grid.
+
+## Use
+
+In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode and brush size isn't part of undo.
+
+- **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
+- **Palette**: click a color to paint with it. Below the palette, change it with the color picker, a hex value, or exact RGB values. All cells with that color change too. If you remove a color, its cells get the first one.
+- **Hide Hex Grid** only hides it in the viewport. It still renders and exports.
+
+To paint, switch to Object Mode and choose the **Hex Paint** tool at the bottom of the toolbar. The outline shows which cells a click changes, even if another object is in front of them.
+
+| Input | Action |
+| --- | --- |
+| Drag | Paint |
+| `Ctrl` + click | Pick up the color of a cell |
+| `[` and `]` | Smaller or bigger brush |
+| `Esc` or right-click while dragging | Cancel the stroke |
+
+The mode is in the tab, and also in the bar at the top of the viewport. **Fill** paints a cell and all connected cells of the same color. **Pick** picks up a color and goes back to **Brush**.
+
+## Good to know
+
+- Colors are exact in Material Preview, Rendered, EEVEE and Workbench renders, and glTF files. Cycles can be off by 1 out of 255. Solid mode shades the grid like any other object.
+- For exact colors, creating a grid sets the scene's view transform to Standard, resets the other color management settings, and turns off dithering. This also changes how other objects look, and deleting the grid doesn't change it back. The tab warns you if one of these settings is different later.
+- Only the Hex Grid tab and the Hex Paint tool can change the grid. It can't be selected, and any other change to its object, mesh or materials gets undone right away.
+- Creating a grid also turns on the **Selectable** filter in the Outliners, so they leave out the grid and everything else that can't be selected.
+- File > Export > glTF 2.0 exports the visible cells as a normal mesh. The **Selected Objects** option leaves the grid out, because it can't be selected.
+- Without the add-on, a file with a grid still opens and looks the same, but nothing protects the grid.
+
+## Develop
+
+`addon\__init__.py` explains what each file does. After a change, run the tests:
+
+```powershell
+.\Test.ps1
+```
+
+They install the add-on into a temporary Blender profile, so your own settings stay the same. For about half a minute, a Blender window opens and clicks through everything. Keep the mouse out of it, or skip that part with `-NoWindow`.
