@@ -1,4 +1,4 @@
-# Hex Grid
+# k-games
 
 A Blender 5.2 add-on that makes a flat, hexagon-shaped ground grid, and lets you paint its cells.
 
@@ -13,13 +13,13 @@ It uses the newest Blender 5.2 in `%UserProfile%\Program`. For another one, run 
 
 1. In every file that has a grid you don't want to keep, click **Delete Hex Grid** and save the file. Do this first: if you delete the grid without the add-on, its mesh and materials stay in the file.
 2. Go to Edit > Preferences > Get Extensions > Installed.
-3. Open the menu at the right of **Hex Grid**, and click **Uninstall**.
+3. Open the menu at the right of **k-games**, and click **Uninstall**.
 
 The Add-ons page of the preferences can only turn it off.
 
 ## Use
 
-In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlights isn't part of undo. The grid can only be changed in Object Mode, because undo doesn't work for it in the other modes.
+In the 3D viewport, press `N`, click the **k-games** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlights isn't part of undo. The grid can only be changed in Object Mode, because undo doesn't work for it in the other modes.
 
 - **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
 - **Scale** is the distance from the center to a corner of every cell. At 2 m, a cell is 4 m from corner to opposite corner.
@@ -44,7 +44,7 @@ The mode is in the tab, and also in the bar at the top of the viewport. **Fill**
 
 - Colors are exact in Material Preview, Rendered, EEVEE and Workbench renders, and glTF files. Cycles can be off by 1 out of 255. Solid mode shades the grid like any other object.
 - For exact colors, creating a grid sets the scene's view transform to Standard, resets the other color management settings, and turns off dithering. This also changes how other objects look, and deleting the grid doesn't change it back. The tab warns you if one of these settings is different later.
-- Only the Hex Grid tab and the Hex Paint tool can change the grid. It can't be selected, and any other change to its object, mesh or materials gets undone right away.
+- Only the k-games tab and the Hex Paint tool can change the grid. It can't be selected, and any other change to its object, mesh or materials gets undone right away.
 - The grid can't be animated.
 - Every scene has its own grid. A copy of a scene starts with a copy of the grid.
 - The viewport doesn't show anything beyond 1000 m by default. If a big grid gets cut off, raise **Clip End** in the sidebar's View tab.

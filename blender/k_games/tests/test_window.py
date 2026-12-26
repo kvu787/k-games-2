@@ -8,11 +8,11 @@ import traceback
 
 import bpy
 import numpy as np
-from bl_ext.user_default.hex_grid import cells, grid
+from bl_ext.user_default.k_games import cells, grid
 from bpy_extras.view3d_utils import location_3d_to_region_2d
 
 START = time.time()
-SCREENSHOTS = os.environ.get("HEX_GRID_SCREENSHOTS") or tempfile.gettempdir()
+SCREENSHOTS = os.environ.get("K_GAMES_SCREENSHOTS") or tempfile.gettempdir()
 # Far away from the camera, so that the cube in the middle isn't in the way when selecting.
 FREE_CELL = (3, -4)
 
@@ -43,7 +43,7 @@ def tool():
 
 
 def preferences():
-    return bpy.context.preferences.addons["bl_ext.user_default.hex_grid"].preferences
+    return bpy.context.preferences.addons["bl_ext.user_default.k_games"].preferences
 
 
 def colors():
@@ -212,7 +212,7 @@ def steps():
     space = view.spaces.active
     space.show_region_ui = True
     yield 0.5
-    region(view, "UI").active_panel_category = "Hex Grid"
+    region(view, "UI").active_panel_category = "k-games"
     yield 0.5
 
     print("== Sidebar", flush=True)
@@ -515,13 +515,13 @@ def steps():
     set_tool("hex_grid.paint_tool")
     yield from press("TAB", places[0])
     check("the cube is in Edit Mode", bpy.data.objects["Cube"].mode, "EDIT")
-    bpy.ops.preferences.addon_disable(module="bl_ext.user_default.hex_grid")
+    bpy.ops.preferences.addon_disable(module="bl_ext.user_default.k_games")
     yield from press("TAB", places[0])
     check("back in Object Mode, Hex Paint isn't active", active_tools(), {"builtin.select_box"})
     for place in places:
         event("MOUSEMOVE", "NOTHING", place)
         yield 0.1
-    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.hex_grid")
+    bpy.ops.preferences.addon_enable(module="bl_ext.user_default.k_games")
     yield 0.3
     check("turning it on again brings back the filter of the Outliners", outliner_filters(), {"SELECTABLE"})
 
@@ -536,9 +536,9 @@ def steps():
     event("MOUSEMOVE", "NOTHING", places[0])
     yield 0.2
     repositories = [repository.module for repository in bpy.context.preferences.extensions.repos]
-    bpy.ops.extensions.package_uninstall(repo_index=repositories.index("user_default"), pkg_id="hex_grid")
+    bpy.ops.extensions.package_uninstall(repo_index=repositories.index("user_default"), pkg_id="k_games")
     yield 0.5
-    folder = os.path.join(bpy.utils.user_resource("EXTENSIONS"), "user_default", "hex_grid")
+    folder = os.path.join(bpy.utils.user_resource("EXTENSIONS"), "user_default", "k_games")
     check("the add-on is gone", (hasattr(bpy.types.Scene, "hex_grid"), os.path.exists(folder)), (False, False))
     check("Hex Paint isn't active in any workspace", active_tools(), {"builtin.select_box"})
     check("the Outliners show everything again", outliner_filters(), {"ALL"})

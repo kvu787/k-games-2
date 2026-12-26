@@ -1,4 +1,4 @@
-"""The Hex Grid tab in the sidebar of the 3D viewport, and its buttons."""
+"""The k-games tab in the sidebar of the 3D viewport, and its buttons."""
 
 import bpy
 import bpy.utils.previews
@@ -145,7 +145,7 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
     bl_label = "Hex Grid"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "Hex Grid"
+    bl_category = "k-games"
 
     def draw(self, context):
         layout = self.layout

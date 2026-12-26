@@ -1,4 +1,4 @@
-"""Hex Grid: make a flat hex grid and paint its cells.
+"""k-games: make a flat hex grid and paint its cells.
 
     cells.py             The math of the grid
     data.py              What's stored in the scene

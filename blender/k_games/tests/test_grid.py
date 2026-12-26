@@ -9,7 +9,7 @@ import unittest.mock
 
 import bpy
 import numpy as np
-from bl_ext.user_default.hex_grid import cells, grid
+from bl_ext.user_default.k_games import cells, grid
 
 
 def data():
@@ -479,7 +479,7 @@ class GridTest(unittest.TestCase):
     def test_turning_the_add_on_off_and_on(self):
         self.create(4)
         wanted = set_random_colors()
-        name = "bl_ext.user_default.hex_grid"
+        name = "bl_ext.user_default.k_games"
         bpy.ops.preferences.addon_disable(module=name)
         self.assertFalse(hasattr(bpy.types.Scene, "hex_grid"))
         self.assertEqual(outliner_filters(), {"ALL"})

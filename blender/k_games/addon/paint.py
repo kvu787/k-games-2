@@ -72,7 +72,7 @@ class HEXGRID_OT_paint(bpy.types.Operator):
         scene_data = context.scene.hex_grid
         tool = context.window_manager.hex_grid_tool
         if not scene_data.exists:
-            self.report({"INFO"}, "There's no hex grid yet. Create one in the Hex Grid tab of the sidebar (N)")
+            self.report({"INFO"}, "There's no hex grid yet. Create one in the k-games tab of the sidebar (N)")
             return {"CANCELLED"}
         if not scene_data.object.visible_in_viewport_get(context.space_data):
             self.report({"INFO"}, "The hex grid is hidden")

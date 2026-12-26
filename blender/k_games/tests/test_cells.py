@@ -4,7 +4,7 @@ import sys
 import unittest
 
 import numpy as np
-from bl_ext.user_default.hex_grid import cells
+from bl_ext.user_default.k_games import cells
 
 SIZES = (1, 2, 3, 7, 40)
 

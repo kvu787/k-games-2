@@ -9,7 +9,7 @@ import unittest
 
 import bpy
 import numpy as np
-from bl_ext.user_default.hex_grid import cells, grid
+from bl_ext.user_default.k_games import cells, grid
 
 PALETTE = ((200, 30, 90), (12, 180, 240), (255, 255, 255), (128, 128, 128), (255, 128, 0), (3, 5, 9))
 SIZE = 4

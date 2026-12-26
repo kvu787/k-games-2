@@ -14,25 +14,25 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$variables = 'BLENDER_USER_RESOURCES', 'TEMP', 'TMP', 'HEX_GRID_SCREENSHOTS'
+$variables = 'BLENDER_USER_RESOURCES', 'TEMP', 'TMP', 'K_GAMES_SCREENSHOTS'
 $before = @{}
 foreach ($name in $variables) { $before[$name] = [Environment]::GetEnvironmentVariable($name) }
-$testFolder = Join-Path ([IO.Path]::GetTempPath()) "hex_grid-$(New-Guid)"
+$testFolder = Join-Path ([IO.Path]::GetTempPath()) "k_games-$(New-Guid)"
 $passed = $false
 try {
-    Import-Module (Join-Path $PSScriptRoot 'HexGrid.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot 'KGames.psm1') -Force
     Import-Module (Join-Path $PSScriptRoot '..\HiddenDesktop.psm1') -Force
     $blender = Find-Blender $BlenderPath
     $profileFolder = Join-Path $testFolder 'profile'
     New-Item -ItemType Directory -Path $profileFolder | Out-Null
     if ($ScreenshotFolder) {
         New-Item -ItemType Directory -Path $ScreenshotFolder -Force | Out-Null
-        $env:HEX_GRID_SCREENSHOTS = (Resolve-Path -LiteralPath $ScreenshotFolder).Path
+        $env:K_GAMES_SCREENSHOTS = (Resolve-Path -LiteralPath $ScreenshotFolder).Path
     }
 
     $env:BLENDER_USER_RESOURCES = $profileFolder
     $env:TEMP = $env:TMP = $testFolder
-    Install-HexGrid -Blender $blender -PackageFolder $testFolder
+    Install-KGames -Blender $blender -PackageFolder $testFolder
 
     $window = '--no-window-focus', '--enable-event-simulate', '--window-geometry', '80', '80', '1500', '950'
     $tests = [ordered] @{

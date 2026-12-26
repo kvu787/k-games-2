@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 $packageFolder = $null
 try {
-    Import-Module (Join-Path $PSScriptRoot 'HexGrid.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot 'KGames.psm1') -Force
     $blender = Find-Blender $BlenderPath
 
     # An open Blender would keep the old version, and could undo the change to the preferences when it closes.
@@ -17,11 +17,11 @@ try {
         throw 'Blender is running. Save your work, close it, and run this again.'
     }
 
-    $packageFolder = Join-Path ([IO.Path]::GetTempPath()) "hex_grid-$(New-Guid)"
+    $packageFolder = Join-Path ([IO.Path]::GetTempPath()) "k_games-$(New-Guid)"
     New-Item -ItemType Directory -Path $packageFolder | Out-Null
-    Install-HexGrid -Blender $blender -PackageFolder $packageFolder
-    Write-Host "Installed Hex Grid into $blender" -ForegroundColor Green
-    Write-Host "In Blender's 3D viewport, press N and click the Hex Grid tab."
+    Install-KGames -Blender $blender -PackageFolder $packageFolder
+    Write-Host "Installed k-games into $blender" -ForegroundColor Green
+    Write-Host "In Blender's 3D viewport, press N and click the k-games tab."
 }
 catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
