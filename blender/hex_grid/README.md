@@ -39,6 +39,7 @@ The mode is in the tab, and also in the bar at the top of the viewport. **Fill**
 - Colors are exact in Material Preview, Rendered, EEVEE and Workbench renders, and glTF files. Cycles can be off by 1 out of 255. Solid mode shades the grid like any other object.
 - For exact colors, creating a grid sets the scene's view transform to Standard, resets the other color management settings, and turns off dithering. This also changes how other objects look, and deleting the grid doesn't change it back. The tab warns you if one of these settings is different later.
 - Only the Hex Grid tab and the Hex Paint tool can change the grid. It can't be selected, and any other change to its object, mesh or materials gets undone right away.
+- Every scene has its own grid. A copy of a scene starts with a copy of the grid.
 - The viewport doesn't show anything beyond 1000 m by default. If a big grid gets cut off, raise **Clip End** in the sidebar's View tab.
 - Creating a grid also turns on the **Selectable** filter in the Outliners, so they leave out the grid and everything else that can't be selected.
 - File > Export > glTF 2.0 exports the visible cells as a normal mesh. The **Selected Objects** option leaves the grid out, because it can't be selected.

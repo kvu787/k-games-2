@@ -41,8 +41,8 @@ class GridTest(unittest.TestCase):
             data().size = size
         update()
 
-    def assert_grid_is_right(self):
-        """Compares what Blender shows with what the scene says."""
+    def assert_grid_is_right(self, name_end=""):
+        """Compares what Blender shows with what the scene says. Names end with a number if another scene has them."""
         hex_grid, mesh = data().object, data().object.data
         count = cells.cell_count(data().size)
         vertices, triangles = cells.mesh_arrays(data().size)
@@ -56,7 +56,7 @@ class GridTest(unittest.TestCase):
         np.testing.assert_array_equal(shown, np.repeat(colors(count), 6))
         self.assertEqual(mesh.materials[:], [color.material for color in data().palette])
         for number, color in enumerate(data().palette, 1):
-            self.assertEqual(color.material.name, f".HexGrid {number}")
+            self.assertEqual(color.material.name, f".HexGrid {number}{name_end}")
             self.assertTrue(grid._is_unlit(color.material, color.rgb))
 
     # ---- Creating and deleting
@@ -353,6 +353,39 @@ class GridTest(unittest.TestCase):
         update()
         np.testing.assert_array_equal(colors(), wanted)
         self.assertEqual(len(first.hex_grid.object.data.polygons), 19 * 6)
+
+    def test_copied_scenes_have_their_own_grids(self):
+        for kind in ("EMPTY", "LINK_COPY", "FULL_COPY"):
+            with self.subTest(kind):
+                self.setUp()
+                self.create(3)
+                first = bpy.context.scene
+                wanted = set_random_colors()
+                rgb = [tuple(color.rgb) for color in data().palette]
+                bpy.ops.scene.new(type=kind)
+                # This runs by itself when there's a window.
+                grid._repair_all()
+                second = bpy.context.scene
+                np.testing.assert_array_equal(colors(), wanted)
+                self.assert_grid_is_right(name_end=".001")
+                self.assertNotIn(first.hex_grid.object, second.objects[:])
+
+                data().size = 4
+                data().palette[1].rgb = (1, 2, 3)
+                grid.paint(second, np.arange(7), 1)
+                update()
+                self.assert_grid_is_right(name_end=".001")
+                bpy.context.window.scene = first
+                update()
+                self.assertEqual([tuple(color.rgb) for color in data().palette], rgb)
+                np.testing.assert_array_equal(colors(), wanted)
+                self.assert_grid_is_right()
+
+                bpy.context.window.scene = second
+                bpy.ops.hex_grid.delete()
+                bpy.context.window.scene = first
+                update()
+                self.assert_grid_is_right()
 
     def test_turning_the_add_on_off_and_on(self):
         self.create(4)

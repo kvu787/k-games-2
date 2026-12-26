@@ -106,6 +106,7 @@ def create(scene):
 def delete(scene):
     data = scene.hex_grid
     with _writing():
+        _separate(scene)
         materials = [color.material for color in data.palette if color.material]
         data.exists = False
         if data.object:
@@ -201,10 +202,38 @@ def repair(scene, check_mesh=True):
     """Puts back everything that isn't like the scene says. Without check_mesh, it skips the slowest part."""
     data = scene.hex_grid
     with _writing():
+        _separate(scene)
         _repair_object(scene)
         materials_changed = _repair_materials(data)
         if check_mesh or materials_changed or len(data.mesh.polygons) != 6 * cells.cell_count(data.size):
             _repair_mesh(data)
+
+
+def _separate(scene):
+    """Lets go of everything that another scene uses too, so that the repair makes new ones."""
+    data = scene.hex_grid
+    shared = _shared_with_others(scene)
+    if data.object in shared:
+        if data.object in scene.collection.objects[:]:
+            scene.collection.objects.unlink(data.object)
+        data.object = None
+    if data.mesh in shared:
+        data.mesh = None
+    for color in data.palette:
+        if color.material in shared:
+            color.material = None
+
+
+def _shared_with_others(scene):
+    """What another scene uses too, because a copy of a scene starts with the grid of the original."""
+    others = [other.hex_grid for other in bpy.data.scenes if other != scene and other.hex_grid.exists]
+    if not others:
+        return set()
+    return _datablocks(scene.hex_grid) & set().union(*map(_datablocks, others))
+
+
+def _datablocks(data):
+    return {data.object, data.mesh, *(color.material for color in data.palette)} - {None}
 
 
 def _repair_object(scene):
@@ -455,6 +484,14 @@ def _on_load(_path):
     filter_outliners(_any_exists())
 
 
+def _on_draw():
+    """Finds copied scenes, because Blender doesn't report them. They always get drawn before anybody can use them."""
+    scene = bpy.context.scene
+    if _can_repair(scene) and _shared_with_others(scene) and not bpy.app.timers.is_registered(_repair_all):
+        # Nothing may change while Blender draws.
+        bpy.app.timers.register(_repair_all, first_interval=0)
+
+
 def _check_open_file():
     _on_load(None)
 
@@ -464,10 +501,13 @@ def _any_exists():
 
 
 def _repair_all():
-    for scene in bpy.data.scenes:
+    # Backwards, because a copied scene comes after its original, and the copy is what should get the new object.
+    for scene in reversed(bpy.data.scenes[:]):
         if _can_repair(scene):
             repair(scene)
 
+
+_draw_handler = None
 
 HANDLERS = (
     ("depsgraph_update_post", _on_update),
@@ -479,14 +519,17 @@ HANDLERS = (
 
 
 def register():
+    global _draw_handler
     for name, handler in HANDLERS:
         getattr(bpy.app.handlers, name).append(handler)
+    _draw_handler = bpy.types.SpaceView3D.draw_handler_add(_on_draw, (), "WINDOW", "PRE_VIEW")
     # While add-ons register, the open file isn't accessible yet.
     bpy.app.timers.register(_check_open_file, first_interval=0)
 
 
 def unregister():
-    for timer in (_check_open_file, _leave_mode):
+    bpy.types.SpaceView3D.draw_handler_remove(_draw_handler, "WINDOW")
+    for timer in (_check_open_file, _leave_mode, _repair_all):
         if bpy.app.timers.is_registered(timer):
             bpy.app.timers.unregister(timer)
     for name, handler in HANDLERS:

@@ -453,6 +453,20 @@ def steps():
     with bpy.context.temp_override(window=window(), area=view, region=region(view)):
         bpy.ops.hex_grid.show_or_hide()
 
+    print("== Copied scenes", flush=True)
+    first = scene()
+    for kind in ("EMPTY", "LINK_COPY", "FULL_COPY"):
+        with bpy.context.temp_override(window=window()):
+            bpy.ops.scene.new(type=kind)
+        yield 0.4
+        copy = scene()
+        shared = grid._datablocks(copy.hex_grid) & grid._datablocks(first.hex_grid)
+        check(f"{kind}: the copy has its own grid", (len(shared), data().object in copy.objects[:]), (0, True))
+        check(f"{kind}: with the same colors", colors(), before)
+        window().scene = first
+        yield 0.2
+        bpy.data.scenes.remove(copy)
+
     print("== Exact colors on the screen", flush=True)
     bpy.data.objects["Cube"].hide_set(True)
     for color, rgb in zip(data().palette, ((200, 30, 90), (12, 180, 240), (255, 128, 0), (3, 5, 9))):
