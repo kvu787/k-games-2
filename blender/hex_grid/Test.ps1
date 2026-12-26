@@ -1,11 +1,11 @@
 #Requires -Version 7
 
 # Installs the add-on into a temporary Blender profile and runs all tests at the same time.
-# The user's own Blender settings are never touched.
+# The user's own Blender settings are never touched, and nothing opens on the user's screen.
 
 param(
     [string] $BlenderPath,
-    # The window tests open Blender for about half a minute. Leave the mouse out of that window.
+    # Skips the tests that need a Blender window, which take the longest.
     [switch] $NoWindow,
     # Where to put screenshots of the window tests.
     [string] $ScreenshotFolder
@@ -21,6 +21,7 @@ $testFolder = Join-Path ([IO.Path]::GetTempPath()) "hex_grid-$(New-Guid)"
 $passed = $false
 try {
     Import-Module (Join-Path $PSScriptRoot 'HexGrid.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot '..\HiddenDesktop.psm1') -Force
     $blender = Find-Blender $BlenderPath
     $profileFolder = Join-Path $testFolder 'profile'
     New-Item -ItemType Directory -Path $profileFolder | Out-Null
@@ -48,13 +49,11 @@ try {
         $env:BLENDER_USER_RESOURCES = Join-Path $folder 'profile'
         $env:TEMP = $env:TMP = $folder
         $script = Join-Path $PSScriptRoot "tests\$($test.Key)"
-        $arguments = $test.Value + @('--python-exit-code', '1', '--python', "`"$script`"")
+        # Without the crash handler, a crash ends Blender. With it, Blender waits for a click on a message nobody can see.
+        $arguments = $test.Value + @('--disable-crash-handler', '--python-exit-code', '1', '--python', $script)
         $output = Join-Path $folder 'output.txt'
         $errors = Join-Path $folder 'errors.txt'
-        $process = Start-Process -FilePath $blender -ArgumentList $arguments -PassThru -NoNewWindow `
-            -RedirectStandardOutput $output -RedirectStandardError $errors
-        # Without this, PowerShell doesn't know the exit code later.
-        $null = $process.Handle
+        $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
         @{ Name = $test.Key; Process = $process; Files = $output, $errors }
     }
 
@@ -62,7 +61,6 @@ try {
     foreach ($run in $runs) {
         if (-not $run.Process.WaitForExit(120000)) {
             $run.Process.Kill()
-            $run.Process.WaitForExit()
         }
         $text = ($run.Files | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
         # Blender only prints errors that happen while it draws, so the exit code isn't enough.

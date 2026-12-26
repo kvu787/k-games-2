@@ -557,3 +557,5 @@ def unregister():
             bpy.app.timers.unregister(timer)
     for name, handler in HANDLERS:
         getattr(bpy.app.handlers, name).remove(handler)
+    # Without the add-on, the Outliner is the only place to find the grid. Turning the add-on on filters them again.
+    filter_outliners(False)
