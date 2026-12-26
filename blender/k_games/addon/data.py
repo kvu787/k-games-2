@@ -1,7 +1,7 @@
 """What gets stored.
 
-The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
-object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
+The scene has everything that matters: the palette and the layers. What Blender shows, which is a Grease Pencil object
+and its materials, is only a copy of that. picture.py makes and repairs it.
 
 The settings of the paint tool, the look of the highlights and the filter of the Outliners aren't about a scene, so
 they're elsewhere.
@@ -23,23 +23,28 @@ from bpy.props import (
     StringProperty,
 )
 
-from . import cells, grid
+from . import cells, layers, picture
 
 DEFAULT_SIZE = 10
 # 119,401 cells. This keeps a typo from freezing Blender.
 MAX_SIZE = 200
-# A cell is stored as one byte, and 0 can't be used because it would end the string.
-MAX_COLORS = 255
+# A cell is stored as one byte. 0 can't be used because it would end the string, and 1 is an empty cell.
+FIRST_COLOR = 2
+MAX_COLORS = 256 - FIRST_COLOR
+# The color of an empty cell.
+EMPTY = -1
 # Without "ANIMATABLE", because an animation changes a property without calling its update function.
 NOT_ANIMATED = set()
 
-
-def _shape_changed(self, _context):
-    grid.shape_changed(self.id_data)
+LAYER_TYPES = (("HEX", "Hex", "A hex grid with cells to paint", "MESH_GRID", 0),)
 
 
-def _color_changed(self, _context):
-    grid.color_changed(self.id_data)
+def _picture_changed(self, _context):
+    picture.changed(self.id_data)
+
+
+def _active_changed(self, _context):
+    layers.activated(self.id_data)
 
 
 def _tool_changed(_self, context):
@@ -77,7 +82,7 @@ def _set_hex(self, value):
         self.rgb = tuple(bytes.fromhex(digits))
 
 
-class HexGridColor(bpy.types.PropertyGroup):
+class KGamesColor(bpy.types.PropertyGroup):
     # The other two properties only show this one in other ways.
     rgb: IntVectorProperty(
         name="RGB",
@@ -87,11 +92,11 @@ class HexGridColor(bpy.types.PropertyGroup):
         max=255,
         default=(255, 255, 255),
         options=NOT_ANIMATED,
-        update=_color_changed,
+        update=_picture_changed,
     )
     swatch: FloatVectorProperty(
         name="Color",
-        description="Color of all cells that use this palette color",
+        description="Color of everything that uses this palette color",
         subtype="COLOR_GAMMA",
         size=3,
         min=0,
@@ -110,10 +115,26 @@ class HexGridColor(bpy.types.PropertyGroup):
     material: PointerProperty(type=bpy.types.Material)
 
 
-class HexGridData(bpy.types.PropertyGroup):
-    """The grid of a scene."""
+class KGamesLayer(bpy.types.PropertyGroup):
+    """One layer. Its name is the one that every PropertyGroup has."""
 
-    exists: BoolProperty()
+    type: EnumProperty(items=LAYER_TYPES)
+    visible: BoolProperty(
+        name="Visible",
+        description="Show this layer in the viewport, in renders and in exported files",
+        default=True,
+        options=NOT_ANIMATED,
+        update=_picture_changed,
+    )
+    locked: BoolProperty(
+        name="Locked",
+        description="Keep this layer from being edited by accident",
+        options=NOT_ANIMATED,
+        update=_picture_changed,
+    )
+
+    # ---- Only for hex layers
+
     size: IntProperty(
         name="Size",
         description="Number of cells from the center to a corner of the grid, including the center",
@@ -122,7 +143,7 @@ class HexGridData(bpy.types.PropertyGroup):
         max=MAX_SIZE,
         soft_max=100,
         options=NOT_ANIMATED,
-        update=_shape_changed,
+        update=_picture_changed,
     )
     scale: FloatProperty(
         name="Scale",
@@ -134,29 +155,48 @@ class HexGridData(bpy.types.PropertyGroup):
         soft_min=0.1,
         soft_max=100,
         options=NOT_ANIMATED,
-        update=_shape_changed,
+        update=_picture_changed,
     )
-    palette: CollectionProperty(type=HexGridColor)
-    # One byte per cell: its place in the palette, plus 1. It has every cell that was ever visible.
+    # One byte per cell: its place in the palette, plus FIRST_COLOR. It has every cell that was ever painted.
     cells: StringProperty(subtype="BYTE_STRING")
-    object: PointerProperty(type=bpy.types.Object)
-    mesh: PointerProperty(type=bpy.types.Mesh)
 
     def read_cells(self):
-        """The palette number of every visible cell, and of every hidden one that has a color."""
-        stored = np.frombuffer(self.cells, np.uint8).astype(np.int32) - 1
+        """The palette number of every cell in the grid, and of every hidden one that has a color."""
+        stored = np.frombuffer(self.cells, np.uint8).astype(np.int32) - FIRST_COLOR
         missing = cells.cell_count(self.size) - len(stored)
-        return np.concatenate([stored, np.zeros(max(0, missing), np.int32)])
+        return np.concatenate([stored, np.full(max(0, missing), EMPTY, np.int32)])
 
     def write_cells(self, colors):
-        self.cells = (np.asarray(colors) + 1).astype(np.uint8).tobytes()
-
-    def is_visible_in(self, space):
-        """Whether a viewport shows the grid."""
-        return self.exists and self.object is not None and self.object.visible_in_viewport_get(space)
+        self.cells = (np.asarray(colors) + FIRST_COLOR).astype(np.uint8).tobytes()
 
 
-class HexGridTool(bpy.types.PropertyGroup):
+class KGamesPicture(bpy.types.PropertyGroup):
+    """The flat picture of a scene."""
+
+    palette: CollectionProperty(type=KGamesColor)
+    # From the top to the bottom, like in the list.
+    layers: CollectionProperty(type=KGamesLayer)
+    active: IntProperty(name="Active Layer", options=NOT_ANIMATED, update=_active_changed)
+    object: PointerProperty(type=bpy.types.Object)
+    grease_pencil: PointerProperty(type=bpy.types.GreasePencil)
+
+    @property
+    def exists(self):
+        return len(self.layers) > 0
+
+    @property
+    def active_layer(self):
+        return self.layers[self.active] if 0 <= self.active < len(self.layers) else None
+
+    def layer_in(self, space, layer_type):
+        """The active layer, if it has that type and the viewport shows it."""
+        layer = self.active_layer
+        if layer is None or layer.type != layer_type or not layer.visible or self.object is None:
+            return None
+        return layer if self.object.visible_in_viewport_get(space) else None
+
+
+class KGamesTool(bpy.types.PropertyGroup):
     """The settings of the paint tool.
 
     They belong to the window manager because that isn't part of undo. So undoing a stroke never brings back an
@@ -167,6 +207,7 @@ class HexGridTool(bpy.types.PropertyGroup):
         name="Mode",
         items=[
             ("BRUSH", "Brush", "Paint cells", "BRUSH_DATA", 0),
+            ("ERASE", "Erase", "Make cells empty, so that they show the layers below", "X", 3),
             ("FILL", "Fill", "Paint a cell and all connected cells of the same color", "MATFLUID", 1),
             ("PICK", "Pick", "Pick up the color of a cell, and go back to the brush", "EYEDROPPER", 2),
         ],
@@ -175,19 +216,23 @@ class HexGridTool(bpy.types.PropertyGroup):
     color: IntProperty(name="Color", description="Place in the palette", min=0, update=_tool_changed)
     brush_size: IntProperty(
         name="Brush Size",
-        description="Size of the brush, which counts like the size of the grid: 1 is one cell, 2 is seven",
+        description="Size of the brush, which counts like the size of a grid: 1 is one cell, 2 is seven",
         default=1,
         min=1,
         max=20,
         update=_tool_changed,
     )
 
+    @property
+    def has_brush(self):
+        return self.mode in {"BRUSH", "ERASE"}
+
     def color_in(self, palette):
         """The chosen color. It can be out of date, for example after undo."""
         return max(0, min(self.color, len(palette) - 1))
 
 
-class HexGridPreferences(bpy.types.AddonPreferences):
+class KGamesPreferences(bpy.types.AddonPreferences):
     """What the user chooses once for all files. Blender saves it with its own preferences."""
 
     bl_idname = __package__
@@ -221,7 +266,7 @@ class HexGridPreferences(bpy.types.AddonPreferences):
     )
     grid_highlight: BoolProperty(
         name="Grid Highlight",
-        description="Show lines around all cells of the grid. They don't render or export",
+        description="Show lines around all cells of the active hex layer. They don't render or export",
         default=True,
         update=_preferences_changed,
     )
@@ -251,21 +296,21 @@ def preferences():
     return bpy.context.preferences.addons[__package__].preferences
 
 
-CLASSES = (HexGridColor, HexGridData, HexGridTool, HexGridPreferences)
+CLASSES = (KGamesColor, KGamesLayer, KGamesPicture, KGamesTool, KGamesPreferences)
 
 
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    bpy.types.Scene.hex_grid = PointerProperty(type=HexGridData)
-    bpy.types.WindowManager.hex_grid_tool = PointerProperty(type=HexGridTool)
+    bpy.types.Scene.k_games = PointerProperty(type=KGamesPicture)
+    bpy.types.WindowManager.k_games_tool = PointerProperty(type=KGamesTool)
     # Whether the add-on turned on the filter of the Outliners in there. Like the filter, it isn't part of undo.
-    bpy.types.Screen.hex_grid_is_filtered = BoolProperty()
+    bpy.types.Screen.k_games_is_filtered = BoolProperty()
 
 
 def unregister():
-    del bpy.types.Screen.hex_grid_is_filtered
-    del bpy.types.WindowManager.hex_grid_tool
-    del bpy.types.Scene.hex_grid
+    del bpy.types.Screen.k_games_is_filtered
+    del bpy.types.WindowManager.k_games_tool
+    del bpy.types.Scene.k_games
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

@@ -7,15 +7,15 @@ from bpy.props import BoolProperty, IntProperty
 from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
 from gpu_extras.batch import batch_for_shader
 
-from . import cells, data, grid, ui
+from . import cells, data, layers, ui
 
 # Near the horizon, the pointer can be very far away from the grid. That counts as not pointing at anything.
 # Like all lengths in cells.py, this is in units of the grid's scale.
 REACH = 4 * data.MAX_SIZE
 
 
-def cell_under(region, region_3d, scale, x, y):
-    """The (q, r) of the cell under a point of the viewport, even outside of the grid, or None."""
+def ground_under(region, region_3d, x, y):
+    """The place at z = 0 that's under a point of the viewport, or None if there isn't one."""
     origin = region_2d_to_origin_3d(region, region_3d, (x, y))
     direction = region_2d_to_vector_3d(region, region_3d, (x, y))
     if abs(direction.z) < 1e-6:
@@ -23,39 +23,44 @@ def cell_under(region, region_3d, scale, x, y):
     steps = -origin.z / direction.z
     if region_3d.is_perspective and steps <= 0:
         return None
-    hit = (origin + direction * steps) / scale
-    if max(abs(hit.x), abs(hit.y)) > REACH:
+    return (origin + direction * steps).xy
+
+
+def cell_under(region, region_3d, scale, x, y):
+    """The (q, r) of the cell under a point of the viewport, even outside of the grid, or None."""
+    place = ground_under(region, region_3d, x, y)
+    if place is None or max(abs(place.x), abs(place.y)) > REACH * scale:
         return None
-    return cells.cell_at(hit.x, hit.y)
+    return cells.cell_at(place.x / scale, place.y / scale)
 
 
 _filled = (None, None, np.zeros(0, np.int64))
 
 
-def _connected(scene_data, number):
+def _connected(layer, number):
     """Like cells.connected(), but remembers the last area, because the highlight needs it for every mouse move."""
     global _filled
     size, stored, area = _filled
-    if size != scene_data.size or stored != scene_data.cells or number not in area:
-        area = cells.connected(scene_data.read_cells(), number, scene_data.size)
-        _filled = (scene_data.size, scene_data.cells, area)
+    if size != layer.size or stored != layer.cells or number not in area:
+        area = cells.connected(layer.read_cells(), number, layer.size)
+        _filled = (layer.size, layer.cells, area)
     return area
 
 
-def target(scene_data, tool, cell):
+def target(layer, tool, cell):
     """The numbers of the cells that a click on a cell is about."""
-    if tool.mode == "BRUSH":
-        return cells.numbers_inside(cells.brush(cell, tool.brush_size), scene_data.size)
-    numbers = cells.numbers_inside(cell, scene_data.size)
+    if tool.has_brush:
+        return cells.numbers_inside(cells.brush(cell, tool.brush_size), layer.size)
+    numbers = cells.numbers_inside(cell, layer.size)
     if tool.mode == "FILL" and len(numbers):
-        return _connected(scene_data, numbers[0])
+        return _connected(layer, numbers[0])
     return numbers
 
 
-class HEXGRID_OT_paint(bpy.types.Operator):
-    bl_idname = "hex_grid.paint"
+class KGAMES_OT_paint(bpy.types.Operator):
+    bl_idname = "k_games.paint"
     bl_label = "Hex Paint"
-    bl_description = "Paint the cells of the hex grid"
+    bl_description = "Paint the cells of the active hex layer"
     bl_options = {"UNDO"}
 
     pick: BoolProperty(
@@ -66,75 +71,85 @@ class HEXGRID_OT_paint(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return ui.can_change_grid(context) and context.region_data is not None
+        return ui.can_change(context) and context.region_data is not None
 
     def invoke(self, context, event):
-        scene_data = context.scene.hex_grid
-        tool = context.window_manager.hex_grid_tool
-        if not scene_data.exists:
-            self.report({"INFO"}, "There's no hex grid yet. Create one in the k-games tab of the sidebar (N)")
-            return {"CANCELLED"}
-        if not scene_data.object.visible_in_viewport_get(context.space_data):
-            self.report({"INFO"}, "The hex grid is hidden")
+        scene_data = context.scene.k_games
+        tool = context.window_manager.k_games_tool
+        problem = self.problem(context)
+        if problem:
+            self.report({"INFO"}, problem)
             return {"CANCELLED"}
 
+        layer = scene_data.active_layer
         cell = self.cell_under_pointer(context, event)
         if self.pick or tool.mode == "PICK":
             return self.pick_color(context, cell)
-        self.color = tool.color_in(scene_data.palette)
+        self.color = data.EMPTY if tool.mode == "ERASE" else tool.color_in(scene_data.palette)
         if tool.mode == "FILL":
-            changed = cell is not None and grid.paint(context.scene, target(scene_data, tool, cell), self.color)
+            numbers = target(layer, tool, cell) if cell is not None else ()
+            changed = len(numbers) and layers.paint(context.scene, layer, numbers, self.color)
             return {"FINISHED"} if changed else {"CANCELLED"}
 
-        self.before = scene_data.cells
+        self.before = layer.cells
         self.last_cell = None
         self.stroke_to(context, cell)
         context.window_manager.modal_handler_add(self)
         return {"RUNNING_MODAL"}
 
     def modal(self, context, event):
-        scene_data = context.scene.hex_grid
+        layer = context.scene.k_games.active_layer
         if event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
             self.stroke_to(context, self.cell_under_pointer(context, event))
         elif event.type == "LEFTMOUSE" and event.value == "RELEASE":
             # Only a finished operator makes an undo step, so a stroke that changed nothing doesn't.
-            return {"FINISHED"} if scene_data.cells != self.before else {"CANCELLED"}
+            return {"FINISHED"} if layer.cells != self.before else {"CANCELLED"}
         elif event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
-            scene_data.cells = self.before
-            grid.set_cells(context.scene, scene_data.read_cells())
+            layer.cells = self.before
+            layers.set_cells(context.scene, layer, layer.read_cells())
             return {"CANCELLED"}
         return {"RUNNING_MODAL"}
 
+    def problem(self, context):
+        """Why painting isn't possible right now, or None."""
+        layer = context.scene.k_games.active_layer
+        if layer is None or layer.type != "HEX":
+            return "Add or choose a hex layer in the k-games tab of the sidebar (N)"
+        if context.scene.k_games.layer_in(context.space_data, "HEX") is None:
+            return "The layer is hidden"
+        return "The layer is locked" if layer.locked else None
+
     def cell_under_pointer(self, context, event):
         x, y = event.mouse_region_x, event.mouse_region_y
-        return cell_under(context.region, context.region_data, context.scene.hex_grid.scale, x, y)
+        return cell_under(context.region, context.region_data, context.scene.k_games.active_layer.scale, x, y)
 
     def stroke_to(self, context, cell):
         """Paints everything from the last position to this one, because a fast pointer skips cells."""
         if cell is not None:
-            scene_data = context.scene.hex_grid
-            brush_size = context.window_manager.hex_grid_tool.brush_size
+            layer = context.scene.k_games.active_layer
+            brush_size = context.window_manager.k_games_tool.brush_size
             path = cells.line(cell if self.last_cell is None else self.last_cell, cell)
-            path = path[cells.distance(path[:, 0], path[:, 1]) < scene_data.size + brush_size]
-            numbers = cells.numbers_inside(cells.brush(path, brush_size), scene_data.size)
+            path = path[cells.distance(path[:, 0], path[:, 1]) < layer.size + brush_size]
+            numbers = cells.numbers_inside(cells.brush(path, brush_size), layer.size)
             if len(numbers):
-                grid.paint(context.scene, numbers, self.color)
+                layers.paint(context.scene, layer, numbers, self.color)
         self.last_cell = cell
 
     def pick_color(self, context, cell):
-        scene_data = context.scene.hex_grid
-        tool = context.window_manager.hex_grid_tool
-        numbers = cells.numbers_inside(cell, scene_data.size) if cell is not None else ()
-        if len(numbers):
-            tool.color = scene_data.read_cells()[numbers[0]]
+        layer = context.scene.k_games.active_layer
+        tool = context.window_manager.k_games_tool
+        numbers = cells.numbers_inside(cell, layer.size) if cell is not None else ()
+        color = layer.read_cells()[numbers[0]] if len(numbers) else data.EMPTY
+        if color != data.EMPTY:
+            tool.color = color
             if tool.mode == "PICK":
                 tool.mode = "BRUSH"
         # The tool's settings aren't part of undo, so this mustn't make an undo step.
         return {"CANCELLED"}
 
 
-class HEXGRID_OT_resize_brush(bpy.types.Operator):
-    bl_idname = "hex_grid.resize_brush"
+class KGAMES_OT_resize_brush(bpy.types.Operator):
+    bl_idname = "k_games.resize_brush"
     bl_label = "Resize Hex Brush"
     bl_description = "Make the brush of the Hex Paint tool bigger or smaller"
     bl_options = {"INTERNAL"}
@@ -142,9 +157,8 @@ class HEXGRID_OT_resize_brush(bpy.types.Operator):
     step: IntProperty(default=1)
 
     def execute(self, context):
-        context.window_manager.hex_grid_tool.brush_size += self.step
+        context.window_manager.k_games_tool.brush_size += self.step
         return {"FINISHED"}
-
 
 # A ribbon along an edge has four points at each end, from one side to the other. The outer ones are transparent,
 # which makes the sides smooth. Between them are three strips of two triangles.
@@ -178,19 +192,21 @@ def draw_cell_highlight(context, xy):
     if not preferences.cell_highlight:
         return
     region, region_3d = context.region, context.region_data
-    scene_data = context.scene.hex_grid
-    if region_3d is None or region.type != "WINDOW" or not scene_data.is_visible_in(context.space_data):
+    if region_3d is None or region.type != "WINDOW":
         return
-    cell = cell_under(region, region_3d, scene_data.scale, xy[0] - region.x, xy[1] - region.y)
+    layer = context.scene.k_games.layer_in(context.space_data, "HEX")
+    if layer is None or layer.locked:
+        return
+    cell = cell_under(region, region_3d, layer.scale, xy[0] - region.x, xy[1] - region.y)
     if cell is None:
         return
-    numbers = target(scene_data, context.window_manager.hex_grid_tool, cell)
+    numbers = target(layer, context.window_manager.k_games_tool, cell)
     if not len(numbers):
         return
 
-    outline = cells.outline(numbers, scene_data.size)
+    outline = cells.outline(numbers, layer.size)
     points = np.zeros((len(outline), 2, 4))
-    points[..., :2] = outline * scene_data.scale
+    points[..., :2] = outline * layer.scale
     points[..., 3] = 1
     points = points @ np.array(region_3d.perspective_matrix).T
     depth = points[..., 3:]
@@ -217,25 +233,25 @@ def draw_cell_highlight(context, xy):
 class HexPaintTool(bpy.types.WorkSpaceTool):
     bl_space_type = "VIEW_3D"
     bl_context_mode = "OBJECT"
-    bl_idname = "hex_grid.paint_tool"
+    bl_idname = "k_games.hex_paint"
     bl_label = "Hex Paint"
     bl_description = (
-        "Paint the cells of the hex grid.\n"
+        "Paint the cells of the active hex layer.\n"
         "\u2022 Ctrl-click picks up the color of a cell.\n"
         "\u2022 [ and ] change the size of the brush"
     )
     bl_icon = "brush.sculpt.paint"
     bl_cursor = "PAINT_CROSS"
     bl_keymap = (
-        ("hex_grid.paint", {"type": "LEFTMOUSE", "value": "PRESS"}, None),
-        ("hex_grid.paint", {"type": "LEFTMOUSE", "value": "PRESS", "ctrl": True}, {"properties": [("pick", True)]}),
+        ("k_games.paint", {"type": "LEFTMOUSE", "value": "PRESS"}, None),
+        ("k_games.paint", {"type": "LEFTMOUSE", "value": "PRESS", "ctrl": True}, {"properties": [("pick", True)]}),
         (
-            "hex_grid.resize_brush",
+            "k_games.resize_brush",
             {"type": "LEFT_BRACKET", "value": "PRESS", "repeat": True},
             {"properties": [("step", -1)]},
         ),
         (
-            "hex_grid.resize_brush",
+            "k_games.resize_brush",
             {"type": "RIGHT_BRACKET", "value": "PRESS", "repeat": True},
             {"properties": [("step", 1)]},
         ),
@@ -271,7 +287,7 @@ def put_tool_away():
                         bpy.ops.wm.tool_set_by_id(name=default)
 
 
-CLASSES = (HEXGRID_OT_paint, HEXGRID_OT_resize_brush)
+CLASSES = (KGAMES_OT_paint, KGAMES_OT_resize_brush)
 
 
 def register():

@@ -176,30 +176,6 @@ def corner_points(size):
     middles = np.stack([2 * q + r, 3 * r], 1)
     return _frozen((middles[:, None] + CORNERS[None]) * (SQRT3 / 2, 0.5))
 
-@functools.lru_cache(maxsize=4)
-def mesh_arrays(size):
-    """The vertices (n, 3) and triangles (m, 3) of the grid.
-
-    Vertex i is the middle of cell i, and triangles 6 * i to 6 * i + 5 belong to cell i. Each triangle starts
-    with the middle. Neighboring cells share their corners.
-    """
-    q, r = coordinates(size).T
-    count = len(q)
-    middles = np.stack([2 * q + r, 3 * r], 1)
-    corners = (middles[:, None] + CORNERS[None]).reshape(-1, 2)
-    # Whole numbers, so that the shared corners are exactly equal.
-    keys = (corners[:, 0] + 4 * size) * (16 * size) + corners[:, 1] + 4 * size
-    _, first, corner_of = np.unique(keys, return_index=True, return_inverse=True)
-    corner_of = corner_of.reshape(count, 6) + count
-
-    points = np.concatenate([middles, corners[first]]) * (SQRT3 / 2, 0.5)
-    vertices = np.zeros((len(points), 3), np.float32)
-    vertices[:, :2] = points
-    middle = np.repeat(np.arange(count)[:, None], 6, 1)
-    triangles = np.stack([middle, corner_of, np.roll(corner_of, -1, 1)], 2).reshape(-1, 3).astype(np.int32)
-    return _frozen(vertices), _frozen(triangles)
-
-
 def _edge_points(numbers, edges, size):
     """The two ends of an edge of each given cell. Edge i is from corner i to corner i + 1."""
     q, r = coordinates(size)[numbers].T

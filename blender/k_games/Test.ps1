@@ -38,8 +38,7 @@ try {
     $tests = [ordered] @{
         'test_cells.py' = @('--background')
         'test_fills.py' = @('--background')
-        'test_grid.py' = @('--background')
-        'test_export.py' = @('--background')
+        'test_layers.py' = @('--background')
     }
     if (-not $NoWindow) { $tests['test_window.py'] = $window }
 

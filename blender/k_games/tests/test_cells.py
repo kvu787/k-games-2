@@ -109,18 +109,6 @@ class CellsTest(unittest.TestCase):
                 self.assertAlmostEqual(area, count * 1.5 * cells.SQRT3 * scale**2)
         self.assertEqual(len(cells.color_outlines(np.full(7, -1), 2, 1).edges), 0)
 
-    def test_mesh(self):
-        for size in SIZES:
-            count = cells.cell_count(size)
-            vertices, triangles = cells.mesh_arrays(size)
-            self.assertEqual(len(vertices), count + 6 * size**2)
-            self.assertEqual(len(triangles), 6 * count)
-            np.testing.assert_allclose(vertices[:count, :2], middles(size), atol=1e-4)
-            np.testing.assert_array_equal(vertices[:, 2], 0)
-            np.testing.assert_array_equal(triangles[:, 0], np.repeat(np.arange(count), 6))
-            a, b, c = (vertices[triangles[:, i]] for i in range(3))
-            # All triangles face up and have the same size.
-            np.testing.assert_allclose(np.cross(b - a, c - a), np.tile((0, 0, cells.SQRT3 / 2), (6 * count, 1)), atol=1e-3)
 
 result = unittest.TextTestRunner(sys.stdout, verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(CellsTest))
 print("ALL PASSED" if result.wasSuccessful() else "SOME FAILED")

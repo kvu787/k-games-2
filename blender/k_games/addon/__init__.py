@@ -1,17 +1,19 @@
-"""k-games: make a flat hex grid and paint its cells.
+"""k-games: draw a flat picture with layers.
 
-    cells.py             The math of the grid
+    cells.py             The math of hex grids
     fills.py             The math of overlapping shapes
     data.py              What's stored in the scene
-    grid.py              Makes the object, mesh and materials from that, and repairs them
+    layers.py            What the buttons and tools do with it
+    hexes.py             What hex layers look like
+    picture.py           Shows the layers with a Grease Pencil object, and repairs it
     ui.py                The tab in the sidebar
     paint.py             The Hex Paint tool
     grid_highlight.py    The lines around all cells
 """
 
-from . import data, grid, grid_highlight, paint, ui
+from . import data, grid_highlight, paint, picture, ui
 
-MODULES = (data, ui, paint, grid_highlight, grid)
+MODULES = (data, ui, paint, grid_highlight, picture)
 
 
 def register():
