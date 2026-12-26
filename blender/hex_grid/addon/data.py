@@ -184,6 +184,12 @@ class HexGridPreferences(bpy.types.AddonPreferences):
 
     bl_idname = __package__
 
+    cell_highlight: BoolProperty(
+        name="Cell Highlight",
+        description="Show a line around the cells that a click changes",
+        default=True,
+        update=_preferences_changed,
+    )
     # The shader takes a color like it's on the screen, so this has the same subtype as the swatches.
     cell_highlight_color: FloatVectorProperty(
         name="Cell Highlight Color",

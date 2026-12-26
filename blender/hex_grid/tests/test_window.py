@@ -306,6 +306,7 @@ def steps():
     check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
 
     print("== Cell highlight", flush=True)
+    check("it's on at first", preferences().cell_highlight, True)
     # In the sky, because Blender also changes the border of the area that has the pointer.
     viewport = region(view)
     sky = viewport.x + viewport.width * 0.4, viewport.y + viewport.height * 0.85
@@ -332,6 +333,13 @@ def steps():
     check("typing a thickness changes it", preferences().cell_highlight_thickness, 7)
     preferences().property_unset("cell_highlight_color")
     preferences().property_unset("cell_highlight_thickness")
+    for is_on, edges in ((False, 0), (True, 6)):
+        yield from click(in_sidebar(0.1, 236))
+        check(f"clicking the checkbox turns it {'on' if is_on else 'off'}", preferences().cell_highlight, is_on)
+        event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
+        yield 0.4
+        pixels = screenshot(f"3_highlight_{'on' if is_on else 'off'}")
+        check(f"then {edges} edges of the cell have a line", highlighted_edges(FREE_CELL, pixels), edges)
 
     print("== Grid highlight", flush=True)
     in_viewport = np.s_[viewport.y : viewport.y + viewport.height, viewport.x : sidebar.x]

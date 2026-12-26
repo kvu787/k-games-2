@@ -174,6 +174,9 @@ def ribbons(edges, following, thickness):
 
 def draw_cell_highlight(context, xy):
     """Draws a line around the cells that a click would paint. xy is in pixels of the window."""
+    preferences = data.preferences()
+    if not preferences.cell_highlight:
+        return
     region, region_3d = context.region, context.region_data
     scene_data = context.scene.hex_grid
     if region_3d is None or region.type != "WINDOW" or not scene_data.is_visible_in(context.space_data):
@@ -194,7 +197,6 @@ def draw_cell_highlight(context, xy):
     edges = (points[..., :2] / np.maximum(depth, 1e-6) + 1) / 2 * (region.width, region.height)
     edges += (region.x, region.y)
 
-    preferences = data.preferences()
     thickness = preferences.cell_highlight_thickness * context.preferences.system.ui_scale
     ribbon = ribbons(edges, cells.next_edges(outline), thickness)
     ribbon = ribbon[(depth > 1e-6).all((1, 2))]  # The others are behind the view.

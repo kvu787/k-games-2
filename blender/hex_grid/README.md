@@ -18,8 +18,8 @@ In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create He
 - **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
 - **Scale** is the distance from the center to a corner of every cell. At 2 m, a cell is 4 m from corner to opposite corner.
 - **Palette**: click a color to paint with it. Below the palette, change it with the color picker, a hex value, or exact RGB values. All cells with that color change too. If you remove a color, its cells get the first one.
-- **Cell Highlight** is the line around the cells under the pointer.
-- **Grid Highlight** shows lines around all cells. Click the checkbox to turn it on or off. The lines only appear in the viewport, not in renders and exports, and other objects cover them. Turning off Blender's viewport overlays hides them too.
+- **Cell Highlight** shows a line around the cells under the pointer. Click the checkbox to turn it on or off.
+- **Grid Highlight** shows lines around all cells, and has a checkbox too. The lines only appear in the viewport, not in renders and exports, and other objects cover them. Turning off Blender's viewport overlays hides them too.
 - The settings of both highlights belong to Blender's preferences, so they're the same in all files. The thickness is in pixels, so if you zoom out far enough, the lines of the grid highlight cover the cells.
 - **Hide Hex Grid** only hides it in the viewport. It still renders and exports.
 
