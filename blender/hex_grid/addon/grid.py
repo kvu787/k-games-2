@@ -70,6 +70,8 @@ COLOR_SETTINGS = (
 )
 
 _is_writing = False
+# The session_uid of the mesh that was just painted, until the next update, which is when Blender reports that.
+_painted_mesh = None
 
 
 @contextlib.contextmanager
@@ -165,10 +167,12 @@ def paint(scene, numbers, color):
 
 
 def set_cells(scene, colors):
+    global _painted_mesh
     data = scene.hex_grid
     with _writing():
         data.write_cells(colors)
         _write_face_colors(data)
+    _painted_mesh = data.mesh.session_uid
 
 
 def wrong_color_settings(scene):
@@ -471,13 +475,17 @@ def _can_repair(scene):
 
 @persistent
 def _on_update(scene, depsgraph):
+    global _painted_mesh
+    painted_mesh, _painted_mesh = _painted_mesh, None
     if not _can_repair(scene):
         return
     data = scene.hex_grid
     mesh_changed = any(
         update.is_updated_geometry and update.id.original in (data.object, data.mesh) for update in depsgraph.updates
     )
-    repair(scene, check_mesh=mesh_changed)
+    # Right after painting, the mesh is right, and comparing a big one takes much longer than painting it.
+    is_only_painted = data.mesh is not None and data.mesh.session_uid == painted_mesh
+    repair(scene, check_mesh=mesh_changed and not is_only_painted)
 
 
 @persistent

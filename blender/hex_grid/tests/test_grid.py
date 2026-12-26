@@ -5,6 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 import bpy
 import numpy as np
@@ -405,6 +406,22 @@ class GridTest(unittest.TestCase):
             bpy.ops.object.mode_set(mode=mode)
             for name in names:
                 self.assertEqual(getattr(bpy.ops.hex_grid, name).poll(), is_on, f"{name} in {mode}")
+
+    def test_painting_does_not_compare_the_whole_mesh(self):
+        self.create(3)
+        update()
+        with unittest.mock.patch.object(grid, "_repair_mesh", wraps=grid._repair_mesh) as repair_mesh:
+            for color in (1, 2, 1):
+                grid.paint(bpy.context.scene, np.arange(7), color)
+                update()
+            repair_mesh.assert_not_called()
+            # But a change by something else right after that gets noticed.
+            data().object.data.vertices[3].co.z = 1
+            data().object.data.update()
+            update()
+            repair_mesh.assert_called()
+        update()
+        self.assert_grid_is_right()
 
     def test_never_becomes_the_active_object(self):
         self.create()
