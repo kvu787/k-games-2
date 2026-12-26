@@ -69,6 +69,9 @@ class CellsTest(unittest.TestCase):
             np.testing.assert_allclose(np.linalg.norm(outline[:, 0] - outline[:, 1], axis=1), 1)
             _points, times = np.unique(outline.reshape(-1, 2).round(6), axis=0, return_counts=True)
             self.assertEqual(set(times), {2})
+            following = cells.next_edges(outline)
+            np.testing.assert_array_equal(outline[following, 0], outline[:, 1])
+            self.assertEqual(sorted(following), list(range(edges)))
 
     def test_mesh(self):
         for size in SIZES:

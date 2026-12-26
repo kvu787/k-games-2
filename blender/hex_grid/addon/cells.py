@@ -124,7 +124,10 @@ def connected(colors, start, size):
 
 
 def outline(numbers, size):
-    """The edges around a group of cells, as pairs of points: (edges, 2, 2)."""
+    """The edges around a group of cells, as pairs of points: (edges, 2, 2).
+
+    They all go the same way around, so exactly one edge ends and exactly one starts at each of their points.
+    """
     inside = np.zeros(cell_count(size) + 1, bool)
     inside[numbers] = True
     inside[-1] = False  # This is where the -1 of neighbor_numbers() ends up.
@@ -133,6 +136,14 @@ def outline(numbers, size):
     center = np.stack([2 * q + r, 3 * r], 1)
     points = np.stack([center + CORNERS[edge], center + CORNERS[(edge + 1) % 6]], 1)
     return points * (SQRT3 / 2, 0.5)
+
+
+def next_edges(outline):
+    """For each edge of an outline, the place of the edge that starts where it ends."""
+    starts, ends = np.lexsort(outline[:, 0].T), np.lexsort(outline[:, 1].T)
+    following = np.empty(len(outline), np.int64)
+    following[ends] = starts
+    return following
 
 
 @functools.lru_cache(maxsize=4)
