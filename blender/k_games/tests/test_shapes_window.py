@@ -48,13 +48,6 @@ def ctrl_right_click(position):
     yield 0.3
 
 
-def color_at(pixels, x, y):
-    """The palette number of what's at a place in the picture, or the RGB if it isn't in the palette."""
-    x, y = pixel_of(x, y)
-    rgb = tuple(pixels[int(y), int(x)].tolist())
-    return next((number for number, color in enumerate(data().palette) if tuple(color.rgb) == rgb), rgb)
-
-
 def steps():
     yield 1.0
     view = area("VIEW_3D")

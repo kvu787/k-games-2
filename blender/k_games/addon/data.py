@@ -39,6 +39,7 @@ NOT_ANIMATED = set()
 LAYER_TYPES = (
     ("HEX", "Hex", "A hex grid with cells to paint", "MESH_GRID", 0),
     ("VECTOR", "Vector", "Shapes with any outline, made of curves or meshes", "OUTLINER_OB_CURVE", 1),
+    ("TRACK", "Track", "A road made of NURBS curves, with barriers along its edges", "CURVE_NCIRCLE", 2),
 )
 
 
@@ -179,6 +180,50 @@ class KGamesLayer(bpy.types.PropertyGroup):
 
     # Has the objects that the layer is made of.
     collection: PointerProperty(type=bpy.types.Collection)
+
+    # ---- Only for track layers
+
+    barrier_width: FloatProperty(
+        name="Barrier Width",
+        description="How far the barriers reach away from the road",
+        subtype="DISTANCE",
+        default=1.5,
+        min=0.001,
+        max=10000,
+        soft_min=0.1,
+        soft_max=10,
+        options=NOT_ANIMATED,
+        update=_picture_changed,
+    )
+    barrier_length: FloatProperty(
+        name="Barrier Length",
+        description="About how long each barrier is. Around every curve, there's an even number of them, and all are "
+        "equally long, so this picks the closest length that works out",
+        subtype="DISTANCE",
+        default=15,
+        min=0.001,
+        max=10000,
+        soft_min=1,
+        soft_max=100,
+        options=NOT_ANIMATED,
+        update=_picture_changed,
+    )
+    precision: FloatProperty(
+        name="Precision",
+        description="How far the straight lines of the road and the barriers may be away from the exact curves",
+        subtype="DISTANCE",
+        default=0.001,
+        min=0.0001,
+        max=1000,
+        soft_max=0.1,
+        precision=4,
+        options=NOT_ANIMATED,
+        update=_picture_changed,
+    )
+    # Places in the palette. The barriers alternate between two colors.
+    road_color: IntProperty(options=NOT_ANIMATED, update=_picture_changed)
+    barrier_color_1: IntProperty(options=NOT_ANIMATED, update=_picture_changed)
+    barrier_color_2: IntProperty(options=NOT_ANIMATED, update=_picture_changed)
 
     @property
     def has_objects(self):

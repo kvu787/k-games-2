@@ -4,27 +4,61 @@ import bpy
 import bpy.utils.previews
 from bpy.props import EnumProperty, IntProperty
 
-from . import data, layers, picture, vector
+from . import data, layers, picture, track
 
-NEW_SHAPES = (
-    ("PEN", "Curve", "Draw the outline of a new shape as a curve. Click the first point again to close it", "CURVE_BEZCURVE"),
-    ("CIRCLE", "Circle", "Add a round shape at the 3D cursor, and edit its curve", "CURVE_BEZCIRCLE"),
-    ("MESH", "Mesh", "Make a new shape out of vertices, edges and faces", "EDITMODE_HLT"),
-)
+# What the buttons add, by type of layer.
+NEW_SHAPES = {
+    "VECTOR": (
+        (
+            "PEN",
+            "Curve",
+            "Draw the outline of a new shape as a curve. Click the first point again to close it",
+            "CURVE_BEZCURVE",
+        ),
+        ("CIRCLE", "Circle", "Add a round shape at the 3D cursor, and edit its curve", "CURVE_BEZCIRCLE"),
+        ("MESH", "Mesh", "Make a new shape out of vertices, edges and faces", "EDITMODE_HLT"),
+    ),
+    "TRACK": (
+        (
+            "RING",
+            "Island",
+            "Add a round NURBS curve at the 3D cursor, and edit it. The largest curve of the layer is the edge of the "
+            "road, and all others are islands",
+            "CURVE_NCIRCLE",
+        ),
+    ),
+}
 ARRANGE = (
     ("TOP", "Bring to Top", "Put the selected shapes on top of all other shapes in the layer", "TRIA_UP_BAR"),
     ("UP", "Raise", "Move the selected shapes up by one", "TRIA_UP"),
     ("DOWN", "Lower", "Move the selected shapes down by one", "TRIA_DOWN"),
     ("BOTTOM", "Send to Bottom", "Put the selected shapes below all other shapes in the layer", "TRIA_DOWN_BAR"),
 )
-# What to do in Edit Mode, by mode.
+TRACK_PARTS = (
+    ("road_color", "Road", "Give the road the selected palette color"),
+    ("barrier_color_1", "Barrier 1", "Give every second barrier the selected palette color, starting with the first one"),
+    ("barrier_color_2", "Barrier 2", "Give the other barriers the selected palette color"),
+)
+# What to do in Edit Mode, by type of layer and mode.
 EDIT_HINTS = {
-    "EDIT_CURVE": ("Curve Pen tool:", "Click to add a point", "Drag to bend the curve", "Click the first point to close it"),
-    "EDIT_MESH": ("Ctrl + right-click adds a vertex", "F connects or fills what's selected"),
+    ("VECTOR", "EDIT_CURVE"): (
+        "Curve Pen tool:",
+        "Click to add a point",
+        "Drag to bend the curve",
+        "Click the first point to close it",
+    ),
+    ("VECTOR", "EDIT_MESH"): ("Ctrl + right-click adds a vertex", "F connects or fills what's selected"),
+    ("TRACK", "EDIT_CURVE"): (
+        "Select points, and press G to move them",
+        "To add a point, select two neighbors,",
+        "right-click and choose Subdivide",
+        "X deletes points",
+    ),
 }
 MAX_WARNINGS = 5
 
 _icons = None
+
 
 def _icon(color):
     """A square of the given palette color."""
@@ -41,11 +75,10 @@ def can_change(context):
     return context.mode == "OBJECT"
 
 
-def open_vector_layer(context):
-    """The active layer, if it's a vector layer that can be changed."""
+def open_layer(context, *types):
+    """The active layer, if it has one of these types and can be changed."""
     layer = context.scene.k_games.active_layer
-    is_open = layer is not None and layer.type == "VECTOR" and layer.visible and not layer.locked
-    return layer if is_open else None
+    return layer if layer is not None and layer.type in types and layer.visible and not layer.locked else None
 
 
 class _Button:
@@ -125,6 +158,29 @@ class KGAMES_OT_fix_color_settings(_Button, bpy.types.Operator):
     def execute(self, context):
         picture.fix_color_settings(context.scene)
         return {"FINISHED"}
+
+
+# ---- Tracks
+
+
+class KGAMES_OT_set_track_color(bpy.types.Operator):
+    bl_idname = "k_games.set_track_color"
+    bl_label = "Set Track Color"
+    bl_options = {"UNDO"}
+
+    part: EnumProperty(items=TRACK_PARTS)
+
+    @classmethod
+    def description(cls, _context, properties):
+        return next(text for name, _label, text in TRACK_PARTS if name == properties.part)
+
+    @classmethod
+    def poll(cls, context):
+        return can_change(context) and open_layer(context, "TRACK") is not None
+
+    def execute(self, context):
+        color = context.window_manager.k_games_tool.color_in(context.scene.k_games.palette)
+        return {"FINISHED"} if layers.set_track_color(context.scene, self.part, color) else {"CANCELLED"}
 
 
 # ---- Palette
@@ -292,23 +348,49 @@ class KGAMES_PT_active_layer(_LayerPanel, bpy.types.Panel):
         row.active = tool.has_brush
         row.prop(tool, "brush_size")
 
-
     def draw_vector(self, context, layout, layer):
-        if context.mode in EDIT_HINTS:
-            column = layout.column(align=True)
-            for hint in EDIT_HINTS[context.mode]:
-                column.label(text=hint)
-            layout.operator("object.editmode_toggle", text="Done", icon="CHECKMARK")
+        if self.draw_edit_mode(context, layout, layer):
             return
-        column = layout.column(align=True)
-        for name, label, _text, icon in NEW_SHAPES:
-            column.operator("k_games.add_shape", text=f"Add {label}", icon=icon).kind = name
+        self.draw_new_shapes(layout, layer)
         row = layout.row(align=True)
         for name, _label, _text, icon in ARRANGE:
             row.operator("k_games.arrange_shapes", text="", icon=icon).where = name
-        self.draw_warnings(layout, vector.warnings(layer))
+        self.draw_warnings(layout, layer)
 
-    def draw_warnings(self, layout, warnings):
+    def draw_track(self, context, layout, layer):
+        if not self.draw_edit_mode(context, layout, layer):
+            self.draw_new_shapes(layout, layer)
+            column = layout.column(align=True)
+            for name in ("barrier_width", "barrier_length", "precision"):
+                column.prop(layer, name)
+            palette = context.scene.k_games.palette
+            column = layout.column(align=True)
+            for name, label, _text in TRACK_PARTS:
+                icon = _icon(palette[getattr(layer, name)])
+                column.operator("k_games.set_track_color", text=label, icon_value=icon).part = name
+        # Also in Edit Mode, because that's when these go wrong.
+        self.draw_warnings(layout, layer)
+
+    def draw_edit_mode(self, context, layout, layer):
+        """Shows what to do in Edit Mode. Returns False in other modes."""
+        hints = EDIT_HINTS.get((layer.type, context.mode))
+        if hints is None:
+            return False
+        column = layout.column(align=True)
+        for hint in hints:
+            column.label(text=hint)
+        layout.operator("object.editmode_toggle", text="Done", icon="CHECKMARK")
+        return True
+
+    def draw_new_shapes(self, layout, layer):
+        column = layout.column(align=True)
+        for name, label, _text, icon in NEW_SHAPES[layer.type]:
+            if name == "RING" and not track.has_road(layer):
+                label = "Road"
+            column.operator("k_games.add_shape", text=f"Add {label}", icon=icon).kind = name
+
+    def draw_warnings(self, layout, layer):
+        warnings = picture.CONTENTS[layer.type].warnings(layer)
         if not warnings:
             return
         box = layout.box().column(align=True)
@@ -369,6 +451,7 @@ CLASSES = (
     KGAMES_OT_remove_layer,
     KGAMES_OT_move_layer,
     KGAMES_OT_fix_color_settings,
+    KGAMES_OT_set_track_color,
     KGAMES_OT_select_color,
     KGAMES_OT_add_color,
     KGAMES_OT_remove_color,

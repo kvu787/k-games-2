@@ -6,9 +6,11 @@
     layers.py            What the buttons and tools do with it
     hexes.py             What hex layers look like
     vector.py            What vector layers look like
-    objects.py           The Blender objects that vector layers are made of
+    track.py             What track layers look like
+    objects.py           The Blender objects that vector and track layers are made of
     splines.py           Turns Blender's curves into points
     nurbs.py             The math of NURBS curves
+    barriers.py          The math of track barriers
     picture.py           Shows the layers with a Grease Pencil object, and repairs it
     repairs.py           Helps with repairing
     export.py            Puts the picture into glTF files

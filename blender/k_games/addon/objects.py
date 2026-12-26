@@ -38,7 +38,8 @@ CURVE_STATE = {
     "taper_object": None,
 }
 
-KINDS = {"MESH", "CURVE"}
+# What each type of layer can be made of.
+KINDS = {"VECTOR": {"MESH", "CURVE"}, "TRACK": {"CURVE"}}
 # Moving points in one of these can take a while, and changing them at the same time would disturb it.
 MODAL = ("TRANSFORM_OT_", "MESH_OT_", "CURVE_OT_", "OBJECT_OT_")
 
@@ -46,8 +47,8 @@ _numbers = itertools.count(1)
 # When an object or its data last changed, by session_uid.
 _changes = {}
 _everything_changed = 0
-# What read() returned last, by the session_uid of the object, with the key that it had then.
-_read = {}
+# What remember() returned last, by session_uid, with the key that it had then.
+_remembered = {}
 
 
 # ---- What changed
@@ -65,7 +66,7 @@ def note_everything():
     global _everything_changed
     _everything_changed = next(_numbers)
     _changes.clear()
-    _read.clear()
+    _remembered.clear()
 
 
 def key(object):
@@ -79,6 +80,15 @@ def key(object):
     )
 
 
+def remember(datablock, key, make):
+    """What make() returned before, or its new result if the key isn't the same anymore."""
+    known, result = _remembered.get(datablock.session_uid, (None, None))
+    if known != key:
+        result = make()
+        _remembered[datablock.session_uid] = key, result
+    return result
+
+
 # ---- Reading
 
 
@@ -86,21 +96,18 @@ def in_layer(layer):
     """All usable objects of a layer."""
     if layer.collection is None:
         return []
-    return [object for object in layer.collection.all_objects if object.type in KINDS]
+    return [object for object in layer.collection.all_objects if object.type in KINDS[layer.type]]
 
 
 def unusable_in_layer(layer):
-    return [object for object in layer.collection.all_objects if object.type not in KINDS] if layer.collection else []
+    if layer.collection is None:
+        return []
+    return [object for object in layer.collection.all_objects if object.type not in KINDS[layer.type]]
 
 
 def read(object):
     """The filled areas of an object, as Fills. A curve has one area, and a mesh has one for each face."""
-    wanted = key(object)
-    known, fills = _read.get(object.session_uid, (None, None))
-    if known != wanted:
-        fills = _read_curve(object) if object.type == "CURVE" else _read_mesh(object)
-        _read[object.session_uid] = wanted, fills
-    return fills
+    return remember(object, key(object), lambda: _read_curve(object) if object.type == "CURVE" else _read_mesh(object))
 
 
 def to_world(object, points):

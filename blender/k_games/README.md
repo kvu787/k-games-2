@@ -61,6 +61,21 @@ Shapes are always at height 0. If something moves them up or tilts them, they go
 
 While a vector layer is active, every new mesh and curve becomes a shape. To add a 3D object instead, make a hex layer active first, or select another collection in the Outliner.
 
+## Track layers
+
+A track is made of closed NURBS curves. The largest one is the edge of the road, and all others are islands in it. The barriers appear by themselves along every curve, on the side away from the road, and follow while you edit. A new track is a simple ring.
+
+- To change a curve, select it and press `Tab`. The **Shape Select** tool also works here: click the road, or inside an island. Move points with `G`. To add one, select two neighbors, right-click and choose **Subdivide**.
+- **Add Island** adds a small round curve at the 3D cursor. You can also add NURBS curves in any other way that Blender has. They have to be closed, and their order has to be 3 or higher.
+- **Barrier Width** is how far the barriers reach away from the road. It stays the same if you scale a curve.
+- **Barrier Length** is about how long each barrier is. All barriers along a curve are equally long, measured on the edge of the road, and there's always an even number of them so that the colors take turns. The add-on picks the closest length that works out.
+- **Precision** is how far the road and the barriers may be away from the exact curves. The outer edge of the barriers follows the exact offset of the NURBS curve. A smaller number makes more points.
+- **Road**, **Barrier 1** and **Barrier 2** give that part the selected palette color.
+
+In bends that are tighter than the barriers are wide, the barriers fill everything that's within their width, and cover each other. They never cover the road.
+
+The tab warns you about sharp corners, curves that cross, islands outside of the road or inside of each other, and curves that can't be part of a track.
+
 ## Highlights
 
 - **Cell Highlight** shows a line around the cells that a click changes, even if another object is in front of them.
@@ -70,7 +85,7 @@ The settings of both belong to Blender's preferences, so they're the same in all
 
 ## Export
 
-File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh called `k-games`, without overlaps: where layers or shapes cover each other, only the topmost color is there. Each color is one unlit material. The objects of vector layers stay out of the file, and everything else in the scene exports as usual.
+File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh called `k-games`, without overlaps: where layers or shapes cover each other, only the topmost color is there. Each color is one unlit material. The objects of vector and track layers stay out of the file, and everything else in the scene exports as usual.
 
 - The **Selected Objects** option leaves the picture out, because it can't be selected.
 - Other formats aren't supported.
@@ -80,10 +95,11 @@ File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh 
 - Colors are exact in the viewport, in EEVEE and Workbench renders, and in glTF files.
 - For exact colors, adding the first layer sets the scene's view transform to Standard, resets the other color management settings, and turns off dithering. This also changes how other objects look, and removing the layers doesn't change it back. The tab warns you if one of these settings is different later.
 - Only the k-games tab and tools can change the picture. It can't be selected, and any other change to it gets undone right away.
-- Layers can't be animated, and modifiers have no effect on shapes.
+- Layers can't be animated, and modifiers have no effect on shapes and tracks.
 - Every scene has its own layers. A copy of a scene starts with a copy of them.
 - The viewport doesn't show anything beyond 1000 m by default. If a big picture gets cut off, raise **Clip End** in the sidebar's View tab.
 - Adding the first layer also turns on the **Selectable** filter in the Outliners, so they leave out the picture and everything else that can't be selected. Removing the last layer turns it off again, but only where the add-on turned it on.
+- A track needs gray, red and white. The first one adds the colors that the palette doesn't have yet.
 - Without the add-on, a file with layers still opens and looks the same, but nothing protects the picture, and it doesn't export. To find it in the Outliner, set the filter from **Selectable** back to **All**. Turning off or uninstalling the add-on only does that in the open file.
 - Painting gets slower on very big grids: at size 100, which is 29,701 cells, everything is still smooth, but at the maximum of 200, the picture only follows about 10 times per second.
 
@@ -95,4 +111,4 @@ File > Export > glTF 2.0 puts all visible layers into the file as one flat mesh 
 .\Test.ps1
 ```
 
-They install the add-on into a temporary Blender profile, so your own settings stay the same. Some of them click through everything in a Blender window. It opens on a hidden desktop, so you won't see it, and you can keep using the computer. That part takes about two minutes, and `-NoWindow` skips it.
+They install the add-on into a temporary Blender profile, so your own settings stay the same. Some of them click through everything in a Blender window. It opens on a hidden desktop, so you won't see it, and you can keep using the computer. That part takes two to three minutes, and `-NoWindow` skips it.

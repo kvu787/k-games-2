@@ -1,8 +1,9 @@
 """What the buttons, tools and properties do with the layers and the palette."""
 
+import bpy
 import numpy as np
 
-from . import data, objects, picture, vector
+from . import data, objects, picture, track, vector
 from .repairs import repair_materials
 
 START_PALETTE = ((76, 175, 80), (140, 140, 140), (33, 150, 243), (230, 195, 92))
@@ -16,8 +17,13 @@ MORE_COLORS = (
     (255, 255, 255),
     (33, 33, 33),
 )
+TRACK_COLORS = {
+    "road_color": START_PALETTE[1],
+    "barrier_color_1": (246, 30, 34),
+    "barrier_color_2": (246, 252, 255),
+}
 # What a copy of a layer has in common with the original, besides its type.
-COPIED = ("visible", "locked", "size", "scale", "cells")
+COPIED = ("visible", "locked", "size", "scale", "cells", "barrier_width", "barrier_length", "precision", *TRACK_COLORS)
 
 
 # ---- Layers
@@ -36,6 +42,12 @@ def add(scene, layer_type):
         label = next(label for name, label, *_ in data.LAYER_TYPES if name == layer_type)
         layer = _insert(scene_data, _free_name(scene_data, f"{label} Layer"), max(0, scene_data.active))
         layer.type = layer_type
+        if layer_type == "TRACK":
+            for part, rgb in TRACK_COLORS.items():
+                setattr(layer, part, _find_color(scene_data, rgb))
+            layer.collection = bpy.data.collections.new(layer.name)
+            for name, radius in (("Road", track.ROAD_RADIUS), ("Island", track.ISLAND_RADIUS)):
+                layer.collection.objects.link(track.new_ring(name, radius))
         picture.repair(scene)
         objects.make_active(scene)
     if is_first:
@@ -161,7 +173,31 @@ def arrange(context, where):
     return is_changed
 
 
+# ---- Tracks
+
+
+def set_track_color(scene, part, color):
+    """Gives the road or a barrier another color. Returns whether that changed anything."""
+    layer = scene.k_games.active_layer
+    if getattr(layer, part) == color:
+        return False
+    # This also updates the picture.
+    setattr(layer, part, color)
+    return True
+
+
 # ---- Palette
+
+
+def _find_color(scene_data, rgb):
+    """The place of a color in the palette. If it isn't there yet, it gets added."""
+    colors = [tuple(color.rgb) for color in scene_data.palette]
+    if rgb not in colors:
+        if len(colors) == data.MAX_COLORS:
+            return 0
+        scene_data.palette.add().rgb = rgb
+        return len(colors)
+    return colors.index(rgb)
 
 
 def add_color(scene):
@@ -183,6 +219,9 @@ def remove_color(scene, index):
         for layer in scene_data.layers:
             if layer.type == "HEX":
                 layer.write_cells(_without(layer.read_cells(), index))
+            if layer.type == "TRACK":
+                for part in TRACK_COLORS:
+                    setattr(layer, part, int(_without(getattr(layer, part), index)))
             for object in objects.in_layer(layer):
                 if object.type == "CURVE":
                     object.k_games.color = int(_without(object.k_games.color, index))

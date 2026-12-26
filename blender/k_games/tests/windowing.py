@@ -133,6 +133,13 @@ def pixel_of(x, y):
     return region(view).x + x, region(view).y + y
 
 
+def color_at(pixels, x, y):
+    """The palette number of what's at a place in the picture, or the RGB if it isn't in the palette."""
+    x, y = pixel_of(x, y)
+    rgb = tuple(pixels[int(y), int(x)].tolist())
+    return next((number for number, color in enumerate(data().palette) if tuple(color.rgb) == rgb), rgb)
+
+
 def run(steps):
     """Runs a generator that does the test, and yields how many seconds to wait until the next step."""
 

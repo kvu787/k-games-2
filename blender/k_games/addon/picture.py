@@ -14,7 +14,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Color, Matrix
 
-from . import hexes, objects, vector
+from . import hexes, objects, track, vector
 from .repairs import repair_materials, repair_name, repair_state
 
 NAME = "k-games"
@@ -92,7 +92,7 @@ COLOR_SETTINGS = (
 #     key(layer)         Something that's different whenever the layer looks different
 #     fills(layer)       What to show, as Fills
 #     outlines(layer)    The same for flatten(), as Outlines
-CONTENTS = {"HEX": hexes, "VECTOR": vector}
+CONTENTS = {"HEX": hexes, "VECTOR": vector, "TRACK": track}
 
 _is_writing = False
 # The session_uid of the Grease Pencil data that was just written, until Blender reports that with its next update.
@@ -318,7 +318,6 @@ def _repair_materials(scene_data):
     repair_materials(scene_data.object, scene_data)
 
 
-
 # ---- Drawings
 
 
@@ -427,6 +426,7 @@ def _repair_fill(material, rgb):
     repair_state(material.grease_pencil, FILL_STATE)
     if not _is_close(material.grease_pencil.fill_color, linear_rgba(rgb)):
         material.grease_pencil.fill_color = linear_rgba(rgb)
+
 
 def _make_unlit(material, rgb):
     repair_state(material, MATERIAL_STATE)
