@@ -49,7 +49,8 @@ try {
         $env:BLENDER_USER_RESOURCES = Join-Path $folder 'profile'
         $env:TEMP = $env:TMP = $folder
         $script = Join-Path $PSScriptRoot "tests\$($test.Key)"
-        $arguments = $test.Value + @('--python-exit-code', '1', '--python', $script)
+        # Without the crash handler, a crash ends Blender. With it, Blender waits for a click on a message nobody can see.
+        $arguments = $test.Value + @('--disable-crash-handler', '--python-exit-code', '1', '--python', $script)
         $output = Join-Path $folder 'output.txt'
         $errors = Join-Path $folder 'errors.txt'
         $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
