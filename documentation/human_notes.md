@@ -199,3 +199,44 @@ how performant can the rendering of a gui like this be:
   - single font and style
 - everything, including fonts, is rendered on the physical pixel grid
 - the application will use win32/winapi and can use any framework or low level stuff like d3d12 or directwrite.
+
+# perf stuff
+
+I'll go back to my original reports for the exact findings, so the list doesn't rely on memory.
+
+The report has the results. Now I'll check the lab code for what each variant did exactly, so the descriptions are accurate.
+
+Two last details to confirm before I write the list: which app each test used, and why the third-buffer result looked so odd.
+
+None of these changes were added to spin-car or cpp-demo, and I recommend against all of them. The numbers were measured on this machine on 2026-12-25 against the unmodified apps, which take about 0.18 ms per frame and 0.15 ms from input to screen. I ran most tests on cpp-demo only, but spin-car makes the same graphics calls.
+
+## CPU scheduling
+- **High QoS:** asks Windows to favor speed over power saving. It made no reliable difference, and neither app slowed down when unfocused.
+- **Above-normal or high process priority:** lets the app run ahead of other programs. It made no reliable difference.
+- **Realtime priority:** the extreme version of the same idea. I didn't test it, because Microsoft warns that very high priorities interfere with Windows itself.
+- **MMCSS:** Windows' priority boost for multimedia threads. I didn't test it, but it lowers the priority of threads that use too much CPU, and ours never sleeps.
+- **P-cores only:** keeps the app off the slower cores. It made no reliable difference.
+- **E-cores only:** 7% fewer fps and 11% more delay.
+- **Pinning to one core:** core 0 made no reliable difference. Core 1, which handles the GPU's interrupts, cost 12% fps and added 13% delay.
+- **Avoiding the GPU interrupt core:** 5-7% more fps with other programs open, but nothing reliable on a quiet machine. The right core also depends on the machine.
+
+## Frame timing
+- **Two frames in flight:** starts a frame before the GPU finishes the last one. 21-41% more fps, but 26-31% more delay.
+- **Not waiting for DXGI:** skips the wait for the swap chain to be ready. 8-10% more fps, but 22-27% more delay.
+- **Sleeping instead of polling:** uses less CPU while waiting for the GPU, but costs 9-13% fps and adds 8-14% delay.
+- **Third swap chain buffer with a two-frame queue\*:** 7% more fps but 29% more delay, from a single run.
+- **Signaling the fence before Present\*:** changes the order of two calls at the end of a frame. No reliable difference.
+
+## Drawing
+- **Recording the draw commands once:** reuses the same commands every frame. 4-10% more fps and slightly less delay, but it only works while the draw calls never change. This is the one to reconsider if the scene stays fixed.
+- **High GPU queue priority:** no reliable difference.
+- **Changing how the background is drawn:** compressing it, drawing it last or copying it\* made no reliable difference. Replacing it with a plain color\* gained only 2%, in a single run.
+- **Simplifying the meshes:** not tested. An older report put the car, sphere and depth clear at only about 0.008 ms per frame.
+
+\* Tested, but not in my earlier report.
+
+## Don't record these as rejected
+- **2,000 fps cap:** saves about 25 W on the GPU, but the image on screen is about 0.17 ms older on average.
+- **Faster startup:** decoding the background in parallel and removing the 1 ms sleeps saves about 18 ms in spin-car and 30 ms in cpp-demo.
+- **Not zero-filling cpp-demo's image buffer:** untested, and I'd expect a few milliseconds at most.
+- **Windows power plan and NVIDIA control panel settings:** untested, because they change your system.
