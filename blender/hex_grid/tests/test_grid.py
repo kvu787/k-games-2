@@ -482,6 +482,7 @@ class GridTest(unittest.TestCase):
         name = "bl_ext.user_default.hex_grid"
         bpy.ops.preferences.addon_disable(module=name)
         self.assertFalse(hasattr(bpy.types.Scene, "hex_grid"))
+        self.assertEqual(outliner_filters(), {"ALL"})
         self.assertEqual(len(bpy.data.objects["HexGrid"].data.polygons), 37 * 6)
         bpy.data.objects["HexGrid"].location.x = 1
         path = os.path.join(tempfile.gettempdir(), "without_add_on.blend")
@@ -492,6 +493,7 @@ class GridTest(unittest.TestCase):
         grid._check_open_file()
         np.testing.assert_array_equal(colors(), wanted)
         self.assert_grid_is_right()
+        self.assertEqual(outliner_filters(), {"SELECTABLE"})
 
     # ---- Outliner
 
