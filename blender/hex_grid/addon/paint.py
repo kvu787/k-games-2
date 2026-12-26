@@ -172,13 +172,14 @@ def ribbons(edges, following, thickness):
     return edges[:, :, None] + miters[:, :, None] * offsets[:, None]
 
 
-def draw_highlight(context, xy):
+def draw_cell_highlight(context, xy):
     """Draws a line around the cells that a click would paint. xy is in pixels of the window."""
+    preferences = data.preferences()
+    if not preferences.cell_highlight:
+        return
     region, region_3d = context.region, context.region_data
     scene_data = context.scene.hex_grid
-    if region_3d is None or region.type != "WINDOW" or not scene_data.exists or not scene_data.object:
-        return
-    if not scene_data.object.visible_in_viewport_get(context.space_data):
+    if region_3d is None or region.type != "WINDOW" or not scene_data.is_visible_in(context.space_data):
         return
     cell = cell_under(region, region_3d, scene_data.scale, xy[0] - region.x, xy[1] - region.y)
     if cell is None:
@@ -196,14 +197,13 @@ def draw_highlight(context, xy):
     edges = (points[..., :2] / np.maximum(depth, 1e-6) + 1) / 2 * (region.width, region.height)
     edges += (region.x, region.y)
 
-    preferences = data.preferences()
-    thickness = preferences.highlight_thickness * context.preferences.system.ui_scale
+    thickness = preferences.cell_highlight_thickness * context.preferences.system.ui_scale
     ribbon = ribbons(edges, cells.next_edges(outline), thickness)
     ribbon = ribbon[(depth > 1e-6).all((1, 2))]  # The others are behind the view.
     positions = np.zeros((ribbon.size // 2, 3), np.float32)
     positions[:, :2] = ribbon.reshape(-1, 2)
     colors = np.empty((len(positions), 4), np.float32)
-    colors[:, :3] = preferences.highlight_color
+    colors[:, :3] = preferences.cell_highlight_color
     colors[:, 3] = np.tile(RIBBON_ALPHA, len(positions) // 4)
     triangles = (8 * np.arange(len(ribbon))[:, None, None] + RIBBON_TRIANGLES).reshape(-1, 3).astype(np.int32)
 
@@ -245,7 +245,7 @@ class HexPaintTool(bpy.types.WorkSpaceTool):
         ui.draw_tool_settings(context, layout)
 
     def draw_cursor(context, _tool, xy):
-        draw_highlight(context, xy)
+        draw_cell_highlight(context, xy)
 
 
 CLASSES = (HEXGRID_OT_paint, HEXGRID_OT_resize_brush)

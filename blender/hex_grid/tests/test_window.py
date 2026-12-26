@@ -155,14 +155,15 @@ def edges_of(cell):
     return np.array([[pixel(cell, end - center) for end in edge] for edge in edges])
 
 
-def is_highlight(pixels):
-    return np.abs(pixels - np.multiply(preferences().highlight_color, 255)).max(-1) < 3
+def has_color(pixels, color):
+    return np.abs(pixels - np.multiply(color, 255)).max(-1) < 3
 
 
 def highlighted_edges(cell, pixels):
-    """How many of the six edges of a cell have a line in the highlight color."""
+    """How many of the six edges of a cell have a line in the color of the cell highlight."""
     middles = edges_of(cell).mean(1).astype(int)
-    return sum(bool(is_highlight(pixels[y - 3 : y + 4, x - 3 : x + 4]).any()) for x, y in middles)
+    color = preferences().cell_highlight_color
+    return sum(bool(has_color(pixels[y - 3 : y + 4, x - 3 : x + 4], color).any()) for x, y in middles)
 
 
 def distance_to_edges(cell, shape):
@@ -304,10 +305,12 @@ def steps():
     yield 0.3
     check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
 
-    print("== Highlight", flush=True)
+    print("== Cell highlight", flush=True)
+    check("it's on at first", preferences().cell_highlight, True)
     # In the sky, because Blender also changes the border of the area that has the pointer.
     viewport = region(view)
-    event("MOUSEMOVE", "NOTHING", (viewport.x + viewport.width * 0.4, viewport.y + viewport.height * 0.85))
+    sky = viewport.x + viewport.width * 0.4, viewport.y + viewport.height * 0.85
+    event("MOUSEMOVE", "NOTHING", sky)
     yield 0.4
     without = screenshot("3_no_highlight")
     check("there's no highlight without the pointer", highlighted_edges(FREE_CELL, without), 0)
@@ -315,20 +318,79 @@ def steps():
     # The sidebar shows the settings, so it changes too.
     distance = distance[:, : sidebar.x]
     for color, thickness in (((1, 1, 1), 3), ((1, 0, 1), 12)):
-        preferences().highlight_color, preferences().highlight_thickness = color, thickness
+        preferences().cell_highlight_color, preferences().cell_highlight_thickness = color, thickness
         event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
         yield 0.4
         pixels = screenshot(f"3_highlight_{thickness}")[:, : sidebar.x]
         half = thickness * bpy.context.preferences.system.ui_scale / 2
         # At the sides of the line, one pixel is a mix, and everything can be off by half a pixel.
         inside, outside = distance < half - 1.5, distance > half + 1.5
-        check(f"thickness {thickness}: the line is there, also at the corners", (~is_highlight(pixels[inside])).sum(), 0)
+        missing = (~has_color(pixels[inside], color)).sum()
+        check(f"thickness {thickness}: the line is there, also at the corners", missing, 0)
         is_changed = (pixels != without[:, : sidebar.x]).any(-1)
         check(f"thickness {thickness}: nothing else is", is_changed[outside].sum(), 0)
     yield from type_number(in_sidebar(0.4, 274), "7")
-    check("typing a thickness changes it", preferences().highlight_thickness, 7)
-    preferences().property_unset("highlight_color")
-    preferences().property_unset("highlight_thickness")
+    check("typing a thickness changes it", preferences().cell_highlight_thickness, 7)
+    preferences().property_unset("cell_highlight_color")
+    preferences().property_unset("cell_highlight_thickness")
+    for is_on, edges in ((False, 0), (True, 6)):
+        yield from click(in_sidebar(0.1, 236))
+        check(f"clicking the checkbox turns it {'on' if is_on else 'off'}", preferences().cell_highlight, is_on)
+        event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
+        yield 0.4
+        pixels = screenshot(f"3_highlight_{'on' if is_on else 'off'}")
+        check(f"then {edges} edges of the cell have a line", highlighted_edges(FREE_CELL, pixels), edges)
+
+    print("== Grid highlight", flush=True)
+    in_viewport = np.s_[viewport.y : viewport.y + viewport.height, viewport.x : sidebar.x]
+    check("it's on at first", preferences().grid_highlight, True)
+    yield from click(in_sidebar(0.1, 298))
+    check("clicking the checkbox turns it off", preferences().grid_highlight, False)
+    event("MOUSEMOVE", "NOTHING", sky)
+    yield 0.4
+    without = screenshot("3_grid_off")
+    distance = distance_to_edges(FREE_CELL, without.shape[:2])
+    top_of_cube = [
+        np.add(location_3d_to_region_2d(viewport, space.region_3d, (x, y, 1)), (viewport.x, viewport.y)).astype(int)
+        for x in np.linspace(-0.8, 0.8, 9)
+        for y in np.linspace(-0.8, 0.8, 9)
+    ]
+    yield from click(in_sidebar(0.1, 298))
+    check("clicking it again turns it back on", preferences().grid_highlight, True)
+    for color, thickness in (((0, 0, 0), 3), ((0.2, 0.5, 0.8), 12)):
+        preferences().grid_highlight_color, preferences().grid_highlight_thickness = color, thickness
+        event("MOUSEMOVE", "NOTHING", sky)
+        yield 0.4
+        pixels = screenshot(f"3_grid_{thickness}")
+        half = thickness * bpy.context.preferences.system.ui_scale / 2
+        missing = (~has_color(pixels[np.abs(distance) < half - 1.5], color)).sum()
+        check(f"thickness {thickness}: the lines are there, also at the corners", missing, 0)
+        is_changed = (pixels != without).any(-1)
+        check(f"thickness {thickness}: the inside of a cell isn't", is_changed[distance < -half - 1.5].sum(), 0)
+        check(f"thickness {thickness}: an object covers them", sum(is_changed[y, x] for x, y in top_of_cube), 0)
+    space.overlay.show_overlays = False
+    yield 0.4
+    count = has_color(screenshot("3_grid_no_overlays")[in_viewport], color).sum()
+    check("they're gone without overlays", count, 0)
+    space.overlay.show_overlays = True
+    data().object.hide_set(True)
+    yield 0.4
+    count = has_color(screenshot("3_grid_hidden")[in_viewport], color).sum()
+    check("they're gone while the grid is hidden", count, 0)
+    data().object.hide_set(False)
+    # From here, the ground is only a line. An error while drawing would make the whole test fail.
+    view_before = space.region_3d.view_matrix.copy(), space.region_3d.view_perspective
+    space.region_3d.view_perspective = "ORTHO"
+    space.region_3d.view_rotation = (0.5**0.5, 0.5**0.5, 0, 0)
+    yield 0.4
+    count = has_color(screenshot("3_grid_side")[in_viewport], color).sum()
+    check("exactly from the side, they don't cover anything", count, 0)
+    space.region_3d.view_matrix, space.region_3d.view_perspective = view_before
+    yield 0.3
+    yield from type_number(in_sidebar(0.4, 336), "7")
+    check("typing a thickness changes it", preferences().grid_highlight_thickness, 7)
+    preferences().property_unset("grid_highlight_color")
+    preferences().property_unset("grid_highlight_thickness")
 
     print("== Pick and fill", flush=True)
     tool().color = 0

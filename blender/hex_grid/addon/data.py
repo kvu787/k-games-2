@@ -3,7 +3,7 @@
 The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
 object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
 
-The settings of the paint tool and the look of its highlight aren't about a scene, so they're elsewhere.
+The settings of the paint tool and the look of the highlights aren't about a scene, so they're elsewhere.
 """
 
 import re
@@ -143,6 +143,10 @@ class HexGridData(bpy.types.PropertyGroup):
     def write_cells(self, colors):
         self.cells = (np.asarray(colors) + 1).astype(np.uint8).tobytes()
 
+    def is_visible_in(self, space):
+        """Whether a viewport shows the grid."""
+        return self.exists and self.object is not None and self.object.visible_in_viewport_get(space)
+
 
 class HexGridTool(bpy.types.PropertyGroup):
     """The settings of the paint tool.
@@ -180,9 +184,15 @@ class HexGridPreferences(bpy.types.AddonPreferences):
 
     bl_idname = __package__
 
+    cell_highlight: BoolProperty(
+        name="Cell Highlight",
+        description="Show a line around the cells that a click changes",
+        default=True,
+        update=_preferences_changed,
+    )
     # The shader takes a color like it's on the screen, so this has the same subtype as the swatches.
-    highlight_color: FloatVectorProperty(
-        name="Highlight Color",
+    cell_highlight_color: FloatVectorProperty(
+        name="Cell Highlight Color",
         description="Color of the line around the cells that a click changes",
         subtype="COLOR_GAMMA",
         size=3,
@@ -191,11 +201,37 @@ class HexGridPreferences(bpy.types.AddonPreferences):
         max=1,
         update=_preferences_changed,
     )
-    highlight_thickness: IntProperty(
-        name="Highlight Thickness",
+    cell_highlight_thickness: IntProperty(
+        name="Cell Highlight Thickness",
         description="Thickness of the line around the cells that a click changes",
         subtype="PIXEL",
-        default=3,
+        default=2,
+        min=1,
+        max=50,
+        soft_max=20,
+        update=_preferences_changed,
+    )
+    grid_highlight: BoolProperty(
+        name="Grid Highlight",
+        description="Show lines around all cells of the grid. They don't render or export",
+        default=True,
+        update=_preferences_changed,
+    )
+    grid_highlight_color: FloatVectorProperty(
+        name="Grid Highlight Color",
+        description="Color of the lines around all cells",
+        subtype="COLOR_GAMMA",
+        size=3,
+        default=(0, 0, 0),
+        min=0,
+        max=1,
+        update=_preferences_changed,
+    )
+    grid_highlight_thickness: IntProperty(
+        name="Grid Highlight Thickness",
+        description="Thickness of the lines around all cells",
+        subtype="PIXEL",
+        default=1,
         min=1,
         max=50,
         soft_max=20,
