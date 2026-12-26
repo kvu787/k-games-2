@@ -181,8 +181,8 @@ class HexGridPreferences(bpy.types.AddonPreferences):
     bl_idname = __package__
 
     # The shader takes a color like it's on the screen, so this has the same subtype as the swatches.
-    highlight_color: FloatVectorProperty(
-        name="Highlight Color",
+    cell_highlight_color: FloatVectorProperty(
+        name="Cell Highlight Color",
         description="Color of the line around the cells that a click changes",
         subtype="COLOR_GAMMA",
         size=3,
@@ -191,8 +191,8 @@ class HexGridPreferences(bpy.types.AddonPreferences):
         max=1,
         update=_preferences_changed,
     )
-    highlight_thickness: IntProperty(
-        name="Highlight Thickness",
+    cell_highlight_thickness: IntProperty(
+        name="Cell Highlight Thickness",
         description="Thickness of the line around the cells that a click changes",
         subtype="PIXEL",
         default=3,

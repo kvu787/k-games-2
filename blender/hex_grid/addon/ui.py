@@ -164,9 +164,11 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
         row.active = tool.mode == "BRUSH"
         row.prop(tool, "brush_size")
 
+        preferences = data.preferences()
         column = layout.column(align=True)
-        column.prop(data.preferences(), "highlight_color")
-        column.prop(data.preferences(), "highlight_thickness")
+        column.label(text="Cell Highlight")
+        column.prop(preferences, "cell_highlight_color", text="")
+        column.prop(preferences, "cell_highlight_thickness", text="Thickness")
 
         column = layout.column(align=True)
         if hex_grid.object and hex_grid.object.hide_get():

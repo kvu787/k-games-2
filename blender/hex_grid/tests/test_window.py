@@ -156,7 +156,7 @@ def edges_of(cell):
 
 
 def is_highlight(pixels):
-    return np.abs(pixels - np.multiply(preferences().highlight_color, 255)).max(-1) < 3
+    return np.abs(pixels - np.multiply(preferences().cell_highlight_color, 255)).max(-1) < 3
 
 
 def highlighted_edges(cell, pixels):
@@ -304,7 +304,7 @@ def steps():
     yield 0.3
     check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
 
-    print("== Highlight", flush=True)
+    print("== Cell highlight", flush=True)
     # In the sky, because Blender also changes the border of the area that has the pointer.
     viewport = region(view)
     event("MOUSEMOVE", "NOTHING", (viewport.x + viewport.width * 0.4, viewport.y + viewport.height * 0.85))
@@ -315,7 +315,7 @@ def steps():
     # The sidebar shows the settings, so it changes too.
     distance = distance[:, : sidebar.x]
     for color, thickness in (((1, 1, 1), 3), ((1, 0, 1), 12)):
-        preferences().highlight_color, preferences().highlight_thickness = color, thickness
+        preferences().cell_highlight_color, preferences().cell_highlight_thickness = color, thickness
         event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
         yield 0.4
         pixels = screenshot(f"3_highlight_{thickness}")[:, : sidebar.x]
@@ -326,9 +326,9 @@ def steps():
         is_changed = (pixels != without[:, : sidebar.x]).any(-1)
         check(f"thickness {thickness}: nothing else is", is_changed[outside].sum(), 0)
     yield from type_number(in_sidebar(0.4, 274), "7")
-    check("typing a thickness changes it", preferences().highlight_thickness, 7)
-    preferences().property_unset("highlight_color")
-    preferences().property_unset("highlight_thickness")
+    check("typing a thickness changes it", preferences().cell_highlight_thickness, 7)
+    preferences().property_unset("cell_highlight_color")
+    preferences().property_unset("cell_highlight_thickness")
 
     print("== Pick and fill", flush=True)
     tool().color = 0
