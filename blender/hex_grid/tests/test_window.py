@@ -256,6 +256,18 @@ def steps():
     yield from press("LEFT_BRACKET", pixel(FREE_CELL))
     check("[ makes it smaller", tool().brush_size, 1)
 
+    print("== Bar at the top", flush=True)
+    sidebar = region(view, "UI")
+    mode_buttons = np.s_[sidebar.y : sidebar.y + sidebar.height, sidebar.x : sidebar.x + sidebar.width // 2]
+    before = screenshot("3_brush")[mode_buttons]
+    bar = region(view, "TOOL_HEADER")
+    yield from click((bar.x + 100 * bpy.context.preferences.system.ui_scale, bar.y + bar.height / 2))
+    check("clicking Fill changes the mode", tool().mode, "FILL")
+    check("the sidebar shows it", np.array_equal(screenshot("3_fill")[mode_buttons], before), False)
+    tool().mode = "BRUSH"
+    yield 0.3
+    check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
+
     print("== Outline", flush=True)
     event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
     yield 0.4

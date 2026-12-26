@@ -19,12 +19,6 @@ def _icon(color):
     return _icons[name].icon_id
 
 
-def redraw_viewports(context):
-    for window in context.window_manager.windows:
-        for area in window.screen.areas:
-            if area.type == "VIEW_3D":
-                area.tag_redraw()
-
 
 class _GridButton:
     """A button that only works when there's a grid."""
@@ -96,7 +90,6 @@ class HEXGRID_OT_select_color(_GridButton, bpy.types.Operator):
 
     def execute(self, context):
         context.window_manager.hex_grid_tool.color = self.index
-        redraw_viewports(context)
         return {"FINISHED"}
 
 

@@ -125,7 +125,6 @@ class HEXGRID_OT_paint(bpy.types.Operator):
             tool.color = scene_data.read_cells()[numbers[0]]
             if tool.mode == "PICK":
                 tool.mode = "BRUSH"
-            ui.redraw_viewports(context)
         # The tool's settings aren't part of undo, so this mustn't make an undo step.
         return {"CANCELLED"}
 
@@ -140,7 +139,6 @@ class HEXGRID_OT_resize_brush(bpy.types.Operator):
 
     def execute(self, context):
         context.window_manager.hex_grid_tool.brush_size += self.step
-        ui.redraw_viewports(context)
         return {"FINISHED"}
 
 

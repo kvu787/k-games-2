@@ -36,6 +36,14 @@ def _color_changed(self, _context):
     grid.color_changed(self.id_data)
 
 
+def _tool_changed(self, _context):
+    """Shows the change in the sidebar and in the bar at the top, whichever of them it came from."""
+    for window in self.id_data.windows:
+        for area in window.screen.areas:
+            if area.type == "VIEW_3D":
+                area.tag_redraw()
+
+
 def _get_swatch(self):
     return tuple(channel / 255 for channel in self.rgb)
 
@@ -130,14 +138,16 @@ class HexGridTool(bpy.types.PropertyGroup):
             ("FILL", "Fill", "Paint a cell and all connected cells of the same color", "MATFLUID", 1),
             ("PICK", "Pick", "Pick up the color of a cell, and go back to the brush", "EYEDROPPER", 2),
         ],
+        update=_tool_changed,
     )
-    color: IntProperty(name="Color", description="Place in the palette", min=0)
+    color: IntProperty(name="Color", description="Place in the palette", min=0, update=_tool_changed)
     brush_size: IntProperty(
         name="Brush Size",
         description="Size of the brush, which counts like the size of the grid: 1 is one cell, 2 is seven",
         default=1,
         min=1,
         max=20,
+        update=_tool_changed,
     )
 
     def color_in(self, palette):
