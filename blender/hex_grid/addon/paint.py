@@ -1,0 +1,233 @@
+"""The Hex Paint tool: finds the cells under the pointer, outlines them, and paints them."""
+
+import bpy
+import gpu
+import numpy as np
+from bpy.props import BoolProperty, IntProperty
+from bpy_extras.view3d_utils import region_2d_to_origin_3d, region_2d_to_vector_3d
+from gpu_extras.batch import batch_for_shader
+
+from . import cells, data, grid, ui
+
+# Near the horizon, the pointer can be very far away from the grid. That counts as not pointing at anything.
+# Like all lengths in cells.py, this is in units of the grid's scale.
+REACH = 4 * data.MAX_SIZE
+
+
+def cell_under(region, region_3d, scale, x, y):
+    """The (q, r) of the cell under a point of the viewport, even outside of the grid, or None."""
+    origin = region_2d_to_origin_3d(region, region_3d, (x, y))
+    direction = region_2d_to_vector_3d(region, region_3d, (x, y))
+    if abs(direction.z) < 1e-6:
+        return None
+    steps = -origin.z / direction.z
+    if region_3d.is_perspective and steps <= 0:
+        return None
+    hit = (origin + direction * steps) / scale
+    if max(abs(hit.x), abs(hit.y)) > REACH:
+        return None
+    return cells.cell_at(hit.x, hit.y)
+
+
+_filled = (None, None, np.zeros(0, np.int64))
+
+
+def _connected(scene_data, number):
+    """Like cells.connected(), but remembers the last area, because the outline needs it for every mouse move."""
+    global _filled
+    size, stored, area = _filled
+    if size != scene_data.size or stored != scene_data.cells or number not in area:
+        area = cells.connected(scene_data.read_cells(), number, scene_data.size)
+        _filled = (scene_data.size, scene_data.cells, area)
+    return area
+
+
+def target(scene_data, tool, cell):
+    """The numbers of the cells that a click on a cell is about."""
+    if tool.mode == "BRUSH":
+        return cells.numbers_inside(cells.brush(cell, tool.brush_size), scene_data.size)
+    numbers = cells.numbers_inside(cell, scene_data.size)
+    if tool.mode == "FILL" and len(numbers):
+        return _connected(scene_data, numbers[0])
+    return numbers
+
+
+class HEXGRID_OT_paint(bpy.types.Operator):
+    bl_idname = "hex_grid.paint"
+    bl_label = "Hex Paint"
+    bl_description = "Paint the cells of the hex grid"
+    bl_options = {"UNDO"}
+
+    pick: BoolProperty(
+        name="Pick Color",
+        description="Pick up the color of the cell instead of painting",
+        options={"SKIP_SAVE"},
+    )
+
+    @classmethod
+    def poll(cls, context):
+        return context.region_data is not None
+
+    def invoke(self, context, event):
+        scene_data = context.scene.hex_grid
+        tool = context.window_manager.hex_grid_tool
+        if not scene_data.exists:
+            self.report({"INFO"}, "There's no hex grid yet. Create one in the Hex Grid tab of the sidebar (N)")
+            return {"CANCELLED"}
+        if not scene_data.object.visible_in_viewport_get(context.space_data):
+            self.report({"INFO"}, "The hex grid is hidden")
+            return {"CANCELLED"}
+
+        cell = self.cell_under_pointer(context, event)
+        if self.pick or tool.mode == "PICK":
+            return self.pick_color(context, cell)
+        self.color = tool.color_in(scene_data.palette)
+        if tool.mode == "FILL":
+            changed = cell is not None and grid.paint(context.scene, target(scene_data, tool, cell), self.color)
+            return {"FINISHED"} if changed else {"CANCELLED"}
+
+        self.before = scene_data.cells
+        self.last_cell = None
+        self.stroke_to(context, cell)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        scene_data = context.scene.hex_grid
+        if event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
+            self.stroke_to(context, self.cell_under_pointer(context, event))
+        elif event.type == "LEFTMOUSE" and event.value == "RELEASE":
+            # Only a finished operator makes an undo step, so a stroke that changed nothing doesn't.
+            return {"FINISHED"} if scene_data.cells != self.before else {"CANCELLED"}
+        elif event.type in {"ESC", "RIGHTMOUSE"} and event.value == "PRESS":
+            scene_data.cells = self.before
+            grid.set_cells(context.scene, scene_data.read_cells())
+            return {"CANCELLED"}
+        return {"RUNNING_MODAL"}
+
+    def cell_under_pointer(self, context, event):
+        x, y = event.mouse_region_x, event.mouse_region_y
+        return cell_under(context.region, context.region_data, context.scene.hex_grid.scale, x, y)
+
+    def stroke_to(self, context, cell):
+        """Paints everything from the last position to this one, because a fast pointer skips cells."""
+        if cell is not None:
+            scene_data = context.scene.hex_grid
+            brush_size = context.window_manager.hex_grid_tool.brush_size
+            path = cells.line(cell if self.last_cell is None else self.last_cell, cell)
+            path = path[cells.distance(path[:, 0], path[:, 1]) < scene_data.size + brush_size]
+            numbers = cells.numbers_inside(cells.brush(path, brush_size), scene_data.size)
+            if len(numbers):
+                grid.paint(context.scene, numbers, self.color)
+        self.last_cell = cell
+
+    def pick_color(self, context, cell):
+        scene_data = context.scene.hex_grid
+        tool = context.window_manager.hex_grid_tool
+        numbers = cells.numbers_inside(cell, scene_data.size) if cell is not None else ()
+        if len(numbers):
+            tool.color = scene_data.read_cells()[numbers[0]]
+            if tool.mode == "PICK":
+                tool.mode = "BRUSH"
+        # The tool's settings aren't part of undo, so this mustn't make an undo step.
+        return {"CANCELLED"}
+
+
+class HEXGRID_OT_resize_brush(bpy.types.Operator):
+    bl_idname = "hex_grid.resize_brush"
+    bl_label = "Resize Hex Brush"
+    bl_description = "Make the brush of the Hex Paint tool bigger or smaller"
+    bl_options = {"INTERNAL"}
+
+    step: IntProperty(default=1)
+
+    def execute(self, context):
+        context.window_manager.hex_grid_tool.brush_size += self.step
+        return {"FINISHED"}
+
+
+def draw_outline(context, xy):
+    """Draws the edges around the cells that a click would paint. xy is in pixels of the window."""
+    region, region_3d = context.region, context.region_data
+    scene_data = context.scene.hex_grid
+    if region_3d is None or region.type != "WINDOW" or not scene_data.exists or not scene_data.object:
+        return
+    if not scene_data.object.visible_in_viewport_get(context.space_data):
+        return
+    cell = cell_under(region, region_3d, scene_data.scale, xy[0] - region.x, xy[1] - region.y)
+    if cell is None:
+        return
+    numbers = target(scene_data, context.window_manager.hex_grid_tool, cell)
+    if not len(numbers):
+        return
+
+    edges = cells.outline(numbers, scene_data.size)
+    points = np.zeros((len(edges), 2, 4))
+    points[..., :2] = edges * scene_data.scale
+    points[..., 3] = 1
+    points = points @ np.array(region_3d.perspective_matrix).T
+    points = points[(points[..., 3] > 1e-6).all(1)]  # The others are behind the view.
+    pixels = np.zeros((*points.shape[:2], 3), np.float32)
+    pixels[..., :2] = (points[..., :2] / points[..., 3:] + 1) / 2 * (region.width, region.height)
+    pixels[..., :2] += (region.x, region.y)
+
+    # White on black, so that it shows up on every color.
+    shader = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
+    batch = batch_for_shader(shader, "LINES", {"pos": pixels.reshape(-1, 3)})
+    scale = context.preferences.system.ui_scale
+    gpu.state.blend_set("ALPHA")
+    shader.uniform_float("viewportSize", gpu.state.viewport_get()[2:])
+    for width, color in ((4, (0, 0, 0, 1)), (1.5, (1, 1, 1, 1))):
+        shader.uniform_float("lineWidth", width * scale)
+        shader.uniform_float("color", color)
+        batch.draw(shader)
+    gpu.state.blend_set("NONE")
+
+
+class HexPaintTool(bpy.types.WorkSpaceTool):
+    bl_space_type = "VIEW_3D"
+    bl_context_mode = "OBJECT"
+    bl_idname = "hex_grid.paint_tool"
+    bl_label = "Hex Paint"
+    bl_description = (
+        "Paint the cells of the hex grid.\n"
+        "\u2022 Ctrl-click picks up the color of a cell.\n"
+        "\u2022 [ and ] change the size of the brush"
+    )
+    bl_icon = "brush.sculpt.paint"
+    bl_cursor = "PAINT_CROSS"
+    bl_keymap = (
+        ("hex_grid.paint", {"type": "LEFTMOUSE", "value": "PRESS"}, None),
+        ("hex_grid.paint", {"type": "LEFTMOUSE", "value": "PRESS", "ctrl": True}, {"properties": [("pick", True)]}),
+        (
+            "hex_grid.resize_brush",
+            {"type": "LEFT_BRACKET", "value": "PRESS", "repeat": True},
+            {"properties": [("step", -1)]},
+        ),
+        (
+            "hex_grid.resize_brush",
+            {"type": "RIGHT_BRACKET", "value": "PRESS", "repeat": True},
+            {"properties": [("step", 1)]},
+        ),
+    )
+
+    def draw_settings(context, layout, _tool):
+        ui.draw_tool_settings(context, layout)
+
+    def draw_cursor(context, _tool, xy):
+        draw_outline(context, xy)
+
+
+CLASSES = (HEXGRID_OT_paint, HEXGRID_OT_resize_brush)
+
+
+def register():
+    for cls in CLASSES:
+        bpy.utils.register_class(cls)
+    bpy.utils.register_tool(HexPaintTool, separator=True)
+
+
+def unregister():
+    bpy.utils.unregister_tool(HexPaintTool)
+    for cls in reversed(CLASSES):
+        bpy.utils.unregister_class(cls)

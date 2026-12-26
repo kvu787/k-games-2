@@ -1,0 +1,11 @@
+schema_version = "1.0.0"
+
+id = "hex_grid"
+version = "1.1.0"
+name = "Hex Grid"
+tagline = "Make a flat hex grid and paint its cells"
+maintainer = "k-games-2"
+type = "add-on"
+blender_version_min = "5.2.0"
+license = ["SPDX:GPL-3.0-only"]
+platforms = ["windows-x64"]

@@ -1,0 +1,391 @@
+"""Tests the paint tool, the sidebar tab and the Outliner in a real window, with simulated clicks and keys."""
+
+import os
+import sys
+import tempfile
+import time
+import traceback
+
+import bpy
+import numpy as np
+from bl_ext.user_default.hex_grid import cells, grid
+from bpy_extras.view3d_utils import location_3d_to_region_2d
+
+START = time.time()
+SCREENSHOTS = os.environ.get("HEX_GRID_SCREENSHOTS") or tempfile.gettempdir()
+# Far away from the camera, so that the cube in the middle isn't in the way when selecting.
+FREE_CELL = (3, -4)
+
+failures = []
+
+
+def check(name, actual, expected):
+    is_ok = np.array_equal(actual, expected)
+    print(f"{'ok  ' if is_ok else 'FAIL'} {name}" + ("" if is_ok else f": got {actual}, expected {expected}"), flush=True)
+    if not is_ok:
+        failures.append(name)
+
+
+def window():
+    return bpy.context.window_manager.windows[0]
+
+
+def scene():
+    return window().scene
+
+
+def data():
+    return scene().hex_grid
+
+
+def tool():
+    return bpy.context.window_manager.hex_grid_tool
+
+
+def colors():
+    return data().read_cells()[: cells.cell_count(data().size)].copy()
+
+
+def cells_with(color):
+    return np.nonzero(colors() == color)[0].tolist()
+
+
+def number(cell):
+    return int(cells.cell_numbers(*cell))
+
+
+def area(kind):
+    return max((area for area in window().screen.areas if area.type == kind), key=lambda area: area.height)
+
+
+def region(area, kind="WINDOW"):
+    return next(region for region in area.regions if region.type == kind)
+
+
+def pixel(cell, offset=(0, 0)):
+    """Where a cell is in the window. The offset is in units of the grid's scale."""
+    q, r = cell
+    scale = data().scale
+    point = (scale * (cells.SQRT3 * (q + r / 2) + offset[0]), scale * (1.5 * r + offset[1]), 0)
+    view = area("VIEW_3D")
+    x, y = location_3d_to_region_2d(region(view), view.spaces.active.region_3d, point)
+    return region(view).x + x, region(view).y + y
+
+
+def outliner_row(row):
+    view = region(area("OUTLINER"))
+    return view.x + 90, view.y + view.height - (row + 0.5) * 20 * bpy.context.preferences.system.ui_scale - 2
+
+
+def event(kind, value, position, **modifiers):
+    window().event_simulate(type=kind, value=value, x=int(position[0]), y=int(position[1]), **modifiers)
+
+
+def drag(positions, end=("LEFTMOUSE", "RELEASE"), **modifiers):
+    event("MOUSEMOVE", "NOTHING", positions[0])
+    yield 0.1
+    event("LEFTMOUSE", "PRESS", positions[0], **modifiers)
+    yield 0.05
+    for position in positions[1:]:
+        event("MOUSEMOVE", "NOTHING", position)
+        yield 0.05
+    event(*end, positions[-1], **modifiers)
+    yield 0.05
+    if end[0] != "LEFTMOUSE":
+        event("LEFTMOUSE", "RELEASE", positions[-1])
+    # Two clicks in a short time would be a double click.
+    yield 0.4
+
+
+def click(position, **modifiers):
+    yield from drag([position], **modifiers)
+
+
+def press(key, position, **modifiers):
+    event("MOUSEMOVE", "NOTHING", position)
+    yield 0.1
+    event(key, "PRESS", position, **modifiers)
+    yield 0.05
+    event(key, "RELEASE", position, **modifiers)
+    yield 0.3
+
+
+def type_number(position, digit):
+    """Clicks a number field, which selects its value, and types a new one."""
+    yield from click(position)
+    window().event_simulate(type="NUMPAD_" + digit, value="PRESS", unicode=digit, x=int(position[0]), y=int(position[1]))
+    yield 0.05
+    event("NUMPAD_" + digit, "RELEASE", position)
+    yield from press("RET", position)
+
+
+def in_sidebar(x, y):
+    """A place in the sidebar: x from 0 to 1, y in units from the top."""
+    sidebar = region(area("VIEW_3D"), "UI")
+    scale = bpy.context.preferences.system.ui_scale
+    return sidebar.x + sidebar.width * x, sidebar.y + sidebar.height - y * scale
+
+
+def screenshot(name):
+    """The pixels of the whole window, by row from the bottom and column."""
+    path = os.path.join(SCREENSHOTS, name + ".png")
+    with bpy.context.temp_override(window=window()):
+        bpy.ops.screen.screenshot(filepath=path)
+    image = bpy.data.images.load(path)
+    image.colorspace_settings.name = "Non-Color"
+    width, height = image.size
+    pixels = np.empty(width * height * image.channels, np.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    pixels = np.rint(pixels.reshape(height, width, -1)[..., :3] * 255).astype(int)
+    if pixels.mean() < 1:
+        raise RuntimeError("Blender couldn't read what's in its window, so this says nothing about the add-on. Try again.")
+    return pixels
+
+
+def outlined_edges(cell, pixels):
+    """How many of the six edges of a cell have a white line."""
+    q, r = cell
+    center = np.array((cells.SQRT3 * (q + r / 2), 1.5 * r))
+    edges = cells.outline(np.array([number(cell)]), data().size)
+    count = 0
+    for middle in edges.mean(1):
+        x, y = pixel(cell, middle - center)
+        count += pixels[int(y) - 3 : int(y) + 4, int(x) - 3 : int(x) + 4].min(2).max() > 240
+    return int(count)
+
+
+def set_tool(name):
+    view = area("VIEW_3D")
+    with bpy.context.temp_override(window=window(), area=view, region=region(view)):
+        bpy.ops.wm.tool_set_by_id(name=name)
+
+
+def selected():
+    return sorted(object.name for object in window().view_layer.objects if object.select_get())
+
+
+def active():
+    return getattr(window().view_layer.objects.active, "name", None)
+
+
+def steps():
+    yield 1.0
+    # A taller Outliner, because all rows have to be visible.
+    area("PROPERTIES").type = "OUTLINER"
+    view = area("VIEW_3D")
+    space = view.spaces.active
+    space.show_region_ui = True
+    yield 0.5
+    region(view, "UI").active_panel_category = "Hex Grid"
+    yield 0.5
+
+    print("== Sidebar", flush=True)
+    screenshot("1_before")
+    shading = (space.shading.type, space.shading.light, space.shading.color_type)
+    yield from click(in_sidebar(0.4, 46))
+    check("the button creates the grid", data().exists, True)
+    if not data().exists:
+        with bpy.context.temp_override(window=window(), area=view, region=region(view)):
+            bpy.ops.hex_grid.create("EXEC_DEFAULT", True)
+        yield 0.5
+    check("creating doesn't change the viewport", (space.shading.type, space.shading.light, space.shading.color_type), shading)
+    yield from press("Z", pixel(FREE_CELL), ctrl=True)
+    check("undo removes the grid", data().exists, False)
+    yield from press("Z", pixel(FREE_CELL), ctrl=True, shift=True)
+    check("redo brings it back", data().exists, True)
+    yield 0.3
+    screenshot("2_created")
+    yield from type_number(in_sidebar(0.4, 46), "5")
+    check("typing a size resizes the grid", (data().size, len(data().object.data.polygons)), (5, 61 * 6))
+    yield from press("Z", pixel(FREE_CELL), ctrl=True)
+    check("undo resizes it back", (data().size, len(data().object.data.polygons)), (10, 271 * 6))
+    yield from click(in_sidebar(0.48, 91))
+    check("clicking a color selects it", tool().color, 2)
+    yield from click(in_sidebar(0.833, 91))
+    check("+ adds a color and selects it", (len(data().palette), tool().color), (5, 4))
+    yield from click(in_sidebar(0.833, 111))
+    check("- removes it", (len(data().palette), tool().color), (4, 3))
+
+    print("== Selecting", flush=True)
+    set_tool("builtin.select")
+    window().view_layer.objects.active = bpy.data.objects["Cube"]
+    yield from click(pixel(FREE_CELL))
+    check("clicking a cell selects nothing", selected(), [])
+    yield from press("A", pixel(FREE_CELL))
+    check("A selects everything else", selected(), ["Camera", "Cube", "Light"])
+    yield from press("TAB", pixel(FREE_CELL))
+    check("Tab edits the cube, not the grid", (bpy.data.objects["Cube"].mode, data().object.mode), ("EDIT", "OBJECT"))
+    yield from press("TAB", pixel(FREE_CELL))
+    filters = {space.filter_state for area in window().screen.areas for space in area.spaces if space.type == "OUTLINER"}
+    check("the Outliner leaves out the grid", filters, {"SELECTABLE"})
+    yield from click(outliner_row(3))
+    check("the Outliner still selects the cube", selected(), ["Cube"])
+    yield from click(outliner_row(5))
+    check("there's nothing where the grid would be", "HexGrid" in selected() or active() == "HexGrid", False)
+    area("OUTLINER").spaces.active.filter_state = "ALL"
+    area("OUTLINER").tag_redraw()
+    yield 0.4
+    yield from click(outliner_row(5))
+    check("without the filter, the grid doesn't get selected", "HexGrid" in selected() or active() == "HexGrid", False)
+    screenshot("2_outliner")
+    deleted = data().object.session_uid
+    yield from press("DEL", outliner_row(5))
+    yield 0.3
+    is_new = data().object.session_uid != deleted
+    check("deleting it in the Outliner makes a new one", (is_new, data().object in scene().objects[:]), (True, True))
+    grid.filter_outliners(True)
+
+    print("== Brush", flush=True)
+    set_tool("hex_grid.paint_tool")
+    yield 0.3
+    tool().color = 1
+    yield from click(pixel((2, -3)))
+    check("a click paints one cell", cells_with(1), [number((2, -3))])
+    check("painting selects nothing", selected(), [])
+    start, end = (-2, -2), (5, -5)
+    tool().color = 2
+    line = sorted(cells.cell_numbers(*cells.line(start, end).T).tolist())
+    yield from drag([pixel(start), pixel(end)])
+    check("a fast stroke has no gaps", cells_with(2), line)
+    before = colors()
+    tool().color = 3
+    yield from drag([pixel((0, -5)), pixel((3, -5)), pixel((3, -3)), pixel((0, -2))])
+    after = colors()
+    check("a stroke with corners paints", len(cells_with(3)) >= 9, True)
+    yield from press("Z", pixel(FREE_CELL), ctrl=True)
+    check("undo removes the whole stroke", colors(), before)
+    check("undo keeps the selected color", tool().color, 3)
+    yield from press("Z", pixel(FREE_CELL), ctrl=True, shift=True)
+    check("redo brings the stroke back", colors(), after)
+    yield from drag([pixel((-3, 0)), pixel((-3, -3))], end=("ESC", "PRESS"))
+    check("Esc cancels the stroke", colors(), after)
+    yield from press("RIGHT_BRACKET", pixel(FREE_CELL))
+    check("] makes the brush bigger", tool().brush_size, 2)
+    tool().color = 1
+    yield from click(pixel((4, -4)))
+    circle = cells.numbers_inside(cells.brush((4, -4), 2), data().size)
+    check("brush size 2 paints seven cells", (len(circle), set(colors()[circle].tolist())), (7, {1}))
+    yield from press("LEFT_BRACKET", pixel(FREE_CELL))
+    check("[ makes it smaller", tool().brush_size, 1)
+
+    print("== Bar at the top", flush=True)
+    sidebar = region(view, "UI")
+    mode_buttons = np.s_[sidebar.y : sidebar.y + sidebar.height, sidebar.x : sidebar.x + sidebar.width // 2]
+    before = screenshot("3_brush")[mode_buttons]
+    bar = region(view, "TOOL_HEADER")
+    yield from click((bar.x + 100 * bpy.context.preferences.system.ui_scale, bar.y + bar.height / 2))
+    check("clicking Fill changes the mode", tool().mode, "FILL")
+    check("the sidebar shows it", np.array_equal(screenshot("3_fill")[mode_buttons], before), False)
+    tool().mode = "BRUSH"
+    yield 0.3
+    check("a script's change shows up too", np.array_equal(screenshot("3_brush")[mode_buttons], before), True)
+
+    print("== Outline", flush=True)
+    event("MOUSEMOVE", "NOTHING", pixel(FREE_CELL))
+    yield 0.4
+    pixels = screenshot("3_outline")
+    check("the cell under the pointer has an outline", outlined_edges(FREE_CELL, pixels), 6)
+
+    print("== Pick and fill", flush=True)
+    tool().color = 0
+    yield from click(pixel((2, -3)), ctrl=True)
+    check("Ctrl-click picks a color", tool().color, colors()[number((2, -3))])
+    before = colors()
+    tool().mode, tool().color = "PICK", 0
+    yield from click(pixel((4, -4)))
+    check("Pick picks a color and goes back to the brush", (tool().color, tool().mode), (1, "BRUSH"))
+    check("picking paints nothing", colors(), before)
+    tool().mode, tool().color = "FILL", 3
+    wanted = colors()
+    wanted[cells.connected(wanted, number((-3, 1)), data().size)] = 3
+    event("MOUSEMOVE", "NOTHING", pixel((-3, 1)))
+    yield 0.3
+    screenshot("4_fill_outline")
+    yield from click(pixel((-3, 1)))
+    check("fill paints the connected area", colors(), wanted)
+    yield from press("Z", pixel(FREE_CELL), ctrl=True)
+    check("undo removes the fill", colors(), before)
+    tool().mode = "BRUSH"
+
+    print("== Painting on a smaller grid", flush=True)
+    data().size = 3
+    yield 0.3
+    tool().brush_size, tool().color = 6, 3
+    yield from click(pixel((0, -1)))
+    check("all visible cells are painted", set(colors().tolist()), {3})
+    data().size = 10
+    check("the hidden ones aren't", colors()[cells.cell_count(3) :], before[cells.cell_count(3) :])
+    tool().brush_size = 1
+
+    print("== Scale", flush=True)
+    before = colors()
+    yield from type_number(in_sidebar(0.4, 66), "2")
+    check("typing a scale changes it", (data().scale, tuple(data().object.dimensions)[1]), (2, 2 * 29))
+    check("the colors stay the same", colors(), before)
+    # These two are at the same place, where nothing covers them.
+    for scale, cell in ((2, (1, -2)), (0.5, (4, -8))):
+        data().scale = scale
+        yield 0.3
+        event("MOUSEMOVE", "NOTHING", pixel(cell))
+        yield 0.4
+        pixels = screenshot(f"5_scale_{scale}")
+        check(f"scale {scale}: the outline is around the cell under the pointer", outlined_edges(cell, pixels), 6)
+        before = colors()
+        tool().color = 1 if before[number(cell)] == 2 else 2
+        yield from click(pixel(cell))
+        check(f"scale {scale}: a click paints only that cell", np.nonzero(colors() != before)[0], [number(cell)])
+    data().scale = 1
+
+    print("== Hidden grid", flush=True)
+    with bpy.context.temp_override(window=window(), area=view, region=region(view)):
+        bpy.ops.hex_grid.show_or_hide()
+    before = colors()
+    yield 0.3
+    yield from click(pixel(FREE_CELL))
+    check("a hidden grid can't be painted", colors(), before)
+    screenshot("5_hidden")
+    with bpy.context.temp_override(window=window(), area=view, region=region(view)):
+        bpy.ops.hex_grid.show_or_hide()
+
+    print("== Exact colors on the screen", flush=True)
+    bpy.data.objects["Cube"].hide_set(True)
+    for color, rgb in zip(data().palette, ((200, 30, 90), (12, 180, 240), (255, 128, 0), (3, 5, 9))):
+        color.rgb = rgb
+    data().size = 5
+    grid.set_cells(scene(), np.arange(len(data().read_cells())) % 4)
+    # Nothing may cover the cells.
+    space.overlay.show_overlays = space.show_gizmo = space.show_region_ui = False
+    event("MOUSEMOVE", "NOTHING", outliner_row(12))
+    for mode in ("MATERIAL", "RENDERED"):
+        space.shading.type = mode
+        yield 3.0
+        pixels = screenshot(f"6_{mode.lower()}")
+        wrong = 0
+        for i, cell in enumerate(cells.coordinates(4)):
+            x, y = pixel(cell)
+            wrong += not np.array_equal(pixels[int(y), int(x)], data().palette[i % 4].rgb)
+        check(f"all colors are exact in {mode}", wrong, 0)
+    space.show_region_ui = True
+    scene().view_settings.view_transform = "AgX"
+    yield 0.5
+    screenshot("7_warning")
+
+
+def tick(generator=steps()):
+    try:
+        if time.time() - START > 100:
+            raise TimeoutError("The window tests took too long.")
+        return next(generator)
+    except StopIteration:
+        pass
+    except Exception:
+        traceback.print_exc()
+        failures.append("exception")
+    print("ALL PASSED" if not failures else f"{len(failures)} FAILED", flush=True)
+    sys.stdout.flush()
+    bpy.ops.wm.quit_blender()
+
+
+bpy.context.preferences.view.show_splash = False
+bpy.app.timers.register(tick, first_interval=1.0)
