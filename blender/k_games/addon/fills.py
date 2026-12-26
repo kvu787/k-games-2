@@ -14,6 +14,8 @@ from mathutils.geometry import delaunay_2d_cdt
 SAME_POINT = 3e-7
 # A gap that's thinner than this is only there because of rounding.
 THIN = 3e-6
+# How many edges crossings() puts into a group.
+GROUP = 16
 
 
 @dataclasses.dataclass
@@ -109,6 +111,49 @@ def contains(loops, points):
         x = start[:, 0] + (points[:, 1:] - start[:, 1]) / height * (end[:, 0] - start[:, 0])
         inside ^= (crosses & (points[:, :1] < x)).sum(1) % 2 == 1
     return inside
+
+
+def area(loop):
+    """The area inside a loop. It's negative if the loop goes clockwise."""
+    x, y = (loop - loop[0]).T
+    return float((x * np.roll(y, -1) - np.roll(x, -1) * y).sum() / 2)
+
+
+def crossings(loops):
+    """Which loops cross or touch each other, as pairs of their numbers. One that crosses itself is a pair too."""
+    # Without points that are on top of the previous one.
+    loops = [loop[(loop != np.roll(loop, 1, 0)).any(1)] for loop in loops]
+    sizes = [len(loop) for loop in loops]
+    if not sum(sizes):
+        return set()
+    starts = np.concatenate(loops)
+    ends = np.concatenate([np.roll(loop, -1, 0) for loop in loops])
+    numbers = np.repeat(np.arange(len(loops)), sizes)
+    following = np.concatenate([np.roll(np.arange(size), -1) + first for size, first in zip(sizes, np.cumsum([0] + sizes))])
+    low, high = np.minimum(starts, ends), np.maximum(starts, ends)
+
+    def overlaps(low, high, a, b):
+        return ((low[a] <= high[b]) & (low[b] <= high[a])).all(-1)
+
+    # Compares the boxes around groups of edges first, because that rules out almost everything.
+    groups = np.arange(0, len(starts), GROUP)
+    group_low, group_high = np.minimum.reduceat(low, groups), np.maximum.reduceat(high, groups)
+    a, b = np.triu_indices(len(groups))
+    is_near = overlaps(group_low, group_high, a, b)
+    a = groups[a[is_near]][:, None, None] + np.arange(GROUP)[None, :, None]
+    b = groups[b[is_near]][:, None, None] + np.arange(GROUP)[None, None, :]
+    a, b = (part.ravel() for part in np.broadcast_arrays(a, b))
+    is_pair = (a < b) & (b < len(starts))
+    a, b = a[is_pair], b[is_pair]
+    is_pair = overlaps(low, high, a, b) & (following[a] != b) & (following[b] != a)
+    a, b = a[is_pair], b[is_pair]
+
+    def side(line, points):
+        way, offset = ends[line] - starts[line], points - starts[line]
+        return np.sign(way[:, 0] * offset[:, 1] - way[:, 1] * offset[:, 0])
+
+    crosses = (side(a, starts[b]) * side(a, ends[b]) <= 0) & (side(b, starts[a]) * side(b, ends[a]) <= 0)
+    return set(zip(numbers[a[crosses]].tolist(), numbers[b[crosses]].tolist()))
 
 
 def flatten(outlines):

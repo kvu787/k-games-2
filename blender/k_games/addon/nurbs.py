@@ -38,6 +38,31 @@ class Nurbs:
         values = self._evaluate(self._coefficients, *self._locate(u))
         return values[:, :2] / values[:, 2:]
 
+    def motion(self, u):
+        """The (x, y) at every u, and its first and second derivative. The order has to be 3 or higher."""
+        span, inside = self._locate(u)
+        powers = np.arange(1, self._coefficients.shape[1])[None, :, None]
+        first = self._coefficients[:, 1:] * powers
+        second = first[:, 1:] * powers[:, :-1]
+        lengths = self.lengths[span][:, None]
+        values = self._evaluate(self._coefficients, span, inside)
+        velocity = self._evaluate(first, span, inside) / lengths
+        acceleration = self._evaluate(second, span, inside) / lengths**2
+        # The quotient rule, because x and y are still multiplied by the weight.
+        weight = values[:, 2:]
+        points = values[:, :2] / weight
+        velocity[:, :2] = (velocity[:, :2] - velocity[:, 2:] * points) / weight
+        acceleration = acceleration[:, :2] - 2 * velocity[:, 2:] * velocity[:, :2] - acceleration[:, 2:] * points
+        return points, velocity[:, :2], acceleration / weight
+
+    def turns(self):
+        """By how many degrees the curve suddenly changes its direction at the start of each span."""
+        # Not exactly at the knots, because where points are on top of each other, the curve has no direction.
+        ways = [self.motion(self.starts + self.lengths * inside)[1] for inside in (1e-4, 1 - 1e-4)]
+        after, before = ways[0], np.roll(ways[1], 1, 0)
+        cross = before[:, 0] * after[:, 1] - before[:, 1] * after[:, 0]
+        return np.abs(np.degrees(np.arctan2(cross, (before * after).sum(1))))
+
     def _locate(self, u):
         """The span of each u, and how far it is inside, from 0 to 1."""
         span = np.clip(np.searchsorted(self.starts, u, "right") - 1, 0, len(self.starts) - 1)

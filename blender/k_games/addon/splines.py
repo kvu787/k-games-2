@@ -25,11 +25,11 @@ def points(spline):
     return nurbs.points(nurbs.samples(spline.resolution_u))
 
 
-def make_nurbs(spline):
-    """The exact curve of a closed NURBS spline."""
+def make_nurbs(spline, place=lambda points: points):
+    """The exact curve of a closed NURBS spline. If place() moves its control points, the whole curve moves with them."""
     controls = _controls(spline)
     mode = "BEZIER" if spline.use_bezier_u else "ENDPOINT" if spline.use_endpoint_u else "UNIFORM"
-    return Nurbs(controls[:, :2], controls[:, 3], spline.order_u, mode)
+    return Nurbs(place(controls[:, :2]), controls[:, 3], spline.order_u, mode)
 
 
 def _count(spline):
