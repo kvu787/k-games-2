@@ -151,7 +151,9 @@ class HEXGRID_PT_sidebar(bpy.types.Panel):
             return
 
         self.draw_warning(context, layout)
-        layout.prop(hex_grid, "size")
+        column = layout.column(align=True)
+        column.prop(hex_grid, "size")
+        column.prop(hex_grid, "scale")
         self.draw_palette(context, layout)
         self.draw_color(context, layout)
 

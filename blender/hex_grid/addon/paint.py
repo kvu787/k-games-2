@@ -10,10 +10,11 @@ from gpu_extras.batch import batch_for_shader
 from . import cells, data, grid, ui
 
 # Near the horizon, the pointer can be very far away from the grid. That counts as not pointing at anything.
+# Like all lengths in cells.py, this is in units of the grid's scale.
 REACH = 4 * data.MAX_SIZE
 
 
-def cell_under(region, region_3d, x, y):
+def cell_under(region, region_3d, scale, x, y):
     """The (q, r) of the cell under a point of the viewport, even outside of the grid, or None."""
     origin = region_2d_to_origin_3d(region, region_3d, (x, y))
     direction = region_2d_to_vector_3d(region, region_3d, (x, y))
@@ -22,7 +23,7 @@ def cell_under(region, region_3d, x, y):
     steps = -origin.z / direction.z
     if region_3d.is_perspective and steps <= 0:
         return None
-    hit = origin + direction * steps
+    hit = (origin + direction * steps) / scale
     if max(abs(hit.x), abs(hit.y)) > REACH:
         return None
     return cells.cell_at(hit.x, hit.y)
@@ -77,7 +78,7 @@ class HEXGRID_OT_paint(bpy.types.Operator):
             self.report({"INFO"}, "The hex grid is hidden")
             return {"CANCELLED"}
 
-        cell = cell_under(context.region, context.region_data, event.mouse_region_x, event.mouse_region_y)
+        cell = self.cell_under_pointer(context, event)
         if self.pick or tool.mode == "PICK":
             return self.pick_color(context, cell)
         self.color = tool.color_in(scene_data.palette)
@@ -94,8 +95,7 @@ class HEXGRID_OT_paint(bpy.types.Operator):
     def modal(self, context, event):
         scene_data = context.scene.hex_grid
         if event.type in {"MOUSEMOVE", "INBETWEEN_MOUSEMOVE"}:
-            x, y = event.mouse_region_x, event.mouse_region_y
-            self.stroke_to(context, cell_under(context.region, context.region_data, x, y))
+            self.stroke_to(context, self.cell_under_pointer(context, event))
         elif event.type == "LEFTMOUSE" and event.value == "RELEASE":
             # Only a finished operator makes an undo step, so a stroke that changed nothing doesn't.
             return {"FINISHED"} if scene_data.cells != self.before else {"CANCELLED"}
@@ -104,6 +104,10 @@ class HEXGRID_OT_paint(bpy.types.Operator):
             grid.set_cells(context.scene, scene_data.read_cells())
             return {"CANCELLED"}
         return {"RUNNING_MODAL"}
+
+    def cell_under_pointer(self, context, event):
+        x, y = event.mouse_region_x, event.mouse_region_y
+        return cell_under(context.region, context.region_data, context.scene.hex_grid.scale, x, y)
 
     def stroke_to(self, context, cell):
         """Paints everything from the last position to this one, because a fast pointer skips cells."""
@@ -150,7 +154,7 @@ def draw_outline(context, xy):
         return
     if not scene_data.object.visible_in_viewport_get(context.space_data):
         return
-    cell = cell_under(region, region_3d, xy[0] - region.x, xy[1] - region.y)
+    cell = cell_under(region, region_3d, scene_data.scale, xy[0] - region.x, xy[1] - region.y)
     if cell is None:
         return
     numbers = target(scene_data, context.window_manager.hex_grid_tool, cell)
@@ -159,7 +163,7 @@ def draw_outline(context, xy):
 
     edges = cells.outline(numbers, scene_data.size)
     points = np.zeros((len(edges), 2, 4))
-    points[..., :2] = edges
+    points[..., :2] = edges * scene_data.scale
     points[..., 3] = 1
     points = points @ np.array(region_3d.perspective_matrix).T
     points = points[(points[..., 3] > 1e-6).all(1)]  # The others are behind the view.

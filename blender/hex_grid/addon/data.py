@@ -1,7 +1,7 @@
 """What gets stored.
 
-The scene has everything that matters: the size, the palette, and one palette number per cell. The object, its
-mesh and its materials are only a copy of that, which grid.py makes and repairs.
+The scene has everything that matters: the size, the scale, the palette, and one palette number per cell. The
+object, its mesh and its materials are only a copy of that, which grid.py makes and repairs.
 """
 
 import re
@@ -12,6 +12,7 @@ from bpy.props import (
     BoolProperty,
     CollectionProperty,
     EnumProperty,
+    FloatProperty,
     FloatVectorProperty,
     IntProperty,
     IntVectorProperty,
@@ -28,8 +29,8 @@ MAX_SIZE = 200
 MAX_COLORS = 255
 
 
-def _size_changed(self, _context):
-    grid.size_changed(self.id_data)
+def _shape_changed(self, _context):
+    grid.shape_changed(self.id_data)
 
 
 def _color_changed(self, _context):
@@ -106,7 +107,18 @@ class HexGridData(bpy.types.PropertyGroup):
         min=1,
         max=MAX_SIZE,
         soft_max=100,
-        update=_size_changed,
+        update=_shape_changed,
+    )
+    scale: FloatProperty(
+        name="Scale",
+        description="Distance from the center to a corner of every cell",
+        subtype="DISTANCE",
+        default=1,
+        min=0.001,
+        max=10000,
+        soft_min=0.1,
+        soft_max=100,
+        update=_shape_changed,
     )
     palette: CollectionProperty(type=HexGridColor)
     # One byte per cell: its place in the palette, plus 1. It has every cell that was ever visible.

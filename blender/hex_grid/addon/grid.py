@@ -96,6 +96,7 @@ def create(scene):
         for rgb in START_PALETTE:
             data.palette.add().rgb = rgb
         data.property_unset("size")
+        data.property_unset("scale")
         data.exists = True
         fix_color_settings(scene)
         repair(scene)
@@ -117,7 +118,7 @@ def delete(scene):
     filter_outliners(_any_exists())
 
 
-def size_changed(scene):
+def shape_changed(scene):
     if scene.hex_grid.exists and not _is_writing:
         repair(scene)
 
@@ -272,6 +273,7 @@ def _repair_materials(data):
 def _repair_mesh(data):
     mesh = data.mesh
     vertices, triangles = cells.mesh_arrays(data.size)
+    vertices = vertices * data.scale
     is_same = (
         len(mesh.vertices) == len(vertices)
         and len(mesh.loops) == triangles.size

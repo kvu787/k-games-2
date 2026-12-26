@@ -4,7 +4,8 @@ A cell has a number and a coordinate (q, r). Numbers go ring by ring from the ce
 never depends on the size of the grid: a grid of size n is always the first cell_count(n) cells. That's
 why resizing never touches the colors.
 
-The cells have a corner at the top, and measure 1 from the center to a corner:
+The cells have a corner at the top. All lengths in here are in units of the distance from the center of a cell to
+its corners, which is the scale of the grid:
 
     x = sqrt(3) * (q + r / 2)
     y = 3 / 2 * r
