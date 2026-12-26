@@ -13,12 +13,14 @@ To uninstall it, go to Edit > Preferences > Add-ons > Hex Grid.
 
 ## Use
 
-In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and cell highlight isn't part of undo.
+In the 3D viewport, press `N`, click the **Hex Grid** tab, and click **Create Hex Grid**. Everything in the tab works immediately, and can be undone. Only the choice of color, mode, brush size and highlights isn't part of undo.
 
 - **Size** is the number of cells from the center to a corner: 1 is one cell, 2 is seven, 3 is nineteen. Cells that disappear when you make the grid smaller keep their colors.
 - **Scale** is the distance from the center to a corner of every cell. At 2 m, a cell is 4 m from corner to opposite corner.
 - **Palette**: click a color to paint with it. Below the palette, change it with the color picker, a hex value, or exact RGB values. All cells with that color change too. If you remove a color, its cells get the first one.
-- **Cell Highlight** is the line around the cells under the pointer. Its color and thickness belong to Blender's preferences, so they're the same in all files.
+- **Cell Highlight** is the line around the cells under the pointer.
+- **Grid Highlight** shows lines around all cells. Click the checkbox to turn it on or off. The lines only appear in the viewport, not in renders and exports, and other objects cover them. Turning off Blender's viewport overlays hides them too.
+- The settings of both highlights belong to Blender's preferences, so they're the same in all files. The thickness is in pixels, so if you zoom out far enough, the lines of the grid highlight cover the cells.
 - **Hide Hex Grid** only hides it in the viewport. It still renders and exports.
 
 To paint, switch to Object Mode and choose the **Hex Paint** tool at the bottom of the toolbar. The cell highlight shows which cells a click changes, even if another object is in front of them.
