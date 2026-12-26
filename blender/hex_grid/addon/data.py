@@ -30,6 +30,8 @@ DEFAULT_SIZE = 10
 MAX_SIZE = 200
 # A cell is stored as one byte, and 0 can't be used because it would end the string.
 MAX_COLORS = 255
+# Without "ANIMATABLE", because an animation changes a property without calling its update function.
+NOT_ANIMATED = set()
 
 
 def _shape_changed(self, _context):
@@ -84,6 +86,7 @@ class HexGridColor(bpy.types.PropertyGroup):
         min=0,
         max=255,
         default=(255, 255, 255),
+        options=NOT_ANIMATED,
         update=_color_changed,
     )
     swatch: FloatVectorProperty(
@@ -93,12 +96,14 @@ class HexGridColor(bpy.types.PropertyGroup):
         size=3,
         min=0,
         max=1,
+        options=NOT_ANIMATED,
         get=_get_swatch,
         set=_set_swatch,
     )
     hex: StringProperty(
         name="Hex",
         description="Exact color, such as #C81E5A",
+        options=NOT_ANIMATED,
         get=_get_hex,
         set=_set_hex,
     )
@@ -116,6 +121,7 @@ class HexGridData(bpy.types.PropertyGroup):
         min=1,
         max=MAX_SIZE,
         soft_max=100,
+        options=NOT_ANIMATED,
         update=_shape_changed,
     )
     scale: FloatProperty(
@@ -127,6 +133,7 @@ class HexGridData(bpy.types.PropertyGroup):
         max=10000,
         soft_min=0.1,
         soft_max=100,
+        options=NOT_ANIMATED,
         update=_shape_changed,
     )
     palette: CollectionProperty(type=HexGridColor)

@@ -388,6 +388,12 @@ class GridTest(unittest.TestCase):
         grid.repair(bpy.context.scene)
         self.assert_grid_is_right()
 
+    def test_settings_cannot_be_animated(self):
+        self.create()
+        for path in ("size", "scale", "palette[0].rgb", "palette[0].swatch", "palette[0].hex"):
+            with self.subTest(path), self.assertRaisesRegex(TypeError, "not animatable"):
+                bpy.context.scene.keyframe_insert("hex_grid." + path)
+
     def test_never_becomes_the_active_object(self):
         self.create()
         bpy.context.view_layer.objects.active = data().object
