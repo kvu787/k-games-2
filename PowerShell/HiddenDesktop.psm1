@@ -19,6 +19,9 @@ public sealed class HiddenProcess
 {
     const uint GENERIC_ALL = 0x10000000;
     const uint CREATE_SUSPENDED = 0x4;
+    const uint CREATE_NO_WINDOW = 0x08000000;
+    const uint SEM_FAILCRITICALERRORS = 0x1;
+    const uint SEM_NOGPFAULTERRORBOX = 0x2;
     const int STARTF_USESTDHANDLES = 0x100;
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
@@ -49,8 +52,22 @@ public sealed class HiddenProcess
             hStdOutput = output.SafeFileHandle.DangerousGetHandle(),
             hStdError = errors.SafeFileHandle.DangerousGetHandle(),
         };
-        Check(CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true, CREATE_SUSPENDED,
-            IntPtr.Zero, folder, ref startup, out var started));
+        // The program inherits the error mode. Without this, a crash or a missing DLL can open a message that nobody sees,
+        // and the program waits for a click on it.
+        var errorMode = GetErrorMode();
+        SetErrorMode(errorMode | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+        PROCESS_INFORMATION started;
+        try
+        {
+            // CREATE_NO_WINDOW gives a console program its own invisible console. Otherwise, it would read what the user types
+            // into this PowerShell's terminal, or Windows could open a terminal for it on the user's desktop.
+            Check(CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true,
+                CREATE_SUSPENDED | CREATE_NO_WINDOW, IntPtr.Zero, folder, ref startup, out started));
+        }
+        finally
+        {
+            SetErrorMode(errorMode);
+        }
         process = started.hProcess;
         if (!AssignProcessToJobObject(job, process))
         {
@@ -143,8 +160,24 @@ public sealed class HiddenProcess
     static extern bool GetExitCodeProcess(IntPtr process, out int exitCode);
     [DllImport("kernel32.dll")]
     static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32.dll")]
+    static extern uint GetErrorMode();
+    [DllImport("kernel32.dll")]
+    static extern uint SetErrorMode(uint mode);
 }
 '@
+
+# The program has its own console, so it doesn't notice when the user presses Ctrl+C. PowerShell only reacts to that between
+# two calls, so this waits in short steps.
+Update-TypeData -TypeName HiddenProcess -MemberType ScriptMethod -MemberName WaitForExit -Force -Value {
+    param([int] $Milliseconds)
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $this.psbase.WaitForExit(0)) {
+        if ($Milliseconds -ge 0 -and $watch.ElapsedMilliseconds -ge $Milliseconds) { return $false }
+        Start-Sleep -Milliseconds 10
+    }
+    $true
+}
 
 # Quotes an argument the way programs usually read their command line, so that they get exactly this text.
 function ConvertTo-CommandLineArgument([string] $Text) {
