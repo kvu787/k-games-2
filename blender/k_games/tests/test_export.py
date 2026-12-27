@@ -23,7 +23,9 @@ def to_srgb(channel):
 
 def write_file(**options):
     """Exports and returns the JSON and binary parts of the file."""
-    bpy.ops.export_scene.gltf(filepath=PATH, export_format="GLB", **options)
+    # The exporter only logs it if something in the add-on fails.
+    with unittest.TestCase().assertNoLogs("glTFImporter_errors"):
+        bpy.ops.export_scene.gltf(filepath=PATH, export_format="GLB", **options)
     with open(PATH, "rb") as file:
         content = file.read()
     length = struct.unpack("<I", content[12:16])[0]

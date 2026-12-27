@@ -660,7 +660,8 @@ class VectorTest(unittest.TestCase):
             self.assertEqual([int(colors[hit]) for hit in hits], [] if color is None else [color], (x, y))
         path = os.path.join(tempfile.gettempdir(), "vector.gltf")
         for options in ({}, {"export_hierarchy_full_collections": True}, {"use_visible": True}):
-            bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", **options)
+            with self.assertNoLogs("glTFImporter_errors"):
+                bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", **options)
             with open(path, encoding="utf-8") as file:
                 text = file.read()
             self.assertIn('"k-games"', text)
