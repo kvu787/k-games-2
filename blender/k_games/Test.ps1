@@ -52,7 +52,7 @@ $testFolder = Join-Path ([IO.Path]::GetTempPath()) "k_games-$(New-Guid)"
 $passed = $false
 try {
     Import-Module (Join-Path $PSScriptRoot 'KGames.psm1') -Force
-    Import-Module (Join-Path $PSScriptRoot '..\HiddenDesktop.psm1') -Force
+    Import-Module (Join-Path $PSScriptRoot '..\..\PowerShell\HiddenDesktop.psm1') -Force
     $blender = Find-Blender $BlenderPath
     $profileFolder = Join-Path $testFolder 'profile'
     New-Item -ItemType Directory -Path $profileFolder | Out-Null
