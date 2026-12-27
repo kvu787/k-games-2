@@ -31,7 +31,9 @@ You must ignore:
 Agents have frozen the Windows taskbar twice by opening several Blender windows on the user's desktop. So when you test something:
 
 - If it works without a window, don't open one. For example, run Blender with `--background`.
-- If it needs a window, open it on a hidden desktop with `Start-OnHiddenDesktop` from `PowerShell\HiddenDesktop.psm1`. It works for any program.
+- If it needs a window, open it on a hidden desktop with `Start-OnHiddenDesktop` from `PowerShell\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
+  - Programs that only allow one instance, such as VS Code or a browser, if the user already has one open. Start them with their own profile folder or an option for a new instance. If there's no such option, ask first.
+  - Programs with their own window that start console programs. Windows can open a terminal for those.
 - Only have one window open at a time.
 - If it has to be on the user's own desktop, ask first. Afterwards, compare the taskbar's clock with the real time. A frozen taskbar still counts as responding, so the clock is the only reliable sign.
 

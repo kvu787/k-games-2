@@ -4,6 +4,10 @@
 #
 # The taskbar doesn't know about windows on other desktops. Opening several Blender windows on the user's own desktop
 # has frozen it more than once. The user's mouse and keyboard can't get in the way of the tests there either.
+#
+# Some programs can still open a window on the user's own desktop:
+# - Programs that only allow one instance, if the user already has one open. The new one hands over to that one.
+# - Programs with their own window that start console programs. Windows can open a terminal for those.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
