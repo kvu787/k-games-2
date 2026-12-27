@@ -4,7 +4,7 @@ import sys
 import unittest
 
 import numpy as np
-from bl_ext.user_default.hex_grid import cells
+from bl_ext.user_default.k_games import cells
 
 SIZES = (1, 2, 3, 7, 40)
 
@@ -82,18 +82,32 @@ class CellsTest(unittest.TestCase):
             outlines = [cells.outline(np.array([number]), size) for number in range(cells.cell_count(size))]
             np.testing.assert_array_equal(found, np.unique(np.concatenate(outlines).mean(1).round(3), axis=0))
 
-    def test_mesh(self):
+    def test_middles_and_corners(self):
         for size in SIZES:
-            count = cells.cell_count(size)
-            vertices, triangles = cells.mesh_arrays(size)
-            self.assertEqual(len(vertices), count + 6 * size**2)
-            self.assertEqual(len(triangles), 6 * count)
-            np.testing.assert_allclose(vertices[:count, :2], middles(size), atol=1e-4)
-            np.testing.assert_array_equal(vertices[:, 2], 0)
-            np.testing.assert_array_equal(triangles[:, 0], np.repeat(np.arange(count), 6))
-            a, b, c = (vertices[triangles[:, i]] for i in range(3))
-            # All triangles face up and have the same size.
-            np.testing.assert_allclose(np.cross(b - a, c - a), np.tile((0, 0, cells.SQRT3 / 2), (6 * count, 1)), atol=1e-3)
+            corners = cells.corner_points(size)
+            np.testing.assert_allclose(cells.middle_points(size), middles(size), atol=1e-9)
+            np.testing.assert_allclose(corners.mean(1), middles(size), atol=1e-9)
+            # From the center to a corner is as far as from corner to corner. They go counterclockwise.
+            along = np.roll(corners, -1, 1) - corners
+            np.testing.assert_allclose(np.linalg.norm(along, axis=2), 1)
+            following = np.roll(along, -1, 1)
+            self.assertTrue((along[..., 0] * following[..., 1] > along[..., 1] * following[..., 0]).all())
+            # Neighbors share their corners exactly.
+            self.assertEqual(len(np.unique(corners.reshape(-1, 2), axis=0)), 6 * size**2)
+
+    def test_color_outlines(self):
+        size = 7
+        colors = np.random.default_rng(3).integers(-1, 3, cells.cell_count(size) + 20)
+        for scale in (1, 0.25):
+            outlines = cells.color_outlines(colors, size, scale)
+            self.assertEqual(outlines.colors.tolist(), [0, 1, 2])
+            for fill, color in enumerate(outlines.colors):
+                loops = outlines.edges[outlines.fills == fill]
+                np.testing.assert_allclose(np.linalg.norm(loops[:, 1] - loops[:, 0], axis=1), scale)
+                area = (loops[:, 0, 0] * loops[:, 1, 1] - loops[:, 1, 0] * loops[:, 0, 1]).sum() / 2
+                count = (colors[: cells.cell_count(size)] == color).sum()
+                self.assertAlmostEqual(area, count * 1.5 * cells.SQRT3 * scale**2)
+        self.assertEqual(len(cells.color_outlines(np.full(7, -1), 2, 1).edges), 0)
 
 
 result = unittest.TextTestRunner(sys.stdout, verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(CellsTest))

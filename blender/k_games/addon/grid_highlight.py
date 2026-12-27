@@ -1,4 +1,4 @@
-"""The grid highlight: lines around all cells, in every viewport that shows the grid.
+"""The grid highlight: lines around all cells of the active hex layer, in every viewport that shows it.
 
 A big grid has hundreds of thousands of edges, so the graphics card does the math that ribbons() in paint.py does for
 the few edges of the cell highlight. That way, the edges only have to be sent to it when the size changes.
@@ -67,7 +67,7 @@ void main()
 @functools.cache
 def _shader():
     # How far along the edge a pixel is, how far to the side, and the length of the edge.
-    interface = gpu.types.GPUStageInterfaceInfo("hex_grid_line")
+    interface = gpu.types.GPUStageInterfaceInfo("k_games_line")
     interface.no_perspective("VEC3", "place")
     info = gpu.types.GPUShaderCreateInfo()
     info.push_constant("MAT4", "matrix")
@@ -110,11 +110,11 @@ def draw():
     preferences = data.preferences()
     if not preferences.grid_highlight or not context.space_data.overlay.show_overlays:
         return
-    scene_data = context.scene.hex_grid
-    if not scene_data.is_visible_in(context.space_data):
+    layer = context.scene.k_games.layer_in(context.space_data, "HEX")
+    if layer is None:
         return
     view_size = np.array((context.region.width, context.region.height))
-    matrix = np.array(context.region_data.perspective_matrix) @ np.diag((scene_data.scale, scene_data.scale, 1, 1))
+    matrix = np.array(context.region_data.perspective_matrix) @ np.diag((layer.scale, layer.scale, 1, 1))
     slope = depth_slope(matrix, view_size)
     if slope is None:
         return
@@ -132,7 +132,7 @@ def draw():
     # Otherwise, the transparent corners of a line would cut into the next ones.
     had_depth_mask = gpu.state.depth_mask_get()
     gpu.state.depth_mask_set(False)
-    _batch(scene_data.size).draw(shader)
+    _batch(layer.size).draw(shader)
     gpu.state.depth_mask_set(had_depth_mask)
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("NONE")

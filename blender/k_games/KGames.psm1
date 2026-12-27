@@ -21,14 +21,14 @@ function Find-Blender {
     return Join-Path $newest.FullName 'blender.exe'
 }
 
-function Install-HexGrid {
+function Install-KGames {
     <# Packs the add-on, and installs and enables it for whatever user profile Blender currently uses. #>
     param(
         [Parameter(Mandatory)] [string] $Blender,
         [Parameter(Mandatory)] [string] $PackageFolder
     )
 
-    $package = Join-Path $PackageFolder 'hex_grid.zip'
+    $package = Join-Path $PackageFolder 'k_games.zip'
     $source = Join-Path $PSScriptRoot 'addon'
     Invoke-Blender $Blender --command extension build --source-dir $source --output-filepath $package
     Invoke-Blender $Blender --command extension install-file --repo user_default --enable $package
@@ -42,4 +42,4 @@ function Invoke-Blender {
     }
 }
 
-Export-ModuleMember -Function Find-Blender, Install-HexGrid
+Export-ModuleMember -Function Find-Blender, Install-KGames
