@@ -28,6 +28,7 @@ function Start-Test([string] $Name, [string[]] $Options) {
     $output = Join-Path $folder 'output.txt'
     $errors = Join-Path $folder 'errors.txt'
     $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
+    $started.Add($process)
     @{ Name = $Name; Process = $process; Files = $output, $errors }
 }
 
@@ -49,6 +50,7 @@ $variables = 'BLENDER_USER_RESOURCES', 'TEMP', 'TMP', 'K_GAMES_SCREENSHOTS'
 $before = @{}
 foreach ($name in $variables) { $before[$name] = [Environment]::GetEnvironmentVariable($name) }
 $testFolder = Join-Path ([IO.Path]::GetTempPath()) "k_games-$(New-Guid)"
+$started = [Collections.Generic.List[IDisposable]]::new()
 $passed = $false
 try {
     Import-Module (Join-Path $PSScriptRoot 'KGames.psm1') -Force
@@ -85,6 +87,8 @@ catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
 }
 finally {
+    # Ends the tests that still run after an error or Ctrl+C. Otherwise, their folders can't be deleted.
+    foreach ($process in $started) { $process.Dispose() }
     foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
     if (Test-Path -LiteralPath $testFolder) { Remove-Item -LiteralPath $testFolder -Recurse -Force }
 }
