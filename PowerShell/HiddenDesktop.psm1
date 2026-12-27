@@ -10,12 +10,14 @@ $ErrorActionPreference = 'Stop'
 
 Add-Type -TypeDefinition @'
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 
-public sealed class HiddenProcess
+public sealed class HiddenProcess : IDisposable
 {
     const uint GENERIC_ALL = 0x10000000;
     const uint CREATE_SUSPENDED = 0x4;
@@ -23,16 +25,36 @@ public sealed class HiddenProcess
     const uint SEM_FAILCRITICALERRORS = 0x1;
     const uint SEM_NOGPFAULTERRORBOX = 0x2;
     const int STARTF_USESTDHANDLES = 0x100;
+    const int JobObjectBasicProcessIdList = 3;
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+    const uint SYNCHRONIZE = 0x100000;
 
-    readonly IntPtr process;
-    readonly IntPtr job;
+    // There's no finalizer on purpose. If nobody keeps this object, the program should run until this PowerShell ends,
+    // and not until the garbage collector happens to run.
+    IntPtr desktop, job, process;
 
-    public HiddenProcess(string desktop, string commandLine, string folder, string outputPath, string errorPath)
+    // Handles of the processes in the job that were still running at the last look, by process ID.
+    readonly Dictionary<int, IntPtr> running = new();
+
+    public HiddenProcess(string desktopName, string commandLine, string folder, string outputPath, string errorPath)
+    {
+        try
+        {
+            Start(desktopName, commandLine, folder, outputPath, errorPath);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+    }
+
+    void Start(string desktopName, string commandLine, string folder, string outputPath, string errorPath)
     {
         // Opens the desktop if it already exists. It disappears when nothing uses it anymore.
-        Check(CreateDesktopW(desktop, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero) != IntPtr.Zero);
+        desktop = CreateDesktopW(desktopName, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+        Check(desktop != IntPtr.Zero);
 
         // Nobody would see a program that stays open there, so it ends together with this PowerShell.
         job = CreateJobObjectW(IntPtr.Zero, null);
@@ -47,7 +69,7 @@ public sealed class HiddenProcess
         var startup = new STARTUPINFOW
         {
             cb = Marshal.SizeOf<STARTUPINFOW>(),
-            lpDesktop = "WinSta0\\" + desktop,
+            lpDesktop = "WinSta0\\" + desktopName,
             dwFlags = STARTF_USESTDHANDLES,
             hStdOutput = output.SafeFileHandle.DangerousGetHandle(),
             hStdError = errors.SafeFileHandle.DangerousGetHandle(),
@@ -73,6 +95,7 @@ public sealed class HiddenProcess
         {
             var error = new Win32Exception();
             TerminateProcess(process, 1);
+            CloseHandle(started.hThread);
             throw error;
         }
         ResumeThread(started.hThread);
@@ -88,13 +111,68 @@ public sealed class HiddenProcess
         }
     }
 
-    public bool WaitForExit(int milliseconds) => WaitForSingleObject(process, milliseconds) == 0;
+    /// Also waits for everything that the program started, because that can still have a window open.
+    public bool WaitForExit(int milliseconds)
+    {
+        var end = milliseconds < 0 ? long.MaxValue : Environment.TickCount64 + milliseconds;
+        while (!IsOver())
+        {
+            var left = end - Environment.TickCount64;
+            if (left <= 0) return false;
+            Thread.Sleep((int)Math.Min(left, 10));
+        }
+        return true;
+    }
 
     /// Also ends everything that the program started.
     public void Kill()
     {
+        // The job forgets about its processes as soon as it ends them, so this finds them first.
+        IsOver();
         TerminateJobObject(job, 1);
         WaitForExit(5000);
+    }
+
+    /// Ends the program if it still runs. Its files can be deleted afterwards.
+    public void Dispose()
+    {
+        if (process != IntPtr.Zero)
+        {
+            Kill();
+            CloseHandle(process);
+        }
+        foreach (var handle in running.Values) CloseHandle(handle);
+        running.Clear();
+        if (job != IntPtr.Zero) CloseHandle(job);
+        if (desktop != IntPtr.Zero) CloseDesktop(desktop);
+        process = job = desktop = IntPtr.Zero;
+    }
+
+    // The job stops listing a process shortly before the files of that process are closed. So this keeps a handle of each one
+    // and waits until all of them have really ended.
+    bool IsOver()
+    {
+        if (job == IntPtr.Zero) throw new ObjectDisposedException(nameof(HiddenProcess));
+
+        // Starts with two 32-bit numbers: how many processes there are, and how many of them are in this list.
+        var list = new long[1 + 1000];
+        Check(QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, list.Length * sizeof(long), IntPtr.Zero));
+        var count = (int)(list[0] >> 32);
+        for (var i = 1; i <= count; i++)
+        {
+            var id = (int)list[i];
+            if (running.ContainsKey(id)) continue;
+            var handle = OpenProcess(SYNCHRONIZE, false, id);
+            if (handle != IntPtr.Zero) running.Add(id, handle);
+        }
+
+        foreach (var (id, handle) in running)
+        {
+            if (WaitForSingleObject(handle, 0) != 0) continue;
+            CloseHandle(handle);
+            running.Remove(id);
+        }
+        return count == 0 && running.Count == 0 && WaitForSingleObject(process, 0) == 0;
     }
 
     static FileStream OpenOutput(string path) =>
@@ -138,6 +216,8 @@ public sealed class HiddenProcess
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+    [DllImport("user32.dll")]
+    static extern bool CloseDesktop(IntPtr desktop);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcessW(string application, StringBuilder commandLine, IntPtr processSecurity,
         IntPtr threadSecurity, bool inheritHandles, uint flags, IntPtr environment, string folder,
@@ -146,6 +226,10 @@ public sealed class HiddenProcess
     static extern IntPtr CreateJobObjectW(IntPtr security, string name);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetInformationJobObject(IntPtr job, int kind, ref JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits, int size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(IntPtr job, int kind, [Out] long[] info, int size, IntPtr returnedSize);
+    [DllImport("kernel32.dll")]
+    static extern IntPtr OpenProcess(uint access, bool inheritHandle, int id);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
     [DllImport("kernel32.dll")]
@@ -187,7 +271,7 @@ function ConvertTo-CommandLineArgument([string] $Text) {
 }
 
 function Start-OnHiddenDesktop {
-    <# Starts a program, and returns it with WaitForExit(milliseconds), ExitCode and Kill(). #>
+    <# Starts a program, and returns it with WaitForExit(milliseconds), ExitCode, Kill() and Dispose(). #>
     param(
         [Parameter(Mandatory)] [string] $FilePath,
         [string[]] $ArgumentList = @(),
