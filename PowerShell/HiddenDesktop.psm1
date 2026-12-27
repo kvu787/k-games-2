@@ -26,7 +26,7 @@ public sealed class HiddenProcess
     readonly IntPtr process;
     readonly IntPtr job;
 
-    public HiddenProcess(string desktop, string commandLine, string outputPath, string errorPath)
+    public HiddenProcess(string desktop, string commandLine, string folder, string outputPath, string errorPath)
     {
         // Opens the desktop if it already exists. It disappears when nothing uses it anymore.
         Check(CreateDesktopW(desktop, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero) != IntPtr.Zero);
@@ -48,7 +48,7 @@ public sealed class HiddenProcess
             hStdError = errors.SafeFileHandle.DangerousGetHandle(),
         };
         Check(CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true, CREATE_SUSPENDED,
-            IntPtr.Zero, null, ref startup, out var started));
+            IntPtr.Zero, folder, ref startup, out var started));
         process = started.hProcess;
         if (!AssignProcessToJobObject(job, process))
         {
@@ -141,6 +141,13 @@ public sealed class HiddenProcess
 }
 '@
 
+# Quotes an argument the way programs usually read their command line, so that they get exactly this text.
+function ConvertTo-CommandLineArgument([string] $Text) {
+    if ($Text -and $Text -notmatch '[\s"]') { return $Text }
+    # Backslashes are only special in front of a quote, where each one has to be doubled.
+    '"' + ($Text -replace '(\\*)"', '$1$1\"' -replace '(\\+)\z', '$1$1') + '"'
+}
+
 function Start-OnHiddenDesktop {
     <# Starts a program, and returns it with WaitForExit(milliseconds), ExitCode and Kill(). #>
     param(
@@ -150,8 +157,15 @@ function Start-OnHiddenDesktop {
         [Parameter(Mandatory)] [string] $ErrorPath
     )
 
-    $commandLine = (@($FilePath) + $ArgumentList | ForEach-Object { $_ -match '\s' ? "`"$_`"" : $_ }) -join ' '
-    return [HiddenProcess]::new("hidden_$PID", $commandLine, $OutputPath, $ErrorPath)
+    # .NET and Windows don't know PowerShell's current folder, so they would look for relative paths somewhere else.
+    $folder = (Get-Location -PSProvider FileSystem).ProviderPath
+    $output = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputPath)
+    $errors = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ErrorPath)
+    # A name without a folder stays as it is, so that Windows looks for it in PATH.
+    $program = $FilePath -match '[\\/]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $FilePath
+
+    $commandLine = (@($program) + $ArgumentList | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
+    return [HiddenProcess]::new("hidden_$PID", $commandLine, $folder, $output, $errors)
 }
 
 Export-ModuleMember -Function Start-OnHiddenDesktop
