@@ -37,8 +37,10 @@ public sealed class HiddenProcess
         var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION { LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE };
         Check(SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits, Marshal.SizeOf(limits)));
 
-        using var output = File.Open(outputPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Inheritable);
-        using var errors = File.Open(errorPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Inheritable);
+        using var output = OpenOutput(outputPath);
+        // With two handles for the same file, output and errors would overwrite each other.
+        var isSameFile = string.Equals(outputPath, errorPath, StringComparison.OrdinalIgnoreCase);
+        using var errors = isSameFile ? output : OpenOutput(errorPath);
         var startup = new STARTUPINFOW
         {
             cb = Marshal.SizeOf<STARTUPINFOW>(),
@@ -77,6 +79,9 @@ public sealed class HiddenProcess
         TerminateJobObject(job, 1);
         WaitForExit(5000);
     }
+
+    static FileStream OpenOutput(string path) =>
+        File.Open(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Inheritable);
 
     static void Check(bool isOk)
     {
