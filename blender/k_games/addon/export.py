@@ -51,8 +51,10 @@ class glTF2ExportUserExtension:
                 node.keep_tag = False
 
     def gather_node_hook(self, node, blender_object, _settings):
-        if blender_object is not None and blender_object.data and blender_object.data.session_uid in _temporary:
-            node.name = node.mesh.name = _temporary[blender_object.data.session_uid]
+        # The exporter can also make nodes for collections, and those have no data.
+        mesh = getattr(blender_object, "data", None)
+        if mesh and mesh.session_uid in _temporary:
+            node.name = node.mesh.name = _temporary[mesh.session_uid]
 
 
 def _add_mesh(scene):

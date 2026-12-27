@@ -361,7 +361,8 @@ class TrackTest(unittest.TestCase):
             hits = np.nonzero((sides[..., 0] * offsets[..., 1] - sides[..., 1] * offsets[..., 0] > 0).all(1))[0]
             self.assertEqual((len(hits), {int(colors[hit]) for hit in hits} <= expected), (1, True), x)
         path = os.path.join(tempfile.gettempdir(), "track.gltf")
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE")
+        with self.assertNoLogs("glTFImporter_errors"):
+            bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE")
         with open(path, encoding="utf-8") as file:
             text = file.read()
         self.assertIn('"k-games"', text)
