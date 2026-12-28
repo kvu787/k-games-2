@@ -7,11 +7,11 @@ Veehiicuul Drive is a driving game with purely 2D mechanics racing game paired w
 VD makes several key creative/design decisions to facilitate the building experience I want. This
 section lists and explains the motivations for these decisions.
 
-None of these decisions are "hard requirements". They can be easily changed as preferred.
+None of these decisions are "hard requirements". They can be easily changed to player preference.
 
 ## 2D-only mechanics
 
-## 2D-only ground plane
+## 2D-only ground
 
 ## Models must be 3D
 
@@ -27,11 +27,13 @@ None of these decisions are "hard requirements". They can be easily changed as p
 
 ## Unlit and Simple Paint shaders only
 
-## Use filled closed NURBS curves for the ground plane
-
 ## No interiors
 
 ## No "free look" mode
+
+## Use filled closed NURBS curves for the ground plane
+
+## Mostly exact-pixel GUI
 
 # Old description
 
