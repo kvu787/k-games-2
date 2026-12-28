@@ -1,3 +1,14 @@
+# cleanup
+
+```
+delete every <repo> <agent> session, branch, and worktree except for:
+- Item 1
+- Item 2
+- Item 3
+```
+
+delete every k-games-2 claude session except for this one and "Simplify blender addon"
+
 # hextopo prompt
 
 read documentation\veehiicuul_fly.md to get a sense for what I'm trying to do.
