@@ -5,6 +5,7 @@
 You must ignore:
 - `documentation\human_notes.md`
 - `documentation\saved_prompts.md`
+- `documentation\veehiicuul_drive.md`
 - `documentation\veehiicuul_fly.md`
 
 ## Git
