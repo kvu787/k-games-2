@@ -19,7 +19,7 @@ mod window;
 
 use std::fs::File;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use windows_bindings_raw::{GetLocalTime, MB_ICONERROR, MB_OK, MessageBoxW, SYSTEMTIME};
 use windows_core::{HSTRING, PCWSTR, w};
@@ -27,20 +27,16 @@ use windows_core::{HSTRING, PCWSTR, w};
 use crate::error::{Error, Result};
 
 fn main() {
-    let mut log = None;
+    let mut log = open_log();
     let exit_code = run(&mut log).unwrap_or_else(|error| {
-        if let Some(log) = &mut log {
-            write_line(log, &format!("Error: {error}"));
-        }
+        write_line(&mut log, &format!("Error: {error}"));
         show_error(&error);
         1
     });
     std::process::exit(exit_code);
 }
 
-// Leaves the log open for the caller, to write the error to.
 fn run(log: &mut Option<File>) -> Result<i32> {
-    let log = log.insert(open_log()?);
     write_line(log, "Application started.");
     let settings = settings::load()?;
     write_line(log, "Settings loaded.");
@@ -49,30 +45,25 @@ fn run(log: &mut Option<File>) -> Result<i32> {
     Ok(exit_code)
 }
 
-fn open_log() -> Result<File> {
-    let directory = log_directory();
-    std::fs::create_dir_all(&directory)
-        .and_then(|()| {
-            File::options()
-                .append(true)
-                .create(true)
-                .open(directory.join("Application.log"))
-        })
-        .map_err(|error| {
-            Error::new(format!(
-                "Could not open Application.log in {}: {error}",
-                directory.display()
-            ))
-        })
+// None if it can't be opened, because the program can run without its log.
+fn open_log() -> Option<File> {
+    let directory = log_directory()?;
+    std::fs::create_dir_all(&directory).ok()?;
+    File::options()
+        .append(true)
+        .create(true)
+        .open(directory.join("Application.log"))
+        .ok()
 }
 
-fn log_directory() -> PathBuf {
+fn log_directory() -> Option<PathBuf> {
     match std::env::var_os("SPIN_CAR_LOG_DIRECTORY") {
-        Some(directory) if !directory.is_empty() => directory.into(),
-        // In this package's folder.
-        _ => Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("MyLogOutput")
-            .join(local_timestamp()),
+        Some(directory) if !directory.is_empty() => Some(directory.into()),
+        // Next to the exe, wherever it was copied to.
+        _ => {
+            let exe = std::env::current_exe().ok()?;
+            Some(exe.parent()?.join("MyLogOutput").join(local_timestamp()))
+        }
     }
 }
 
@@ -85,9 +76,10 @@ fn local_timestamp() -> String {
     )
 }
 
-// The program can run without its log.
-fn write_line(log: &mut File, line: &str) {
-    let _ = writeln!(log, "{line}");
+fn write_line(log: &mut Option<File>, line: &str) {
+    if let Some(log) = log {
+        let _ = writeln!(log, "{line}");
+    }
 }
 
 fn show_error(error: &Error) {

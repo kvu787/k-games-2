@@ -23,8 +23,8 @@ It always opens in borderless fullscreen on the primary display, with VSync off.
 | `S`   | Keeps the car in the middle, facing +X, or lets it move  |
 | `Esc` | Quits                                                    |
 
-Each run writes `Application.log` to a new folder in `MyLogOutput`, or to the folder in the
-environment variable `SPIN_CAR_LOG_DIRECTORY`.
+Each run writes `Application.log` to a new folder in `MyLogOutput` next to the exe, or to the folder
+in the environment variable `SPIN_CAR_LOG_DIRECTORY`. If it can't, it runs without a log.
 
 ## Assets
 
