@@ -1,6 +1,5 @@
 #![windows_subsystem = "windows"]
 
-mod application;
 mod background_image;
 #[rustfmt::skip]
 #[allow(clippy::excessive_precision)]
@@ -20,10 +19,15 @@ mod window;
 use std::fs::File;
 use std::io::Write;
 
-use windows_bindings_raw::{GetLocalTime, MB_ICONERROR, MB_OK, MessageBoxW, SYSTEMTIME};
+use windows_bindings_raw::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetLocalTime, MB_ICONERROR, MB_OK, MessageBoxW,
+    SYSTEMTIME, SetProcessDpiAwarenessContext,
+};
 use windows_core::{HSTRING, PCWSTR, w};
 
 use crate::error::{Error, Result};
+use crate::renderer::Renderer;
+use crate::window::Window;
 
 fn main() {
     let mut log = open_log();
@@ -39,9 +43,32 @@ fn run(log: &mut Option<File>) -> Result<i32> {
     write_line(log, "Application started.");
     let settings = settings::load()?;
     write_line(log, "Settings loaded.");
-    let exit_code = application::run(&settings)?;
-    write_line(log, &format!("Application exited with code {exit_code}."));
-    Ok(exit_code)
+
+    let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    let window = Window::create()?;
+    let (width, height) = window.client_size()?;
+    let mut renderer = Renderer::new(window.handle(), width, height, &settings)?;
+    window.show();
+
+    loop {
+        // Checked before handling messages, so that input is handled right before a frame is drawn.
+        let ready = renderer.is_ready()?;
+        window.service_messages();
+        if let Some(exit_code) = window.exit_code() {
+            write_line(log, &format!("Application exited with code {exit_code}."));
+            return Ok(exit_code);
+        }
+        if window.is_minimized() {
+            window.wait_for_message();
+            continue;
+        }
+        if ready && !window.handle().is_null() {
+            renderer.render(window.car_is_stationary())?;
+        } else {
+            // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.
+            std::hint::spin_loop();
+        }
+    }
 }
 
 // None if it can't be opened, because the program can run without its log.
