@@ -14,7 +14,7 @@ use windows_bindings_raw::*;
 use windows_core::{HSTRING, PCWSTR, w};
 
 use crate::error::Error;
-use crate::render::Renderer;
+use crate::render::renderer::Renderer;
 
 fn main() {
     let mut log = open_log();

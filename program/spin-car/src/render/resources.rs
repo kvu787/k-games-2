@@ -6,7 +6,9 @@ use windows_bindings_raw::*;
 use windows_core::w;
 
 use super::gpu::{Gpu, borrow, set_debug_name, transition};
-use super::{BACK_BUFFER_COUNT, DEPTH_BUFFER_FORMAT, PAINT_MATERIAL_COUNT, RENDER_TARGET_FORMAT};
+use super::renderer::{
+    BACK_BUFFER_COUNT, DEPTH_BUFFER_FORMAT, PAINT_MATERIAL_COUNT, RENDER_TARGET_FORMAT,
+};
 use super::{background_image, car_mesh, simple_paint};
 use crate::error::{Check, Error, Result};
 use crate::math::mesh::{Mesh, Vertex};

@@ -6,7 +6,7 @@ use windows_bindings_raw::*;
 use windows_core::s;
 
 use super::gpu::borrow;
-use super::{DEPTH_BUFFER_FORMAT, RENDER_TARGET_FORMAT};
+use super::renderer::{DEPTH_BUFFER_FORMAT, RENDER_TARGET_FORMAT};
 use crate::error::{Check, Error, Result};
 use crate::math::mesh::Vertex;
 

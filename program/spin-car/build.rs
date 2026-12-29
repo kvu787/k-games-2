@@ -14,7 +14,7 @@ fn main() {
 // src/render/pipelines.rs builds into the program.
 fn compile_shaders() {
     let dxc = find_dxc();
-    // The material count must be PAINT_MATERIAL_COUNT in src/render.rs.
+    // The material count must be PAINT_MATERIAL_COUNT in src/render/renderer.rs.
     let paint_defines: &[&str] = &["-D", "SIMPLE_PAINT_MATERIAL_COUNT=6"];
     for (source, defines) in [("Background", &[][..]), ("SimplePaint", paint_defines)] {
         compile_shader(&dxc, source, "VSMain", "vs_6_0", defines, "VS");
