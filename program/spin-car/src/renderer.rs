@@ -11,7 +11,7 @@ use windows_bindings_raw::*;
 use windows_core::Interface;
 
 use crate::error::{Check, Error, Result};
-use crate::matrix::Matrix;
+use crate::math::matrix::Matrix;
 use crate::orthographic::{ObjectTransforms, Projection};
 use crate::settings::Settings;
 use crate::simple_paint::GpuMaterial;

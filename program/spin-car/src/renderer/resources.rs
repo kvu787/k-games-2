@@ -8,9 +8,10 @@ use windows_core::w;
 use super::gpu::{Gpu, borrow, set_debug_name, transition};
 use super::{BACK_BUFFER_COUNT, DEPTH_BUFFER_FORMAT, PAINT_MATERIAL_COUNT, RENDER_TARGET_FORMAT};
 use crate::error::{Check, Error, Result};
-use crate::mesh::{Mesh, Vertex};
+use crate::math::mesh::{Mesh, Vertex};
+use crate::math::uv_sphere;
 use crate::settings::Settings;
-use crate::{background_image, car_mesh, simple_paint, uv_sphere};
+use crate::{background_image, car_mesh, simple_paint};
 
 const SINGLE_SAMPLE: DXGI_SAMPLE_DESC = DXGI_SAMPLE_DESC {
     Count: 1,

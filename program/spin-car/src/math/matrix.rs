@@ -4,7 +4,7 @@
 
 use std::ops::Mul;
 
-use crate::direct_x_math::{
+use super::direct_x_math::{
     XMMATRIX, XMMatrixLookAtRH, XMMatrixMultiply, XMMatrixRotationY, XMMatrixScaling,
     XMMatrixTranslation, XMMatrixTranspose, XMStoreFloat4x4, XMVectorSet,
 };

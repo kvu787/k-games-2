@@ -3,7 +3,7 @@
 // The numbers are written with more digits than an f32 needs.
 #![allow(clippy::excessive_precision)]
 
-use crate::mesh::{Vertex, vertex};
+use crate::math::mesh::{Vertex, vertex};
 
 // Each vertex has a position, a normal and the index of its material.
 pub static VERTICES: [Vertex; 1938] = [
