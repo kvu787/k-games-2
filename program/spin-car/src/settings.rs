@@ -28,7 +28,8 @@ fn parse(text: &str) -> Result<Settings> {
             paint(&settings, "SimplePaintShader_Wheels")?,
             paint(&settings, "SimplePaintShader_Sphere")?,
         ],
-        sphere_u_resolution: resolution(sphere, "UResolution", 3)?,
+        // With 3, the normals in a triangle are too far apart for `simple_paint::validate_mesh`.
+        sphere_u_resolution: resolution(sphere, "UResolution", 4)?,
         sphere_v_resolution: resolution(sphere, "VResolution", 2)?,
     })
 }

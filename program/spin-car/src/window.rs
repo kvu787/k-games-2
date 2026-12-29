@@ -5,7 +5,7 @@ use std::ptr::{null, null_mut};
 use std::rc::Rc;
 
 use windows_bindings_raw::*;
-use windows_core::{HSTRING, PCWSTR, w};
+use windows_core::{PCWSTR, w};
 
 use crate::error::{Error, Result};
 
@@ -70,7 +70,6 @@ impl Window {
             }
             state.window.set(window);
         }
-        state.update_title();
         Ok(Self { state })
     }
 
@@ -192,7 +191,6 @@ impl State {
                     }
                     key if key == usize::from(b'S') => {
                         self.car_is_stationary.set(!self.car_is_stationary.get());
-                        self.update_title();
                         0
                     }
                     _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
@@ -200,18 +198,6 @@ impl State {
             }
             _ => unsafe { DefWindowProcW(window, message, wparam, lparam) },
         }
-    }
-
-    fn update_title(&self) {
-        let car = if self.car_is_stationary.get() {
-            "Stationary"
-        } else {
-            "Animated"
-        };
-        let title = HSTRING::from(format!(
-            "spin-car | Car: {car} | S: stationary car  Esc: quit"
-        ));
-        let _ = unsafe { SetWindowTextW(self.window.get(), PCWSTR(title.as_ptr())) };
     }
 }
 

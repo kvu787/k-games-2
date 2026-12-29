@@ -8,6 +8,7 @@ This is fully self-contained except for needing:
 - Visual Studio's C++ build tools: For the libraries that Rust on Windows links against
 - Windows SDK: For its libraries and the shader compiler `dxc.exe`
 - The crates in `Cargo.toml`
+- `VCRUNTIME140.dll`: Get this via https://aka.ms/vc14/vc_redist.x86.exe and https://aka.ms/vc14/vc_redist.x64.exe.
 
 It's linked with the LLVM linker that comes with Rust, which `.cargo/config.toml` at the root of this
 repo selects for the whole workspace, because Microsoft's can't handle long paths. Cargo only finds
@@ -23,8 +24,8 @@ It always opens in borderless fullscreen on the primary display, with VSync off.
 | `S`   | Keeps the car in the middle, facing +X, or lets it move  |
 | `Esc` | Quits                                                    |
 
-Each run writes `Application.log` to a new folder in `MyLogOutput`, or to the folder in the
-environment variable `SPIN_CAR_LOG_DIRECTORY`.
+Each run writes `Application.log` to a new folder in `MyLogOutput` next to the exe. If it can't, it
+runs without a log.
 
 ## Assets
 
