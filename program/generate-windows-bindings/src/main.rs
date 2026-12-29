@@ -20,6 +20,8 @@ const WINDOW: &[&str] = &[
     "GetModuleHandleW",
     "GetMonitorInfoW",
     "GetWindowLongPtrW",
+    "IsIconic",
+    "IsWindow",
     "LoadCursorW",
     "MessageBoxW",
     "MonitorFromPoint",
