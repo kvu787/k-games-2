@@ -52,6 +52,10 @@ Add-Type -AssemblyName System.Windows.Forms
 - Various programs: `%UserProfile%\Program\`
 - Various external repositories: `%UserProfile%\RepositoryExternal\`
 
+## Rust
+
+Do not use rustfmt.
+
 ## Blender
 
 When working with Blender stuff, you may refer to these local copies of Blender repos:
