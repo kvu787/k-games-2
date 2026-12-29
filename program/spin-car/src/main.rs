@@ -19,7 +19,6 @@ mod window;
 
 use std::fs::File;
 use std::io::Write;
-use std::path::PathBuf;
 
 use windows_bindings_raw::{GetLocalTime, MB_ICONERROR, MB_OK, MessageBoxW, SYSTEMTIME};
 use windows_core::{HSTRING, PCWSTR, w};
@@ -47,24 +46,14 @@ fn run(log: &mut Option<File>) -> Result<i32> {
 
 // None if it can't be opened, because the program can run without its log.
 fn open_log() -> Option<File> {
-    let directory = log_directory()?;
+    let exe = std::env::current_exe().ok()?;
+    let directory = exe.parent()?.join("MyLogOutput").join(local_timestamp());
     std::fs::create_dir_all(&directory).ok()?;
     File::options()
         .append(true)
         .create(true)
         .open(directory.join("Application.log"))
         .ok()
-}
-
-fn log_directory() -> Option<PathBuf> {
-    match std::env::var_os("SPIN_CAR_LOG_DIRECTORY") {
-        Some(directory) if !directory.is_empty() => Some(directory.into()),
-        // Next to the exe, wherever it was copied to.
-        _ => {
-            let exe = std::env::current_exe().ok()?;
-            Some(exe.parent()?.join("MyLogOutput").join(local_timestamp()))
-        }
-    }
 }
 
 fn local_timestamp() -> String {
