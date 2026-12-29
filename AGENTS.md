@@ -56,6 +56,8 @@ Add-Type -AssemblyName System.Windows.Forms
 
 Do not use rustfmt.
 
+Exception: windows-bindgen automatically runs rustfmt on code it generates. This is fine.
+
 ## Blender
 
 When working with Blender stuff, you may refer to these local copies of Blender repos:
