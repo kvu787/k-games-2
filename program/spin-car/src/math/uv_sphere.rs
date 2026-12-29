@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use crate::mesh::{Mesh, vertex};
+use super::mesh::{Mesh, vertex};
 
 // A sphere of radius 1. `u_resolution` is the number of vertices around each ring, and
 // `v_resolution` the number of bands from pole to pole. Settings have checked both.

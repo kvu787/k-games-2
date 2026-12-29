@@ -8,7 +8,7 @@ use windows_core::s;
 use super::gpu::borrow;
 use super::{DEPTH_BUFFER_FORMAT, RENDER_TARGET_FORMAT};
 use crate::error::{Check, Error, Result};
-use crate::mesh::Vertex;
+use crate::math::mesh::Vertex;
 
 pub struct Pipeline {
     pub root_signature: ID3D12RootSignature,

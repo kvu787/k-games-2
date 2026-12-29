@@ -2,16 +2,13 @@
 
 mod background_image;
 mod car_mesh;
-mod direct_x_math;
 mod error;
 mod json;
-mod matrix;
-mod mesh;
+mod math;
 mod orthographic;
 mod renderer;
 mod settings;
 mod simple_paint;
-mod uv_sphere;
 
 use std::fs::File;
 use std::io::Write;

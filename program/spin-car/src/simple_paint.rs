@@ -3,7 +3,7 @@
 use std::f64::consts::PI;
 
 use crate::error::{Error, Result};
-use crate::mesh::Mesh;
+use crate::math::mesh::Mesh;
 
 // The shader needs values a little away from 0 and 1.
 const MARGIN: f64 = 1.0 / 1024.0;

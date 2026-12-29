@@ -1,7 +1,7 @@
 // The transforms that the SimplePaint shader needs, for an orthographic projection.
 
 use crate::error::{Error, Result};
-use crate::matrix::Matrix;
+use crate::math::matrix::Matrix;
 
 // Only clip XYZ. The vertex shader supplies W, which is always 1.
 #[derive(Clone, Copy)]
