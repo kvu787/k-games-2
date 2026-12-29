@@ -2,6 +2,3 @@
 # involving long paths.
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld"
-# Build Microsoft's C runtime into the programs. Otherwise, they need VCRUNTIME140.dll, which Windows
-# doesn't come with, so they might not start on other PCs.
-rustflags = ["-C", "target-feature=+crt-static"]
