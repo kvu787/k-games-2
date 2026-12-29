@@ -60,8 +60,14 @@ fn local_timestamp() -> String {
     let mut time = SYSTEMTIME::default();
     unsafe { GetLocalTime(&mut time) };
     format!(
-        "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}",
-        time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond
+        "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}-{:03}",
+        time.wYear,
+        time.wMonth,
+        time.wDay,
+        time.wHour,
+        time.wMinute,
+        time.wSecond,
+        time.wMilliseconds
     )
 }
 
