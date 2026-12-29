@@ -1,7 +1,6 @@
 #![windows_subsystem = "windows"]
 
 mod background_image;
-#[rustfmt::skip]
 mod car_mesh;
 mod direct_x_math;
 mod error;
