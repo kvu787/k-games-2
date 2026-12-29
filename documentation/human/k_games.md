@@ -1,3 +1,5 @@
+# Description
+
 K-Games is my overarching game development project. Currently, it includes Automatou, Veehiicuul
 Drive, and Veehiicuul Fly.
 
@@ -17,4 +19,15 @@ examples of things that tie them together:
   3/4 overhead like building a LEGO or miniature world on a large table.
 
 I could have considered each of these games as separate projects, but I want to put them under a
-single umbrella because I like universe- and world-building.
+single umbrella because I like worldbuilding.
+
+# Worldbuilding vs storytelling
+
+For now, I'm focused on creating a good variety of "building blocks" that I can easily mix together
+to create fun experiences in AT/VD/VF. This is in contrast to storytelling, which I don't want to
+do much of right now, because I think that really good storytelling can conflict with providing a
+creative sandbox for myself and other users. For example, if you have a detailed and established
+story for characters like Luke Skywalker in Star Wars, and you build a bunch of other characters,
+lore, and world around that, then this makes it difficult for a creator to make their own variant
+of Luke Skywalker because they have to change a ton of other stuff in the universe to make it
+cohesive.
