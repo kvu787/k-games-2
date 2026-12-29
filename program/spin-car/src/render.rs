@@ -1,8 +1,12 @@
 // Draws the scene with Direct3D 12.
 
+mod background_image;
+mod car_mesh;
 mod gpu;
+mod orthographic;
 mod pipelines;
 mod resources;
+pub mod simple_paint;
 
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::time::Instant;
@@ -12,12 +16,12 @@ use windows_core::Interface;
 
 use crate::error::{Check, Error, Result};
 use crate::math::matrix::Matrix;
-use crate::orthographic::{ObjectTransforms, Projection};
 use crate::settings::Settings;
-use crate::simple_paint::GpuMaterial;
 use gpu::{Gpu, borrow, transition};
+use orthographic::{ObjectTransforms, Projection};
 use pipelines::Pipeline;
 use resources::SceneResources;
+use simple_paint::GpuMaterial;
 
 // The car's five materials, then the sphere's.
 const PAINT_MATERIAL_COUNT: usize = 6;

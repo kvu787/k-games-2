@@ -14,7 +14,7 @@ pub const BYTES_PER_ROW: u32 = WIDTH * 4;
 
 // Rows of RGBA pixels, from the top.
 pub fn decode() -> Result<Vec<u8>> {
-    let png = include_bytes!("../Assets/SceneBackground.png");
+    let png = include_bytes!("../../Assets/SceneBackground.png");
     let _com = Com::initialize()?;
     unsafe {
         let mut factory: Option<IWICImagingFactory> = None;

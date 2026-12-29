@@ -1,14 +1,10 @@
 #![windows_subsystem = "windows"]
 
-mod background_image;
-mod car_mesh;
 mod error;
 mod json;
 mod math;
-mod orthographic;
 mod render;
 mod settings;
-mod simple_paint;
 
 use std::fs::File;
 use std::io::Write;

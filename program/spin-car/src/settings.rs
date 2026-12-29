@@ -2,7 +2,7 @@
 
 use crate::error::{Error, Result};
 use crate::json::{self, Value};
-use crate::simple_paint::Paint;
+use crate::render::simple_paint::Paint;
 
 pub struct Settings {
     // In the order of the materials' indices in the meshes: the car's five, then the sphere's.
