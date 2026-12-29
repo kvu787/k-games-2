@@ -6,7 +6,7 @@ mod error;
 mod json;
 mod math;
 mod orthographic;
-mod renderer;
+mod render;
 mod settings;
 mod simple_paint;
 
@@ -18,7 +18,7 @@ use windows_bindings_raw::*;
 use windows_core::{HSTRING, PCWSTR, w};
 
 use crate::error::Error;
-use crate::renderer::Renderer;
+use crate::render::Renderer;
 
 fn main() {
     let mut log = open_log();
