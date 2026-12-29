@@ -16,6 +16,8 @@ pub fn run(settings: &Settings) -> Result<i32> {
     window.show();
 
     loop {
+        // Checked before handling messages, so that input is handled right before a frame is drawn.
+        let ready = renderer.is_ready()?;
         window.service_messages();
         if let Some(exit_code) = window.exit_code() {
             return Ok(exit_code);
@@ -24,8 +26,11 @@ pub fn run(settings: &Settings) -> Result<i32> {
             window.wait_for_message();
             continue;
         }
-        if let Some(frame) = renderer.prepare_frame(|| window.service_messages())? {
-            renderer.render(frame, window.car_is_stationary())?;
+        if ready && !window.handle().is_null() {
+            renderer.render(window.car_is_stationary())?;
+        } else {
+            // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.
+            std::hint::spin_loop();
         }
     }
 }

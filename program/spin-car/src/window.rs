@@ -96,8 +96,8 @@ impl Window {
         }
     }
 
-    // Handles everything that Windows has sent, and says whether to go on drawing.
-    pub fn service_messages(&self) -> bool {
+    // Handles everything that Windows has sent.
+    pub fn service_messages(&self) {
         let state = &self.state;
         let mut message = MSG::default();
         while unsafe { PeekMessageW(&mut message, null_mut(), 0, 0, PM_REMOVE as u32) }.as_bool() {
@@ -110,7 +110,6 @@ impl Window {
                 DispatchMessageW(&message);
             }
         }
-        state.exit_code.get().is_none() && !self.handle().is_null() && !self.is_minimized()
     }
 
     pub fn wait_for_message(&self) {

@@ -73,11 +73,6 @@ pub struct Renderer {
     gpu: Gpu,
 }
 
-// That the GPU and DXGI are ready for a frame. Only `prepare_frame` makes one.
-pub struct PreparedFrame {
-    back_buffer_index: u32,
-}
-
 impl Renderer {
     pub fn new(window: HWND, width: u32, height: u32, settings: &Settings) -> Result<Self> {
         if width == 0 || height == 0 {
@@ -203,44 +198,31 @@ impl Renderer {
         Ok(renderer)
     }
 
-    // Waits until a frame can start, which handles input right before the frame is drawn. None if
-    // `service_messages` says to stop.
-    pub fn prepare_frame(
-        &mut self,
-        service_messages: impl Fn() -> bool,
-    ) -> Result<Option<PreparedFrame>> {
-        let back_buffer_index = unsafe { self.swap_chain.GetCurrentBackBufferIndex() };
-        // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.
-        let mut polls = 0_u64;
-        loop {
-            if polls.is_multiple_of(64) && !service_messages() {
-                return Ok(None);
+    // Whether the GPU and DXGI are ready for another frame. Doesn't wait for them.
+    pub fn is_ready(&mut self) -> Result<bool> {
+        if !self.presentation_admitted {
+            let result = unsafe { WaitForSingleObject(self.presentation_ready.as_raw_handle(), 0) };
+            if result == WAIT_OBJECT_0.0 as u32 {
+                self.presentation_admitted = true;
+            } else if result != WAIT_TIMEOUT as u32 {
+                return Err(Error::last_os_error("Presentation readiness poll"));
             }
-            if self.gpu.completed_fence()? >= self.last_frame_fence && self.presentation_admitted {
-                return Ok(service_messages().then_some(PreparedFrame { back_buffer_index }));
-            }
-            if !self.presentation_admitted {
-                let result =
-                    unsafe { WaitForSingleObject(self.presentation_ready.as_raw_handle(), 0) };
-                if result == WAIT_OBJECT_0.0 as u32 {
-                    self.presentation_admitted = true;
-                } else if result != WAIT_TIMEOUT as u32 {
-                    return Err(Error::last_os_error("Presentation readiness poll"));
-                }
-            }
-            polls += 1;
-            std::hint::spin_loop();
         }
+        // Always checked, because it's also what notices that the GPU is gone.
+        let gpu_is_done = self.gpu.completed_fence()? >= self.last_frame_fence;
+        Ok(gpu_is_done && self.presentation_admitted)
     }
 
-    pub fn render(&mut self, frame: PreparedFrame, car_is_stationary: bool) -> Result<()> {
+    // Only call this once `is_ready`.
+    pub fn render(&mut self, car_is_stationary: bool) -> Result<()> {
+        let back_buffer_index = unsafe { self.swap_chain.GetCurrentBackBufferIndex() } as usize;
         let (car_x, car_angle) = self.car_position_and_angle(car_is_stationary);
         let car_world = Matrix::scaling(0.25)
             * Matrix::rotation_y(car_angle)
             * Matrix::translation([car_x, 0.0, 0.0]);
         self.write_transforms(CAR_OFFSET, car_world)?;
 
-        let render_target = &self.render_targets[frame.back_buffer_index as usize];
+        let render_target = &self.render_targets[back_buffer_index];
         let list = &self.gpu.list;
         unsafe {
             self.gpu
@@ -261,7 +243,7 @@ impl Renderer {
             );
 
             let mut rtv = self.rtv_heap.GetCPUDescriptorHandleForHeapStart();
-            rtv.ptr += frame.back_buffer_index as usize * self.rtv_size;
+            rtv.ptr += back_buffer_index * self.rtv_size;
             let dsv = self.dsv_heap.GetCPUDescriptorHandleForHeapStart();
             list.OMSetRenderTargets(1, Some(&rtv), false, Some(&dsv));
 
