@@ -11,10 +11,10 @@ fn main() {
 }
 
 // Compiles the shaders to DXIL. Each entry point becomes a file in OUT_DIR, which
-// src/renderer/pipelines.rs builds into the program.
+// src/render/pipelines.rs builds into the program.
 fn compile_shaders() {
     let dxc = find_dxc();
-    // The material count must be PAINT_MATERIAL_COUNT in src/renderer.rs.
+    // The material count must be PAINT_MATERIAL_COUNT in src/render.rs.
     let paint_defines: &[&str] = &["-D", "SIMPLE_PAINT_MATERIAL_COUNT=6"];
     for (source, defines) in [("Background", &[][..]), ("SimplePaint", paint_defines)] {
         compile_shader(&dxc, source, "VSMain", "vs_6_0", defines, "VS");

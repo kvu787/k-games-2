@@ -2,7 +2,7 @@
 #define SIMPLE_PAINT_CORE_HLSLI
 
 // Reusable SimplePaint core. The application owns bindings and vertex layout.
-// The CPU side of this is src/simple_paint.rs and src/orthographic.rs.
+// The CPU side of this is src/render/simple_paint.rs and src/render/orthographic.rs.
 // All colors are linear RGB. No lighting, gamma encoding, or material repair.
 // Facing-lobe and anchored color-curve mathematical construction: Kevin Vu.
 struct SimplePaintMaterial
