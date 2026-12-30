@@ -1,15 +1,11 @@
-windows_core::link!("user32.dll" "system" fn AdjustWindowRect(lprect : LPRECT, dwstyle : DWORD, bmenu : windows_core::BOOL) -> windows_core::BOOL);
-windows_core::link!("kernel32.dll" "system" fn CloseHandle(hobject : HANDLE) -> windows_core::BOOL);
 windows_core::link!("ole32.dll" "system" fn CoCreateInstance(rclsid : *const IID, punkouter : *mut core::ffi::c_void, dwclscontext : DWORD, riid : *const IID, ppv : *mut LPVOID) -> windows_core::HRESULT);
 windows_core::link!("ole32.dll" "system" fn CoInitializeEx(pvreserved : LPVOID, dwcoinit : DWORD) -> windows_core::HRESULT);
 windows_core::link!("ole32.dll" "system" fn CoUninitialize());
 windows_core::link!("dxgi.dll" "system" fn CreateDXGIFactory2(flags : UINT, riid : *const IID, ppfactory : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-windows_core::link!("kernel32.dll" "system" fn CreateEventW(lpeventattributes : LPSECURITY_ATTRIBUTES, bmanualreset : windows_core::BOOL, binitialstate : windows_core::BOOL, lpname : windows_core::PCWSTR) -> HANDLE);
 windows_core::link!("user32.dll" "system" fn CreateWindowExW(dwexstyle : DWORD, lpclassname : windows_core::PCWSTR, lpwindowname : windows_core::PCWSTR, dwstyle : DWORD, x : i32, y : i32, nwidth : i32, nheight : i32, hwndparent : HWND, hmenu : HMENU, hinstance : HINSTANCE, lpparam : LPVOID) -> HWND);
 windows_core::link!("d3d12.dll" "system" fn D3D12CreateDevice(padapter : *mut core::ffi::c_void, minimumfeaturelevel : D3D_FEATURE_LEVEL, riid : *const IID, ppdevice : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("d3d12.dll" "system" fn D3D12GetDebugInterface(riid : *const IID, ppvdebug : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("d3d12.dll" "system" fn D3D12SerializeRootSignature(prootsignature : *const D3D12_ROOT_SIGNATURE_DESC, version : D3D_ROOT_SIGNATURE_VERSION, ppblob : *mut *mut core::ffi::c_void, pperrorblob : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
-windows_core::link!("d3dcompiler_47.dll" "system" fn D3DCompile(psrcdata : LPCVOID, srcdatasize : SIZE_T, psourcename : windows_core::PCSTR, pdefines : *const D3D_SHADER_MACRO, pinclude : *mut core::ffi::c_void, pentrypoint : windows_core::PCSTR, ptarget : windows_core::PCSTR, flags1 : UINT, flags2 : UINT, ppcode : *mut *mut core::ffi::c_void, pperrormsgs : *mut *mut core::ffi::c_void) -> windows_core::HRESULT);
 windows_core::link!("user32.dll" "system" fn DefWindowProcW(hwnd : HWND, msg : UINT, wparam : WPARAM, lparam : LPARAM) -> LRESULT);
 windows_core::link!("user32.dll" "system" fn DestroyWindow(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn DispatchMessageW(lpmsg : *const MSG) -> LRESULT);
@@ -18,14 +14,6 @@ windows_core::link!("kernel32.dll" "system" fn GetLocalTime(lpsystemtime : LPSYS
 windows_core::link!("user32.dll" "system" fn GetMessageW(lpmsg : LPMSG, hwnd : HWND, wmsgfiltermin : UINT, wmsgfiltermax : UINT) -> windows_core::BOOL);
 windows_core::link!("kernel32.dll" "system" fn GetModuleHandleW(lpmodulename : windows_core::PCWSTR) -> HMODULE);
 windows_core::link!("user32.dll" "system" fn GetMonitorInfoW(hmonitor : HMONITOR, lpmi : LPMONITORINFO) -> windows_core::BOOL);
-#[cfg(target_arch = "x86")]
-windows_core::link!("user32.dll" "system" "GetWindowLongW" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG);
-#[cfg(any(
-    target_arch = "aarch64",
-    target_arch = "arm64ec",
-    target_arch = "x86_64"
-))]
-windows_core::link!("user32.dll" "system" fn GetWindowLongPtrW(hwnd : HWND, nindex : i32) -> LONG_PTR);
 windows_core::link!("user32.dll" "system" fn IsIconic(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn IsWindow(hwnd : HWND) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn LoadCursorW(hinstance : HINSTANCE, lpcursorname : windows_core::PCWSTR) -> HCURSOR);
@@ -36,16 +24,6 @@ windows_core::link!("user32.dll" "system" fn PeekMessageW(lpmsg : LPMSG, hwnd : 
 windows_core::link!("user32.dll" "system" fn PostQuitMessage(nexitcode : i32));
 windows_core::link!("user32.dll" "system" fn RegisterClassExW(param0 : *const WNDCLASSEXW) -> ATOM);
 windows_core::link!("user32.dll" "system" fn SetProcessDpiAwarenessContext(value : DPI_AWARENESS_CONTEXT) -> windows_core::BOOL);
-#[cfg(target_arch = "x86")]
-windows_core::link!("user32.dll" "system" "SetWindowLongW" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG) -> LONG);
-#[cfg(any(
-    target_arch = "aarch64",
-    target_arch = "arm64ec",
-    target_arch = "x86_64"
-))]
-windows_core::link!("user32.dll" "system" fn SetWindowLongPtrW(hwnd : HWND, nindex : i32, dwnewlong : LONG_PTR) -> LONG_PTR);
-windows_core::link!("user32.dll" "system" fn SetWindowPos(hwnd : HWND, hwndinsertafter : HWND, x : i32, y : i32, cx : i32, cy : i32, uflags : UINT) -> windows_core::BOOL);
-windows_core::link!("user32.dll" "system" fn SetWindowTextW(hwnd : HWND, lpstring : windows_core::PCWSTR) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn ShowWindow(hwnd : HWND, ncmdshow : i32) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn TranslateMessage(lpmsg : *const MSG) -> windows_core::BOOL);
 windows_core::link!("user32.dll" "system" fn UpdateWindow(hwnd : HWND) -> windows_core::BOOL);
@@ -59,29 +37,6 @@ pub const CLSID_WICImagingFactory: windows_core::GUID =
 pub type COINIT = i32;
 pub const COINIT_MULTITHREADED: COINIT = 0;
 pub const COLOR_WINDOW: i32 = 5;
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct CREATESTRUCTW {
-    pub lpCreateParams: LPVOID,
-    pub hInstance: HINSTANCE,
-    pub hMenu: HMENU,
-    pub hwndParent: HWND,
-    pub cy: i32,
-    pub cx: i32,
-    pub y: i32,
-    pub x: i32,
-    pub style: LONG,
-    pub lpszName: windows_core::PCWSTR,
-    pub lpszClass: windows_core::PCWSTR,
-    pub dwExStyle: DWORD,
-}
-impl Default for CREATESTRUCTW {
-    fn default() -> Self {
-        unsafe { core::mem::zeroed() }
-    }
-}
-pub const CS_HREDRAW: i32 = 2;
-pub const CS_VREDRAW: i32 = 1;
 pub const CW_USEDEFAULT: i32 = -2147483648;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST: D3D_PRIMITIVE_TOPOLOGY = 2;
 pub const D3D10_PRIMITIVE_TOPOLOGY_LINELIST_ADJ: D3D_PRIMITIVE_TOPOLOGY = 10;
@@ -1594,8 +1549,6 @@ pub struct D3DCOLORVALUE {
     pub b: f32,
     pub a: f32,
 }
-pub const D3DCOMPILE_DEBUG: i32 = 1;
-pub const D3DCOMPILE_SKIP_OPTIMIZATION: i32 = 4;
 pub type D3D_FEATURE_LEVEL = i32;
 pub const D3D_FEATURE_LEVEL_10_0: D3D_FEATURE_LEVEL = 40960;
 pub const D3D_FEATURE_LEVEL_10_1: D3D_FEATURE_LEVEL = 41216;
@@ -1659,12 +1612,6 @@ pub const D3D_ROOT_SIGNATURE_VERSION_1: D3D_ROOT_SIGNATURE_VERSION = 1;
 pub const D3D_ROOT_SIGNATURE_VERSION_1_0: D3D_ROOT_SIGNATURE_VERSION = 1;
 pub const D3D_ROOT_SIGNATURE_VERSION_1_1: D3D_ROOT_SIGNATURE_VERSION = 2;
 pub const D3D_ROOT_SIGNATURE_VERSION_1_2: D3D_ROOT_SIGNATURE_VERSION = 3;
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct D3D_SHADER_MACRO {
-    pub Name: windows_core::PCSTR,
-    pub Definition: windows_core::PCSTR,
-}
 pub type D3D_SHADER_MODEL = i32;
 pub const D3D_SHADER_MODEL_5_1: D3D_SHADER_MODEL = 81;
 pub const D3D_SHADER_MODEL_6_0: D3D_SHADER_MODEL = 96;
@@ -2005,7 +1952,6 @@ pub const DXGI_USAGE_RENDER_TARGET_OUTPUT: u32 = 32;
 pub type FLOAT = f32;
 pub const GUID_WICPixelFormat32bppRGBA: windows_core::GUID =
     windows_core::GUID::from_u128(0xf5c7ad2d_6a8d_43dd_a7a8_a29935261ae9);
-pub const GWLP_USERDATA: i32 = -21;
 pub type HANDLE = *mut core::ffi::c_void;
 pub type HBITMAP = *mut HBITMAP__;
 #[repr(C)]
@@ -5247,12 +5193,6 @@ pub struct ID3D12RootSignature_Vtbl {
     pub base__: ID3D12DeviceChild_Vtbl,
 }
 pub type ID3DBlob = ID3D10Blob;
-windows_core::imp::define_interface!(ID3DInclude, ID3DInclude_Vtbl);
-#[repr(C)]
-pub struct ID3DInclude_Vtbl {
-    Open: usize,
-    Close: usize,
-}
 pub const IDC_ARROW: windows_core::PCWSTR = windows_core::PCWSTR(32512 as _);
 windows_core::imp::define_interface!(
     IDXGIAdapter,
@@ -8070,13 +8010,10 @@ pub struct LARGE_INTEGER_1 {
 }
 pub type LONG = i32;
 pub type LONGLONG = i64;
-pub type LONG_PTR = isize;
 pub type LPARAM = isize;
-pub type LPCVOID = *const core::ffi::c_void;
 pub type LPMONITORINFO = *mut MONITORINFO;
 pub type LPMSG = *mut MSG;
 pub type LPRECT = *mut RECT;
-pub type LPSECURITY_ATTRIBUTES = *mut SECURITY_ATTRIBUTES;
 pub type LPSYSTEMTIME = *mut SYSTEMTIME;
 pub type LPVOID = *mut core::ffi::c_void;
 pub type LRESULT = isize;
@@ -8141,11 +8078,7 @@ impl Default for SECURITY_ATTRIBUTES {
         unsafe { core::mem::zeroed() }
     }
 }
-pub const SIZE_MINIMIZED: i32 = 1;
 pub type SIZE_T = usize;
-pub const SWP_NOACTIVATE: i32 = 16;
-pub const SWP_NOZORDER: i32 = 4;
-pub const SW_SHOW: i32 = 5;
 pub const SW_SHOWDEFAULT: i32 = 10;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -8237,15 +8170,10 @@ pub struct WICRect {
     pub Width: INT,
     pub Height: INT,
 }
-pub const WM_CLOSE: i32 = 16;
 pub const WM_DESTROY: i32 = 2;
 pub const WM_DPICHANGED: i32 = 736;
 pub const WM_ERASEBKGND: i32 = 20;
 pub const WM_KEYDOWN: i32 = 256;
-pub const WM_NCCREATE: i32 = 129;
-pub const WM_NCDESTROY: i32 = 130;
-pub const WM_QUIT: i32 = 18;
-pub const WM_SIZE: i32 = 5;
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct WNDCLASSEXW {

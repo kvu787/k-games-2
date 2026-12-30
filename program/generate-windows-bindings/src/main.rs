@@ -1,6 +1,7 @@
 //! Generates `library/windows-bindings-raw/src/bindings.rs`, which is checked in.
 //!
-//! To bind more of the Windows API, add names to the filters below and run this again.
+//! The filters below only have what this repo uses. To bind more of the Windows API, add names to
+//! them and run this again. When something is no longer used, remove it.
 //!
 //! Bindgen pulls in the types that a signature mentions, but these must be listed explicitly:
 //!
@@ -10,7 +11,6 @@
 
 const WINDOW: &[&str] = &[
     // Functions
-    "AdjustWindowRect",
     "CreateWindowExW",
     "DefWindowProcW",
     "DestroyWindow",
@@ -19,7 +19,6 @@ const WINDOW: &[&str] = &[
     "GetMessageW",
     "GetModuleHandleW",
     "GetMonitorInfoW",
-    "GetWindowLongPtrW",
     "IsIconic",
     "IsWindow",
     "LoadCursorW",
@@ -30,21 +29,13 @@ const WINDOW: &[&str] = &[
     "PostQuitMessage",
     "RegisterClassExW",
     "SetProcessDpiAwarenessContext",
-    "SetWindowLongPtrW",
-    "SetWindowPos",
-    "SetWindowTextW",
     "ShowWindow",
     "TranslateMessage",
     "UpdateWindow",
-    // Structs
-    "CREATESTRUCTW",
     // Constants
     "COLOR_WINDOW",
-    "CS_HREDRAW",
-    "CS_VREDRAW",
     "CW_USEDEFAULT",
     "DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2",
-    "GWLP_USERDATA",
     "IDC_ARROW",
     "MB_ICONERROR",
     "MB_OK",
@@ -52,21 +43,12 @@ const WINDOW: &[&str] = &[
     "MWMO_INPUTAVAILABLE",
     "PM_REMOVE",
     "QS_ALLINPUT",
-    "SIZE_MINIMIZED",
-    "SWP_NOACTIVATE",
-    "SWP_NOZORDER",
-    "SW_SHOW",
     "SW_SHOWDEFAULT",
     "VK_ESCAPE",
-    "WM_CLOSE",
     "WM_DESTROY",
     "WM_DPICHANGED",
     "WM_ERASEBKGND",
     "WM_KEYDOWN",
-    "WM_NCCREATE",
-    "WM_NCDESTROY",
-    "WM_QUIT",
-    "WM_SIZE",
     "WS_OVERLAPPEDWINDOW",
     "WS_POPUP",
     "WS_VISIBLE",
@@ -76,11 +58,9 @@ const TIME: &[&str] = &[
     "GetLocalTime",
 ];
 
-/// Events are how the CPU waits for a D3D12 fence, and how DXGI says that it's ready for a frame.
-const EVENT: &[&str] = &[
+/// DXGI has an object to wait on that says when it's ready for a frame.
+const WAIT: &[&str] = &[
     // Functions
-    "CloseHandle",
-    "CreateEventW",
     "WaitForSingleObject",
     // Constants
     "INFINITE",
@@ -234,14 +214,6 @@ const D3D12: &[&str] = &[
     "D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES",
 ];
 
-const SHADER_COMPILER: &[&str] = &[
-    // Functions
-    "D3DCompile",
-    // Constants
-    "D3DCOMPILE_DEBUG",
-    "D3DCOMPILE_SKIP_OPTIMIZATION",
-];
-
 fn main() {
     // `cargo run` sets this variable. Don't read it with `env!`, because that bakes the path into
     // the executable. Worktrees that share a target folder can also share the executable, so it
@@ -256,7 +228,7 @@ fn main() {
     // Bindgen's "minimal" style is the default, so there is no method that selects it. Don't call
     // `full()` or `sys()`, because those select the other styles.
     let changed = windows_bindgen::builder()
-        .filters([WINDOW, TIME, EVENT, IMAGE, DXGI, D3D12, SHADER_COMPILER].concat())
+        .filters([WINDOW, TIME, WAIT, IMAGE, DXGI, D3D12].concat())
         .output(&output_path)
         .write();
 
