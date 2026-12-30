@@ -37,14 +37,20 @@ windows-rdl     = { package = "windows-rdl",     registry = "crates-io", version
 #
 [profile.release]
 
-# Compile each package as one piece, not as up to 16 pieces in parallel. Builds are slower, but the
-# optimizer sees more of the code at once.
+#
+# This compiles each package as one piece instead of up to 16 pieces in parallel. The advantage is
+# the optimizer sees more of the code at once. Builds are slower.
+#
 codegen-units = 1
 
-# Write full debug information to the .pdb file, so that debuggers and profilers can show function
-# names and source lines. The code is just as optimized.
+#
+# This writes full debug information to the .pdb file, so that debuggers and profilers can show
+# function names and source lines. It doesn't affect code optimization.
+#
 debug = true
 
-# Optimize the program, its libraries, and Rust's standard library together when linking. Builds are
-# slower.
+#
+# This optimizes the program, its libraries, and Rust's standard library together when linking.
+# Builds are slower.
+#
 lto = true
