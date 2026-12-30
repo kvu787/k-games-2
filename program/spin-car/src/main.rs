@@ -27,7 +27,6 @@ fn main() {
     let instance = unsafe { GetModuleHandleW(PCWSTR::null()) };
     let class = WNDCLASSEXW {
         cbSize: size_of::<WNDCLASSEXW>() as u32,
-        style: (CS_HREDRAW | CS_VREDRAW) as u32,
         lpfnWndProc: Some(window_procedure),
         hInstance: instance,
         hCursor: unsafe { LoadCursorW(null_mut(), IDC_ARROW) },
