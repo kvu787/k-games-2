@@ -19,9 +19,11 @@ edition = "2024"
 license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
+
 learning-hello-world-library = { package = "learning-hello-world-library", path = "library/learning/hello-world-library", version = "*", default-features = true, features = [] }
-windows-bindgen = { package = "windows-bindgen", registry = "crates-io", version = "=0.104.0", default-features = true, features = [] }
 windows-bindings-raw = { package = "windows-bindings-raw", path = "library/windows-bindings-raw", version = "*", default-features = true, features = [] }
+
+windows-bindgen = { package = "windows-bindgen", registry = "crates-io", version = "=0.104.0", default-features = true, features = [] }
 windows-core = { package = "windows-core", registry = "crates-io", version = "=0.101.0", default-features = true, features = [] }
 windows-rdl = { package = "windows-rdl", registry = "crates-io", version = "=0.102.0", default-features = true, features = [] }
 
