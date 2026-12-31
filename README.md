@@ -30,8 +30,8 @@ I like to mentally organize the OS code in this repo into these layers:
 
 - Layer 1:
   - This covers all the stuff that implements L2.
-  - It includes windows-bindgen, windows-rdl, generate-gameinput-bindings, and
-    generate-windows-bindings.
+  - It includes windows-bindgen, windows-rdl, generate-gameinput-bindings,
+    generate-windows-bindings, and possibly other stuff.
   - Programs and libraries should not directly use this layer.
     - If they need to use L1, then that functionality should be implemented in L2 and they should
       use it via L2.
@@ -40,7 +40,8 @@ I like to mentally organize the OS code in this repo into these layers:
 - Layer 2:
   - This is the lowest-level interface to the OS and underlying hardware that all programs and
     libraries should use.
-  - It includes windows-bindings-raw, gameinput-bindings-raw, and windows-core.
+  - It includes windows-bindings-raw, gameinput-bindings-raw, windows-core, and possibly other
+    stuff.
   - If we were to use C/C++ instead of Rust:
     - Pretty much all of the OS stuff we would use is already written to work directly with C/C++.
     - We would simply download headers and library binaries for or get it from predefined
