@@ -52,7 +52,7 @@ public sealed class HiddenProcess : IDisposable
     int? exitCode;
 
     // Handles of the processes in the job that were still running at the last look, by process ID.
-    readonly Dictionary<int, IntPtr> running = new();
+    readonly Dictionary<int, IntPtr> running = new Dictionary<int, IntPtr>();
 
     // What Windows says about the processes in the job. It starts with two 32-bit numbers: how many processes there are, and how
     // many of them are in this list. Their IDs come after that.
@@ -432,10 +432,11 @@ function Start-OnHiddenDesktop {
         $errors = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ErrorPath)
         $program = $FilePath -match '[\\/:]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $FilePath
         # Looks for a name without a folder in PATH. Windows would look in some other folders first.
-        $program = $ExecutionContext.InvokeCommand.GetCommand($program, 'Application')?.Source
+        $command = $ExecutionContext.InvokeCommand.GetCommand($program, 'Application')
     }
     finally { Pop-Location }
-    if (-not $program) { throw "'$FilePath' doesn't exist, or it isn't a program." }
+    if (-not $command) { throw "'$FilePath' doesn't exist, or it isn't a program." }
+    $program = $command.Source
     # Command Prompt runs these, and it can run a part of an argument as a command.
     if ($program -match '\.(cmd|bat)\z') { throw "'$program' is a batch file. Only programs can run on the hidden desktop." }
     if ("$ArgumentList".Contains("`0")) { throw 'An argument contains a null character, which would cut off the rest.' }
