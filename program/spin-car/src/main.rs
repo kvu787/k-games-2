@@ -10,8 +10,6 @@ mod math;
 mod render;
 mod settings;
 
-use std::fs::File;
-use std::io::Write;
 use std::ptr::null_mut as NULL;
 
 use crate::error::Error;
@@ -20,10 +18,7 @@ use crate::render::renderer::Renderer;
 use k;
 
 fn main() {
-    let mut log = open_log();
-    write_line(&mut log, "Application started.");
-    let settings = settings::load().unwrap_or_else(|error| fail(&mut log, NULL(), error));
-    write_line(&mut log, "Settings loaded.");
+    let settings = settings::load().unwrap_or_else(|error: Error| panic!("{error}"));
 
     // The only window: always borderless fullscreen on the primary display.
     let _ = unsafe {
@@ -34,14 +29,14 @@ fn main() {
 
     // Assumes 4K resolution display
     let mut renderer = Renderer::new(window, 3840, 2160, &settings)
-        .unwrap_or_else(|error| fail(&mut log, window, error));
+        .unwrap_or_else(|error| panic!("{error}"));
 
     let mut car_is_stationary = false;
     loop {
         // Checked before handling messages, so that input is handled right before a frame is drawn.
         let ready = renderer
             .is_ready()
-            .unwrap_or_else(|error| fail(&mut log, window, error));
+            .unwrap_or_else(|error| panic!("{error}"));
 
         let mut message = winapi::MSG::default();
         while unsafe {
@@ -81,7 +76,7 @@ fn main() {
         } else if ready {
             renderer
                 .render(car_is_stationary)
-                .unwrap_or_else(|error| fail(&mut log, window, error));
+                .unwrap_or_else(|error| panic!("{error}"));
         } else {
             // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.
             std::hint::spin_loop();
@@ -89,7 +84,6 @@ fn main() {
     }
 
     drop(renderer);
-    write_line(&mut log, "Application exited.");
 }
 
 unsafe extern "system" fn window_procedure(
@@ -103,55 +97,5 @@ unsafe extern "system" fn window_procedure(
         // Ignores the suggested size, which wouldn't cover the display.
         winapi::WM_DPICHANGED => 0,
         _ => unsafe { winapi::DefWindowProcW(window, message, wparam, lparam) },
-    }
-}
-
-// Logs and shows the error, and exits. `window` is null if there isn't one yet.
-fn fail(log: &mut Option<File>, window: winapi::HWND, error: Error) -> ! {
-    write_line(log, &format!("Error: {error}"));
-    let message = wincore::HSTRING::from(error.to_string());
-    unsafe {
-        // Otherwise, it would stay on the screen behind the message without reacting to anything.
-        let _ = winapi::DestroyWindow(window);
-        winapi::MessageBoxW(
-            NULL(),
-            wincore::PCWSTR(message.as_ptr()),
-            wincore::w!("spin-car"),
-            (winapi::MB_OK | winapi::MB_ICONERROR) as u32,
-        );
-    }
-    std::process::exit(1);
-}
-
-// None if it can't be opened, because the program can run without its log.
-fn open_log() -> Option<File> {
-    let exe = std::env::current_exe().ok()?;
-    let directory = exe.parent()?.join("MyLogOutput").join(local_timestamp());
-    std::fs::create_dir_all(&directory).ok()?;
-    File::options()
-        .append(true)
-        .create(true)
-        .open(directory.join("Application.log"))
-        .ok()
-}
-
-fn local_timestamp() -> String {
-    let mut time = winapi::SYSTEMTIME::default();
-    unsafe { winapi::GetLocalTime(&mut time) };
-    format!(
-        "{:04}-{:02}-{:02}_{:02}-{:02}-{:02}-{:03}",
-        time.wYear,
-        time.wMonth,
-        time.wDay,
-        time.wHour,
-        time.wMinute,
-        time.wSecond,
-        time.wMilliseconds
-    )
-}
-
-fn write_line(log: &mut Option<File>, line: &str) {
-    if let Some(log) = log {
-        let _ = writeln!(log, "{line}");
     }
 }
