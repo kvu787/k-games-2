@@ -92,5 +92,6 @@ finally {
     foreach ($process in $started) { $process.Dispose() }
     foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
     if (Test-Path -LiteralPath $testFolder) { Remove-Item -LiteralPath $testFolder -Recurse -Force }
+    # Nothing after this block runs after Ctrl+C, and then the exit code would be 0.
+    if (-not $passed) { exit 1 }
 }
-if (-not $passed) { exit 1 }
