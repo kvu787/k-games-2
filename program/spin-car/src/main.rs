@@ -20,10 +20,6 @@ fn main() {
     let settings = settings::load().unwrap_or_else(|error: Error| panic!("{error}"));
 
     // The only window: always borderless fullscreen on the primary display.
-    let _ = unsafe {
-        winapi::SetProcessDpiAwarenessContext(winapi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
-    };
-
     let window: winapi::HWND = k::windows::create_window(wincore::w!("spin-car"), Some(window_procedure));
 
     // Assumes 4K resolution display
