@@ -1,0 +1,152 @@
+#Requires -Version 7
+
+# Tests HiddenDesktop.psm1 with a small console program. It never opens a window.
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Test([string] $Name, [scriptblock] $Code) {
+    try {
+        & $Code
+        Write-Host "ok      $Name" -ForegroundColor Green
+    }
+    catch {
+        $script:failed += $Name
+        Write-Host "FAILED  ${Name}: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    finally { Set-Location -LiteralPath $folder }
+}
+
+function Assert-Equal($Actual, $Expected) {
+    if ("$Actual" -cne "$Expected") { throw "Got '$Actual' instead of '$Expected'." }
+}
+
+function Assert-Error([string] $Pattern, [scriptblock] $Code) {
+    try { & $Code | Out-Null }
+    catch {
+        if ($_.Exception.Message -notmatch $Pattern) { throw "Got a different error: $($_.Exception.Message)" }
+        return
+    }
+    throw "There was no error like '$Pattern'."
+}
+
+# Starts the test program, or another one.
+function Start-Probe([string[]] $Arguments, [string] $FilePath = $probe) {
+    $process = Start-OnHiddenDesktop $FilePath $Arguments output.txt errors.txt
+    $started.Add($process)
+    $process
+}
+
+# Runs it until the end, and returns its output.
+function Invoke-Probe([string[]] $Arguments, [string] $FilePath = $probe) {
+    $process = Start-Probe $Arguments $FilePath
+    if (-not $process.WaitForExit(10000)) { throw 'It still runs after 10 seconds.' }
+    Get-Content -LiteralPath output.txt -Raw
+}
+
+function Wait-ForFile([string] $Path) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while (-not (Test-Path -LiteralPath $Path)) {
+        if ($clock.Elapsed.TotalSeconds -gt 10) { throw "There's no '$Path' after 10 seconds." }
+        Start-Sleep -Milliseconds 10
+    }
+}
+
+$startFolder = Get-Location
+$folder = Join-Path ([IO.Path]::GetTempPath()) "hidden_desktop-$(New-Guid)"
+$module = Join-Path $PSScriptRoot 'HiddenDesktop.psm1'
+$probe = Join-Path $folder 'probe.exe'
+$powershell = (Get-Process -Id $PID).Path
+$started = [Collections.Generic.List[IDisposable]]::new()
+$failed = @()
+$isDone = $false
+try {
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    Set-Location -LiteralPath $folder
+    rustc --edition 2024 (Join-Path $PSScriptRoot 'Test-HiddenDesktop.rs') -o $probe
+    if ($LASTEXITCODE) { throw 'The test program could not be built.' }
+    Import-Module $module -Force
+
+    # Starting a program
+
+    Test 'The program runs on the hidden desktop' {
+        Assert-Equal (Invoke-Probe 'desktop') "hidden_$PID"
+    }
+
+    Test 'Arguments arrive as they are' {
+        $arguments = 'a b', '', 'a"b', 'c:\x y\', 'c:\x\', 'a\\"b', '\\', "tab`there", 'a\"', '"', "line`nbreak", '*.exe', '%PATH%',
+            "caf$([char] 0xE9)"
+        Assert-Equal (Invoke-Probe $arguments) "$($arguments.Count):$(($arguments | ForEach-Object { "[$_]" }) -join '')"
+        Assert-Equal (Invoke-Probe @()) '0:'
+    }
+
+    Test 'The program starts in the current folder' {
+        New-Item -ItemType Directory -Path 'other folder' | Out-Null
+        Set-Location 'other folder'
+        Assert-Equal (Invoke-Probe 'folder') (Join-Path $folder 'other folder')
+    }
+
+    Test 'Output and errors can go to one file or to two' {
+        $process = Start-OnHiddenDesktop $probe 'lines' one.txt .\ONE.txt
+        $started.Add($process)
+        $process.WaitForExit(10000) | Out-Null
+        Assert-Equal (Get-Content one.txt).Count 400
+        Invoke-Probe 'lines' | Out-Null
+        Assert-Equal (Get-Content output.txt).Count 200
+        Assert-Equal (Get-Content errors.txt).Count 200
+    }
+
+    # Waiting and cleaning up
+
+    Test 'The exit code arrives' {
+        $process = Start-Probe 'exit', '7'
+        Assert-Equal $process.WaitForExit(10000) $true
+        Assert-Equal $process.ExitCode 7
+    }
+
+    Test 'A crash ends the program' {
+        $process = Start-Probe 'crash'
+        Assert-Equal $process.WaitForExit(10000) $true
+        Assert-Equal $process.ExitCode (0xC0000005)
+    }
+
+    Test 'WaitForExit also waits for what the program started' {
+        New-Item -ItemType Directory -Path waiting | Out-Null
+        $process = Start-Probe 'children', "$folder\waiting", '2', '700'
+        Assert-Equal $process.WaitForExit(200) $false
+        Assert-Equal $process.WaitForExit(10000) $true
+        Remove-Item -LiteralPath waiting -Recurse
+    }
+
+    Test 'Kill and Dispose also end what the program started' {
+        foreach ($method in 'Kill', 'Dispose') {
+            New-Item -ItemType Directory -Path $method | Out-Null
+            $process = Start-Probe 'children', "$folder\$method", '3', '20000'
+            Wait-ForFile "$folder\$method\2"
+            $process.$method()
+            # That only works if nothing has them open anymore.
+            Remove-Item -LiteralPath $method -Recurse
+        }
+        $process.Dispose()
+    }
+
+    Test 'The program ends together with its PowerShell' {
+        $script = "Import-Module '$module'; `$process = Start-OnHiddenDesktop '$probe' 'hold', '$folder\held', '20000' NUL NUL;" +
+            "while (-not (Test-Path '$folder\held')) { Start-Sleep -Milliseconds 10 }"
+        & $powershell -NoProfile -Command $script
+        Start-Sleep -Milliseconds 200
+        Remove-Item -LiteralPath held
+    }
+
+    $isDone = $true
+}
+finally {
+    foreach ($process in $started) { $process.Dispose() }
+    Set-Location -LiteralPath $startFolder
+    if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+    if (-not $isDone -or $failed) {
+        Write-Host "Failed: $($isDone ? $failed -join ', ' : 'the tests did not run until the end')" -ForegroundColor Red
+        exit 1
+    }
+}
+Write-Host 'ALL PASSED' -ForegroundColor Green
