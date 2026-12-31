@@ -177,4 +177,75 @@ function Save-HiddenWindow {
     $capture.Windows
 }
 
-Export-ModuleMember -Function Start-OnHiddenDesktop, Save-HiddenWindow
+function Invoke-OnHiddenDesktop {
+    <#
+    .SYNOPSIS
+    Runs a program on a desktop that isn't on the screen, and returns what happened.
+
+    .DESCRIPTION
+    This is the easiest way to look at a program with a window. It gives the program some time. If the program still runs
+    afterwards, this saves a picture of its largest window, and ends the program and everything that it started.
+
+    This returns an object with:
+    - HasEnded: whether the program ended by itself in that time.
+    - ExitCode: empty if it didn't end by itself.
+    - Windows: the title and the size of each window that was still open. If there's more than one, the smaller ones can be
+      messages that the program waits for.
+    - Output, Errors, Picture: the paths of these files. There's no picture if the program ended by itself or has no window.
+
+    .PARAMETER FilePath
+    The path of a program, or the name of one in PATH. Batch files don't work.
+
+    .PARAMETER ArgumentList
+    Every element is one argument, also if it has spaces. Start-Process would split it.
+
+    .PARAMETER Seconds
+    How long the program can run. This returns earlier if the program ends.
+
+    .PARAMETER Folder
+    Where to put output.txt, errors.txt and window.png. They're replaced if they exist. Without this, they go to a new folder in
+    the temporary folder.
+
+    .EXAMPLE
+    Invoke-OnHiddenDesktop .\main.exe -Seconds 5
+
+    .EXAMPLE
+    Invoke-OnHiddenDesktop blender '--gpu-backend', 'vulkan', '--factory-startup' -Seconds 10
+
+    .NOTES
+    Get-Help Start-OnHiddenDesktop -Full says what's different on that desktop. That function is for everything that this one
+    can't do, such as running several programs at once or pressing keys.
+    #>
+    param(
+        [Parameter(Mandatory)] [string] $FilePath,
+        [string[]] $ArgumentList = @(),
+        [Parameter(Mandatory)] [ValidateRange('Positive')] [int] $Seconds,
+        [string] $Folder = (Join-Path ([IO.Path]::GetTempPath()) "hidden_desktop-$(New-Guid)")
+    )
+
+    $files = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Folder)
+    [void] [IO.Directory]::CreateDirectory($files)
+    $output, $errors, $picture = 'output.txt', 'errors.txt', 'window.png' | ForEach-Object { Join-Path $files $_ }
+    [IO.File]::Delete($picture)
+
+    $windows = @()
+    $process = Start-OnHiddenDesktop $FilePath $ArgumentList $output $errors
+    try {
+        $hasEnded = $process.WaitForExit($Seconds * 1000)
+        if (-not $hasEnded) {
+            try { $windows = @(Save-HiddenWindow $process $picture) }
+            catch { Write-Warning "There's no picture. $($_.Exception.GetBaseException().Message)" }
+        }
+        [pscustomobject] @{
+            HasEnded = $hasEnded
+            ExitCode = $process.ExitCode
+            Windows = $windows
+            Output = $output
+            Errors = $errors
+            Picture = $windows ? $picture : $null
+        }
+    }
+    finally { $process.Dispose() }
+}
+
+Export-ModuleMember -Function Invoke-OnHiddenDesktop, Start-OnHiddenDesktop, Save-HiddenWindow

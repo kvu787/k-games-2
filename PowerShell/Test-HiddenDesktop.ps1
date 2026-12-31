@@ -216,10 +216,13 @@ try {
     }
 
     Test 'Get-Help shows the help' {
-        $help = Get-Help Start-OnHiddenDesktop -Full
-        Assert-Equal $help.Synopsis "Starts a program on a desktop that isn't on the screen."
-        Assert-Equal @($help.parameters.parameter | Where-Object { -not $_.PSObject.Properties['description'] }).Count 0
-        Assert-Equal @($help.examples.example).Count 1
+        foreach ($command in Get-Command -Module HiddenDesktop) {
+            $help = Get-Help $command -Full
+            # Without a synopsis, this would be the syntax.
+            Assert-Equal ($help.Synopsis -match '\.$') $true
+            Assert-Equal @($help.parameters.parameter | Where-Object { -not $_.PSObject.Properties['description'] }).Count 0
+            Assert-Equal (@($help.examples.example).Count -ge 1) $true
+        }
     }
 
     Test 'It also works in another window station, such as the one of a service' {
@@ -272,6 +275,37 @@ try {
         Assert-Error 'has no visible window' { Save-HiddenWindow $process none.png }
         $process.Kill()
         Assert-Error 'has already ended' { Save-HiddenWindow $process none.png }
+    }
+
+    # Invoke-OnHiddenDesktop
+
+    Test 'A program that keeps running gets a picture, and ends' {
+        New-Item -ItemType Directory -Path invoke | Out-Null
+        Set-Location invoke
+        $result = Invoke-OnHiddenDesktop $probe 'windows', '0', "$folder\invoked" -Seconds 2 -Folder .\files
+        Assert-Equal $result.HasEnded $false
+        Assert-Equal $result.ExitCode ''
+        Assert-Equal ($result.Windows -join ', ') 'Main (400x300), Message (200x100)'
+        Assert-Equal $result.Picture "$folder\invoke\files\window.png"
+        Assert-Equal (Test-Path $result.Picture) $true
+        # That only works if nothing has them open anymore.
+        Remove-Item $result.Output, $result.Errors
+    }
+
+    Test 'A program that ends returns its exit code immediately' {
+        Set-Content window.png 'from an earlier run'
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $result = Invoke-OnHiddenDesktop $probe 'exit', '7' -Seconds 30 -Folder .
+        Assert-Equal ($clock.Elapsed.TotalSeconds -lt 10) $true
+        Assert-Equal "$($result.HasEnded) $($result.ExitCode) $($result.Windows.Count) $($result.Picture)" 'True 7 0 '
+        Assert-Equal (Test-Path window.png) $false
+    }
+
+    Test 'A program without a window only gets a warning' {
+        $result = Invoke-OnHiddenDesktop $probe 'sleep', '20000' -Seconds 1 3> warning.txt
+        Assert-Equal "$($result.HasEnded) $($result.ExitCode) $($result.Windows.Count) $($result.Picture)" 'False  0 '
+        Assert-Equal (Get-Content warning.txt) "There's no picture. The program has no visible window."
+        Remove-Item -LiteralPath (Split-Path $result.Output) -Recurse
     }
 
     # Waiting and cleaning up
