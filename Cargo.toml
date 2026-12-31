@@ -20,6 +20,7 @@ license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 
+k = { package = "k", path = "library/k", version = "*", default-features = true, features = [] }
 learning-hello-world-library = { package = "learning-hello-world-library", path = "library/learning/hello-world-library", version = "*", default-features = true, features = [] }
 # gameinput-bindings-raw = { package = "gameinput-bindings-raw", path = "library/gameinput-bindings-raw", version = "*", default-features = true, features = [] }
 windows-bindings-raw = { package = "windows-bindings-raw", path = "library/windows-bindings-raw", version = "*", default-features = true, features = [] }

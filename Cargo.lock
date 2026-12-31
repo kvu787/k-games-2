@@ -6,6 +6,7 @@ version = 4
 name = "create-window"
 version = "0.1.0"
 dependencies = [
+ "k",
  "windows-bindings-raw",
  "windows-core",
 ]
@@ -37,6 +38,14 @@ name = "hello-world-package-that-uses-library"
 version = "0.1.0"
 dependencies = [
  "learning-hello-world-library",
+]
+
+[[package]]
+name = "k"
+version = "0.1.0"
+dependencies = [
+ "windows-bindings-raw",
+ "windows-core",
 ]
 
 [[package]]
@@ -80,6 +89,7 @@ dependencies = [
 name = "spin-car"
 version = "0.1.0"
 dependencies = [
+ "k",
  "windows-bindings-raw",
  "windows-core",
 ]

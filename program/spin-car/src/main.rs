@@ -16,6 +16,8 @@ use std::ptr::null_mut as NULL;
 use crate::error::Error;
 use crate::render::renderer::Renderer;
 
+use k;
+
 fn main() {
     let mut log = open_log();
     write_line(&mut log, "Application started.");
@@ -26,81 +28,12 @@ fn main() {
     let _ = unsafe {
         winapi::SetProcessDpiAwarenessContext(winapi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
     };
-    let instance = unsafe { winapi::GetModuleHandleW(wincore::PCWSTR::null()) };
-    let class = winapi::WNDCLASSEXW {
-        cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
-        lpfnWndProc: Some(window_procedure),
-        hInstance: instance,
-        hCursor: unsafe { winapi::LoadCursorW(NULL(), winapi::IDC_ARROW) },
-        lpszClassName: wincore::w!("SpinCarWindow"),
-        ..Default::default()
-    };
-    if unsafe { winapi::RegisterClassExW(&class) } == 0 {
-        fail(
-            &mut log,
-            NULL(),
-            Error::last_os_error("RegisterClassExW"),
-        );
-    }
 
-    // The primary display's top left corner is always (0, 0).
-    let monitor = unsafe {
-        winapi::MonitorFromPoint(
-            winapi::POINT { x: 0, y: 0 },
-            winapi::MONITOR_DEFAULTTOPRIMARY as u32,
-        )
-    };
-    let mut monitor_info = winapi::MONITORINFO {
-        cbSize: size_of::<winapi::MONITORINFO>() as u32,
-        ..Default::default()
-    };
-    if !unsafe { winapi::GetMonitorInfoW(monitor, &mut monitor_info) }.as_bool() {
-        fail(
-            &mut log,
-            NULL(),
-            Error::last_os_error("GetMonitorInfoW"),
-        );
-    }
-    let display = monitor_info.rcMonitor;
+    let window: winapi::HWND = k::windows::create_window(wincore::w!("spin-car"), Some(window_procedure));
 
-    // Hidden until the renderer is ready.
-    let window = unsafe {
-        winapi::CreateWindowExW(
-            0,
-            class.lpszClassName,
-            wincore::w!("spin-car"),
-            winapi::WS_POPUP,
-            display.left,
-            display.top,
-            display.right - display.left,
-            display.bottom - display.top,
-            NULL(),
-            NULL(),
-            instance,
-            NULL(),
-        )
-    };
-    if window.is_null() {
-        fail(
-            &mut log,
-            NULL(),
-            Error::last_os_error("CreateWindowExW"),
-        );
-    }
-
-    let mut client = winapi::RECT::default();
-    if !unsafe { winapi::GetClientRect(window, &mut client) }.as_bool() {
-        fail(&mut log, window, Error::last_os_error("GetClientRect"));
-    }
-    let width = (client.right - client.left) as u32;
-    let height = (client.bottom - client.top) as u32;
-    let mut renderer = Renderer::new(window, width, height, &settings)
+    // Assumes 4K resolution display
+    let mut renderer = Renderer::new(window, 3840, 2160, &settings)
         .unwrap_or_else(|error| fail(&mut log, window, error));
-    unsafe {
-        // In the way that whatever started the program asked for.
-        let _ = winapi::ShowWindow(window, winapi::SW_SHOWDEFAULT);
-        let _ = winapi::UpdateWindow(window);
-    }
 
     let mut car_is_stationary = false;
     loop {

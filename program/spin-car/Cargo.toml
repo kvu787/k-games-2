@@ -6,5 +6,6 @@ edition.workspace = true
 license = "GPL-3.0-or-later AND MIT"
 
 [dependencies]
+k = { workspace = true }
 windows-bindings-raw = { workspace = true }
 windows-core = { workspace = true }

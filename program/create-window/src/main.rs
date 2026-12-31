@@ -6,11 +6,9 @@ extern crate windows_core as wincore;
 
 use std::ptr::null_mut as NULL;
 
-const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
+use k;
 
-fn win_error_quit(function_name: &str) {
-    panic!("Exiting because Windows function '{}' got this error: '{}'", function_name, wincore::Error::from_thread().to_string());
-}
+const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
 /*
     How does entry work in Rust when you want a GUI Windows program?
@@ -34,53 +32,7 @@ fn win_error_quit(function_name: &str) {
     - By default, Rust on Windows uses /ENTRY:mainCRTStartup, so you don't have to configure that
 */
 fn main() -> std::process::ExitCode {
-    let instance: winapi::HMODULE = unsafe { winapi::GetModuleHandleW(wincore::PCWSTR::null()) };
-    if instance.is_null() {
-        win_error_quit("GetModuleHandleW");
-    }
-
-    let cursor: winapi::HCURSOR = unsafe { winapi::LoadCursorW(NULL(), winapi::IDC_ARROW) };
-    if cursor.is_null() {
-        win_error_quit("LoadCursorW");
-    }
-
-    let window_class: winapi::WNDCLASSEXW = winapi::WNDCLASSEXW {
-        cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
-        style: 0, // We intentionally use the option-less default style here
-        lpfnWndProc: Some(window_proc),
-        cbClsExtra: 0,
-        cbWndExtra: 0,
-        hInstance: instance,
-        hIcon: NULL(),
-        hCursor: cursor,
-        hbrBackground: (winapi::COLOR_WINDOW + 1) as winapi::HBRUSH,
-        lpszMenuName: wincore::PCWSTR::null(),
-        lpszClassName: APP_NAME,
-        hIconSm: NULL(),
-    };
-    if unsafe { winapi::RegisterClassExW(&window_class) } == 0 {
-        win_error_quit("RegisterClassExW");
-    }
-
-    let window: winapi::HWND = unsafe { winapi::CreateWindowExW(
-        0, // We intentionally use the option-less default style here
-        APP_NAME,
-        APP_NAME,
-        // WS_OVERLAPPEDWINDOW is a combination of several flags. It's essentially the default window that most apps want.
-        // WS_VISIBLE makes the window visible on startup.
-        (winapi::WS_OVERLAPPEDWINDOW | winapi::WS_VISIBLE) as u32,
-        winapi::CW_USEDEFAULT,
-        winapi::CW_USEDEFAULT,
-        winapi::CW_USEDEFAULT,
-        winapi::CW_USEDEFAULT,
-        NULL(),
-        NULL(),
-        instance,
-        NULL(),
-    ) };
-    if window.is_null() {
-        win_error_quit("CreateWindowExW");
-    }
+    k::windows::create_window(APP_NAME, Some(window_proc));
 
     let mut message: winapi::MSG = winapi::MSG::default();
     loop {
@@ -95,7 +47,7 @@ fn main() -> std::process::ExitCode {
         let result: wincore::BOOL = unsafe { winapi::GetMessageW(&mut message, NULL(), 0, 0) };
 
         if result.0 == -1 {
-            win_error_quit("GetMessageW");
+            k::windows::panic("GetMessageW");
         }
 
         if result.0 == 0 {
