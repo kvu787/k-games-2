@@ -493,6 +493,20 @@ At that rate, it took roughly 10,000 desktops to get to 1.9 ms. A normal run of 
 
 Fix, tried in a copy: keep the handle of the desktop in a static field, and never close it. Then each PowerShell only creates one desktop, however many programs it starts. After 800 starts, the memory of `dwm` was the same, and the time was within the variation. All 24 tests passed.
 
+[main.cpp](../experiment/dwm-desktop-leak/main.cpp) is a small C++ app that shows the bug without the module, for example for a report to Microsoft. It creates and closes empty desktops, and moves a small window to measure `dwm`. In the control round, it makes the same calls while the desktop stays open. This is its output, with a `dwm` that already had about 3000 desktops behind it:
+
+| | Memory of `dwm` | Time of `dwm` for each image | Images per second |
+| --- | --- | --- | --- |
+| Start | 376.7 MB | 1.93 ms | 240 |
+| Control | 376.7 MB | 1.95 ms | 239 |
+| 1000 desktops | 389.0 MB | 2.59 ms | 240 |
+| 2000 desktops | 402.1 MB | 4.86 ms | 193 |
+| 3000 desktops | 414.2 MB | 13.45 ms | 95 |
+| 4000 desktops | 427.1 MB | 45.32 ms | 35 |
+| 5000 desktops | 441.0 MB | 5948.19 ms | 0 |
+
+So moving a window gets slow much earlier than redrawing one, and the time grows faster than the number of desktops.
+
 Until that's fixed, don't run stress tests that start hundreds of programs on hidden desktops.
 
 ### Smaller points
