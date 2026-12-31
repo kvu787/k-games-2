@@ -14,7 +14,11 @@ function Test([string] $Name, [scriptblock] $Code) {
         $script:failed += $Name
         Write-Host "FAILED  ${Name}: $($_.Exception.Message)" -ForegroundColor Red
     }
-    finally { Set-Location -LiteralPath $folder }
+    finally {
+        Set-Location -LiteralPath $folder
+        foreach ($process in $started) { $process.Dispose() }
+        $started.Clear()
+    }
 }
 
 function Assert-Equal($Actual, $Expected) {
