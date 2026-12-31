@@ -202,6 +202,25 @@ try {
         Assert-Equal @($help.examples.example).Count 1
     }
 
+    Test 'It also works in another window station, such as the one of a service' {
+        $text = & $powershell -NoProfile -Args $module, $probe -Command {
+            param($module, $probe)
+            Add-Type -Namespace Test -Name Station -MemberDefinition '
+                [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+                public static extern IntPtr CreateWindowStationW(string name, int flags, uint access, IntPtr security);
+                [DllImport("user32.dll")]
+                public static extern bool SetProcessWindowStation(IntPtr station);'
+            $MAXIMUM_ALLOWED = 0x02000000
+            $station = [Test.Station]::CreateWindowStationW([NullString]::Value, 0, $MAXIMUM_ALLOWED, 0)
+            [Test.Station]::SetProcessWindowStation($station)
+            Import-Module $module
+            $process = Start-OnHiddenDesktop $probe @() NUL NUL
+            $process.WaitForExit(10000)
+            $process.ExitCode
+        }
+        Assert-Equal ($text -join ' ') 'True True 0'
+    }
+
     # Waiting and cleaning up
 
     Test 'The exit code arrives' {

@@ -34,6 +34,7 @@ public sealed class HiddenProcess : IDisposable
     const uint SEM_FAILCRITICALERRORS = 0x1;
     const uint SEM_NOGPFAULTERRORBOX = 0x2;
     const int STARTF_USESTDHANDLES = 0x100;
+    const int UOI_NAME = 2;
     const int JobObjectBasicProcessIdList = 3;
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x400;
@@ -98,7 +99,7 @@ public sealed class HiddenProcess : IDisposable
         using var errors = isSameFile ? output : OpenOutput(errorPath);
         var startup = new STARTUPINFOEXW();
         startup.StartupInfo.cb = Marshal.SizeOf<STARTUPINFOEXW>();
-        startup.StartupInfo.lpDesktop = "WinSta0\\" + desktopName;
+        startup.StartupInfo.lpDesktop = GetWindowStation() + "\\" + desktopName;
         startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
         startup.StartupInfo.hStdInput = input.SafeFileHandle.DangerousGetHandle();
         startup.StartupInfo.hStdOutput = output.SafeFileHandle.DangerousGetHandle();
@@ -248,6 +249,14 @@ public sealed class HiddenProcess : IDisposable
     static FileStream OpenOutput(string path) =>
         File.Open(path, FileMode.Create, FileAccess.Write, FileShare.Read | FileShare.Inheritable);
 
+    // The one where CreateDesktopW creates the desktop. It's usually WinSta0, but services have their own.
+    static string GetWindowStation()
+    {
+        var name = new StringBuilder(256);
+        Check(GetUserObjectInformationW(GetProcessWindowStation(), UOI_NAME, name, name.Capacity * sizeof(char), IntPtr.Zero));
+        return name.ToString();
+    }
+
     static void Check(bool isOk)
     {
         if (!isOk) throw new Win32Exception();
@@ -295,6 +304,10 @@ public sealed class HiddenProcess : IDisposable
     static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
     [DllImport("user32.dll")]
     static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern IntPtr GetProcessWindowStation();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool GetUserObjectInformationW(IntPtr handle, int kind, StringBuilder info, int size, IntPtr neededSize);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcessW(string application, StringBuilder commandLine, IntPtr processSecurity,
         IntPtr threadSecurity, bool inheritHandles, uint flags, IntPtr environment, string folder,
