@@ -12,7 +12,7 @@ The module does its main job: programs open on the hidden desktop, and they're c
 | 4 | A test that timed out can count as passed | High | `7dd516b`, `eeaf6cf` |
 | 5 | Output can be lost without an error | Medium | `c60e76e` |
 | 6 | Arguments to `.cmd` and `.bat` files can run as commands | Low | `e85336c` |
-| 7 | Programs aren't looked up only in PATH | Medium | `e85336c` |
+| 7 | Programs aren't looked up only in PATH | Medium | `e85336c`, `8381ca8` |
 | 8 | Errors at the start don't name the program | Medium | `e85336c` |
 | 9 | A changed module can't be reloaded in the same session | Low | `b882e75` |
 | 10 | Starting two programs at the same moment fails | Low | `920a0f0` |
@@ -282,7 +282,7 @@ There may be more kinds that aren't listed, because Windows or another program s
 None of this was tested, because it could have opened windows on the user's desktop. Two other kinds are fine:
 
 - **Programs that need administrator rights:** starting one gives the error "The requested operation requires elevation.", and no question on the screen. If a hidden program starts one, Windows may still ask. That wasn't tested.
-- **Packaged console programs:** PowerShell from the Microsoft Store ran on the hidden desktop.
+- **Packaged console programs:** PowerShell from the Microsoft Store ran on the hidden desktop. Some others don't start at all since the fix for problem 13, as described [below](#what-was-fixed).
 
 ## Smaller points
 
@@ -335,11 +335,13 @@ These came up, but the review recommends against them:
 
 ## What was fixed
 
-All 15 problems, and most of the smaller points. [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1) now tests the module without opening a window, and takes about 7 seconds.
+All 15 problems, and most of the smaller points. A second review checked these fixes, and what it found is included here. [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1) now tests the module without opening a window, and takes about 7 seconds.
 
 These fixes are different from the suggestions above:
 
-- **Looking up programs (problem 7):** the module uses `$ExecutionContext.InvokeCommand.GetCommand` and not the cmdlet `Get-Command`. With a path like `..\tool.exe`, the cmdlet started at a folder in PATH and not at the current folder.
+- **Looking up programs (problem 7):** the module only looks up names without a folder, with `$ExecutionContext.InvokeCommand.GetCommand`. For paths, it checks itself whether the file exists:
+  - With a path like `..\tool.exe`, the cmdlet `Get-Command` started at a folder in PATH and not at the current folder.
+  - `GetCommand` takes brackets in a path as a pattern. The first version of the fix used it for paths too, so `odd [1]\a.exe` started `odd 1\a.exe` if both existed.
 - **Exit code (problem 4):** `Dispose()` now keeps it.
 - **After Ctrl+C (problem 14):** this was also tested with the real `Test.ps1` and a real Ctrl+C. The exit code was 0 before and is 1 now.
 - **Window stations:** the module now uses the full name of the current one.
@@ -348,17 +350,19 @@ These were tested again with the fixed module:
 
 | Test | Result |
 | --- | --- |
-| All 10 tests in `Test.ps1` | All passed, in 128 seconds |
+| All 10 tests in `Test.ps1` | All passed, in 129 seconds |
 | Two threads that start programs at the same moment | 300 of 300 starts worked |
-| Files that are still open after `WaitForExit` | 0 in 198 rounds |
-| Files that are still open after `Dispose()` | 0 of 7270 files, in 222 runs |
-| Open handles before and after 300 starts | 526 and 526 |
+| Files that are still open after `WaitForExit` | 0 in 195 rounds |
+| Files that are still open after `Dispose()` | 0 of 6343 files, in 217 runs |
+| Open handles before and after 300 starts | 527 and 529, without growing after the first 100 |
 | Entries in the event log after a crash of a program that changed its error mode | 2 before, 0 now |
-| `Test.ps1` with a limit of 12 seconds and two tests that hang | 40 seconds before, 15 now |
+| `Test.ps1` with a limit of 12 seconds, two tests that hang, and one that leaves something running | 40 seconds before, 15 now |
 | `spin-car` with a screenshot and a key press | Works |
 
 This is what's left:
 
+- **Some programs from the Microsoft Store:** `winget` and `wt` don't start anymore, with the error "Access is denied." Windows doesn't let them be in the job from the start, which is the fix for problem 13. Eight others could still be started, for example `pwsh`, `python` and `notepad`.
+- **Batch files earlier in PATH:** if PATH has `tool.cmd` in one folder and `tool.exe` in a later one, `tool` now gives the error for batch files. PowerShell would also pick the batch file. The full path of the `.exe` works.
 - **Long paths:** a program with a path of more than about 260 characters only starts if the caller puts `\\?\` in front of it. Nothing in the repo has one.
 - **Folder of the tests:** `k_games-...` still stays in the temporary folder if PowerShell is killed while `Test.ps1` runs.
 - **Other runspaces:** without importing the module there, Ctrl+C still can't interrupt `WaitForExit`.
