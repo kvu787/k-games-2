@@ -238,6 +238,14 @@ try {
         $process.Dispose()
     }
 
+    Test 'Kill also works with many processes' {
+        New-Item -ItemType Directory -Path many | Out-Null
+        $process = Start-Probe 'children', "$folder\many", '30', '20000'
+        Wait-ForFile "$folder\many\29"
+        $process.Kill()
+        Remove-Item -LiteralPath many -Recurse
+    }
+
     Test 'The program ends together with its PowerShell' {
         $script = "Import-Module '$module'; `$process = Start-OnHiddenDesktop '$probe' 'hold', '$folder\held', '20000' NUL NUL;" +
             "while (-not (Test-Path '$folder\held')) { Start-Sleep -Milliseconds 10 }"

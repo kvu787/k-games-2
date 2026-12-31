@@ -35,6 +35,8 @@ public sealed class HiddenProcess : IDisposable
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     const uint SYNCHRONIZE = 0x100000;
+    const uint WAIT_FAILED = 0xFFFFFFFF;
+    const int ERROR_MORE_DATA = 234;
 
     // Two threads can't create the same desktop at the same moment. They would also mix up their error modes.
     static readonly object startLock = new object();
@@ -46,6 +48,10 @@ public sealed class HiddenProcess : IDisposable
 
     // Handles of the processes in the job that were still running at the last look, by process ID.
     readonly Dictionary<int, IntPtr> running = new();
+
+    // What Windows says about the processes in the job. It starts with two 32-bit numbers: how many processes there are, and how
+    // many of them are in this list. Their IDs come after that.
+    long[] list = new long[1 + 10];
 
     public HiddenProcess(string desktopName, string program, string commandLine, string folder, string outputPath,
         string errorPath)
@@ -133,7 +139,7 @@ public sealed class HiddenProcess : IDisposable
     {
         get
         {
-            if (exitCode == null && process != IntPtr.Zero && WaitForSingleObject(process, 0) == 0)
+            if (exitCode == null && process != IntPtr.Zero && HasEnded(process))
             {
                 Check(GetExitCodeProcess(process, out var code));
                 exitCode = code;
@@ -159,23 +165,30 @@ public sealed class HiddenProcess : IDisposable
     public void Kill()
     {
         // The job forgets about its processes as soon as it ends them, so this finds them first.
-        IsOver();
-        TerminateJobObject(job, 1);
-        WaitForExit(5000);
+        if (IsOver()) return;
+        Check(TerminateJobObject(job, 1));
+        if (!WaitForExit(5000)) throw new TimeoutException("The program still runs 5 seconds after it was ended.");
     }
 
     /// Ends the program if it still runs. Its files can be deleted afterwards.
     public void Dispose()
     {
-        if (process != IntPtr.Zero)
+        try
         {
-            Kill();
-            // Windows forgets it when this closes the process.
-            exitCode = ExitCode;
-            CloseHandle(process);
+            if (process != IntPtr.Zero)
+            {
+                Kill();
+                // Windows forgets it when this closes the process.
+                exitCode = ExitCode;
+            }
+        }
+        catch (Exception e) when (e is Win32Exception || e is TimeoutException)
+        {
+            // Closing the job ends the program too. An error here would only keep the caller from cleaning up the rest.
         }
         foreach (var handle in running.Values) CloseHandle(handle);
         running.Clear();
+        if (process != IntPtr.Zero) CloseHandle(process);
         if (job != IntPtr.Zero) CloseHandle(job);
         if (desktop != IntPtr.Zero) CloseDesktop(desktop);
         process = job = desktop = IntPtr.Zero;
@@ -187,9 +200,11 @@ public sealed class HiddenProcess : IDisposable
     {
         if (job == IntPtr.Zero) throw new ObjectDisposedException(nameof(HiddenProcess));
 
-        // Starts with two 32-bit numbers: how many processes there are, and how many of them are in this list.
-        var list = new long[1 + 1000];
-        Check(QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, list.Length * sizeof(long), IntPtr.Zero));
+        while (!QueryInformationJobObject(job, JobObjectBasicProcessIdList, list, list.Length * sizeof(long), IntPtr.Zero))
+        {
+            Check(Marshal.GetLastWin32Error() == ERROR_MORE_DATA);
+            list = new long[list.Length * 2];
+        }
         var count = (int)(list[0] >> 32);
         for (var i = 1; i <= count; i++)
         {
@@ -201,11 +216,18 @@ public sealed class HiddenProcess : IDisposable
 
         foreach (var (id, handle) in running)
         {
-            if (WaitForSingleObject(handle, 0) != 0) continue;
+            if (!HasEnded(handle)) continue;
             CloseHandle(handle);
             running.Remove(id);
         }
-        return count == 0 && running.Count == 0 && WaitForSingleObject(process, 0) == 0;
+        return count == 0 && running.Count == 0 && HasEnded(process);
+    }
+
+    static bool HasEnded(IntPtr process)
+    {
+        var result = WaitForSingleObject(process, 0);
+        Check(result != WAIT_FAILED);
+        return result == 0;
     }
 
     // Nothing else can write to the file while it's open. Otherwise, a second program would empty it, and so would two different
@@ -279,9 +301,9 @@ public sealed class HiddenProcess : IDisposable
         IntPtr previousValue, IntPtr returnedSize);
     [DllImport("kernel32.dll")]
     static extern void DeleteProcThreadAttributeList(IntPtr attributes);
-    [DllImport("kernel32.dll")]
+    [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool TerminateJobObject(IntPtr job, uint exitCode);
-    [DllImport("kernel32.dll")]
+    [DllImport("kernel32.dll", SetLastError = true)]
     static extern uint WaitForSingleObject(IntPtr handle, int milliseconds);
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool GetExitCodeProcess(IntPtr process, out int exitCode);
