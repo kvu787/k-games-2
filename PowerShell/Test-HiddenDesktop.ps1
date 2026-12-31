@@ -96,6 +96,10 @@ try {
         Assert-Equal (Get-Content errors.txt).Count 200
     }
 
+    Test 'Reading input ends immediately' {
+        Assert-Equal (Invoke-Probe 'read') '0 bytes'
+    }
+
     # Waiting and cleaning up
 
     Test 'The exit code arrives' {

@@ -66,6 +66,8 @@ public sealed class HiddenProcess : IDisposable
         var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION { LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE };
         Check(SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits, Marshal.SizeOf(limits)));
 
+        // Nobody can type anything there. Without this, a program that reads input would wait forever.
+        using var input = File.Open("NUL", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Inheritable);
         using var output = OpenOutput(outputPath);
         // With two handles for the same file, output and errors would overwrite each other.
         var isSameFile = string.Equals(outputPath, errorPath, StringComparison.OrdinalIgnoreCase);
@@ -75,6 +77,7 @@ public sealed class HiddenProcess : IDisposable
             cb = Marshal.SizeOf<STARTUPINFOW>(),
             lpDesktop = "WinSta0\\" + desktopName,
             dwFlags = STARTF_USESTDHANDLES,
+            hStdInput = input.SafeFileHandle.DangerousGetHandle(),
             hStdOutput = output.SafeFileHandle.DangerousGetHandle(),
             hStdError = errors.SafeFileHandle.DangerousGetHandle(),
         };
