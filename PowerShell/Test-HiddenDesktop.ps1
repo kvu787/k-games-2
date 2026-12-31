@@ -77,6 +77,12 @@ try {
         Assert-Equal (Invoke-Probe 'desktop') "hidden_$PID"
     }
 
+    Test 'The object has the process ID and the name of the desktop' {
+        $process = Start-Probe 'sleep', '20000'
+        Assert-Equal (Get-Process -Id $process.Id).Path $probe
+        Assert-Equal $process.Desktop "hidden_$PID"
+    }
+
     Test 'Arguments arrive as they are' {
         $arguments = 'a b', '', 'a"b', 'c:\x y\', 'c:\x\', 'a\\"b', '\\', "tab`there", 'a\"', '"', "line`nbreak", '*.exe', '%PATH%',
             "caf$([char] 0xE9)"
@@ -187,6 +193,13 @@ try {
             }
         }
         Assert-Equal ($errors -join ', ') ''
+    }
+
+    Test 'Get-Help shows the help' {
+        $help = Get-Help Start-OnHiddenDesktop -Full
+        Assert-Equal $help.Synopsis "Starts a program on a desktop that isn't on the screen."
+        Assert-Equal @($help.parameters.parameter | Where-Object { -not $_.PSObject.Properties['description'] }).Count 0
+        Assert-Equal @($help.examples.example).Count 1
     }
 
     # Waiting and cleaning up

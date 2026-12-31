@@ -7,7 +7,9 @@
 #
 # Some programs can still open a window on the user's own desktop:
 # - Programs that only allow one instance, if the user already has one open. The new one hands over to that one.
-# - Programs with their own window that start console programs. Windows can open a terminal for those.
+# - Programs that start a console program in a new console, because Windows can open a terminal for it. Most programs with a
+#   window always do that, and others do it for example with Start-Process. Blender is fine, because it's a console program.
+# - Maybe apps from the Microsoft Store, and programs that are started through COM. Windows starts those itself.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -53,9 +55,13 @@ public sealed class HiddenProcess : IDisposable
     // many of them are in this list. Their IDs come after that.
     long[] list = new long[1 + 10];
 
+    public int Id { get; private set; }
+    public string Desktop { get; }
+
     public HiddenProcess(string desktopName, string program, string commandLine, string folder, string outputPath,
         string errorPath)
     {
+        Desktop = desktopName;
         try
         {
             lock (startLock) Start(desktopName, program, commandLine, folder, outputPath, errorPath);
@@ -123,6 +129,7 @@ public sealed class HiddenProcess : IDisposable
             Check(CreateProcessW(program, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true,
                 CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, IntPtr.Zero, folder, ref startup, out var started));
             process = started.hProcess;
+            Id = started.dwProcessId;
             CloseHandle(started.hThread);
         }
         finally
@@ -336,7 +343,53 @@ function ConvertTo-CommandLineArgument([string] $Text) {
 }
 
 function Start-OnHiddenDesktop {
-    <# Starts a program, and returns it with WaitForExit(milliseconds), ExitCode, Kill() and Dispose(). #>
+    <#
+    .SYNOPSIS
+    Starts a program on a desktop that isn't on the screen.
+
+    .DESCRIPTION
+    The program ends together with this PowerShell, because nobody would see it if it stayed open. It can't read any input.
+
+    Everything that the program starts belongs to it. This returns an object with:
+    - WaitForExit(milliseconds): returns whether all of it has ended in that time. Without a number, it waits forever.
+    - ExitCode: empty while the program itself still runs.
+    - Kill(): ends all of it.
+    - Dispose(): does that too, and closes everything. The output files can be deleted afterwards. Call it in a finally block.
+      Otherwise, the program keeps running after Ctrl+C or an error.
+    - Id: the process ID.
+    - Desktop: the name of the desktop.
+
+    .PARAMETER FilePath
+    The path of a program, or the name of one in PATH. Batch files don't work.
+
+    .PARAMETER ArgumentList
+    Every element is one argument, also if it has spaces. Start-Process would split it.
+
+    .PARAMETER OutputPath
+    The file for the output. It's replaced if it exists. Use NUL if you don't need the output.
+
+    .PARAMETER ErrorPath
+    The same for the errors. It can be the same file.
+
+    .EXAMPLE
+    $process = Start-OnHiddenDesktop -FilePath blender -ArgumentList '--python', 'test.py' -OutputPath output.txt -ErrorPath errors.txt
+    try {
+        if (-not $process.WaitForExit(60000)) { throw 'It still runs after a minute.' }
+        "Exit code: $($process.ExitCode)"
+    }
+    finally { $process.Dispose() }
+
+    .NOTES
+    Windows on that desktop draw as usual, also with Direct3D 12. To reach them, open the desktop with OpenDesktopW, and switch
+    a new thread to it with SetThreadDesktop. That thread can then use:
+    - EnumWindows to find the window.
+    - PrintWindow with PW_RENDERFULLCONTENT (2) for a screenshot. Copying the screen doesn't work.
+    - PostMessageW to press keys. SendInput doesn't work.
+
+    These are different from windows on the user's desktop:
+    - They're never the foreground window, although they get the focus. Some games pause then or ignore their input.
+    - They share the clipboard with the user. A program that copies something overwrites what the user copied.
+    #>
     param(
         [Parameter(Mandatory)] [string] $FilePath,
         [string[]] $ArgumentList = @(),
