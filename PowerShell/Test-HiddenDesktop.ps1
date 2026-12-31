@@ -393,13 +393,13 @@ try {
         Remove-Item -LiteralPath many -Recurse
     }
 
-    Test 'A changed module asks for a new PowerShell' {
-        New-Item -ItemType Directory -Path changed | Out-Null
-        Copy-Item -LiteralPath $module -Destination changed
-        $code = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw
-        $code.Replace('public int Id', 'public long Id') | Set-Content changed\HiddenProcess.cs
-        Assert-Error 'Open a new PowerShell' { Import-Module .\changed\HiddenDesktop.psm1 }
-        # The same code can be imported again.
+    Test 'A changed module asks for a new PowerShell, and an unchanged one does not' {
+        New-Item -ItemType Directory -Path copy | Out-Null
+        Copy-Item -LiteralPath $module, (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Destination copy
+        Import-Module .\copy\HiddenDesktop.psm1 -Force
+        $code = Get-Content -LiteralPath copy\HiddenProcess.cs -Raw
+        $code.Replace('public int Id', 'public long Id') | Set-Content copy\HiddenProcess.cs -NoNewline
+        Assert-Error 'Open a new PowerShell' { Import-Module .\copy\HiddenDesktop.psm1 -Force }
         Import-Module $module -Force
     }
 

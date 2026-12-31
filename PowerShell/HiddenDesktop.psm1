@@ -15,7 +15,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 try {
-    Add-Type -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs')
+    # With -LiteralPath, the same code in another folder would count as different.
+    Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw)
 }
 catch {
     if ('HiddenProcess' -as [type]) {
