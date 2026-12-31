@@ -12,3 +12,7 @@ MyLogOutput/
 
 # Python puts compiled code here
 __pycache__/
+
+# The build command in main.cpp puts its output here
+/experiment/dwm-desktop-leak/main.exe
+/experiment/dwm-desktop-leak/main.obj
