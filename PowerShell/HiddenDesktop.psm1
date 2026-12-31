@@ -10,9 +10,6 @@
 # - Programs that start a console program in a new console, because Windows can open a terminal for it. Most programs with a
 #   window always do that, and others do it for example with Start-Process. Blender is fine, because it's a console program.
 # - Maybe apps from the Microsoft Store, and programs that are started through COM. Windows starts those itself.
-#
-# Some programs from the Microsoft Store, such as winget, don't start at all. Windows says "Access is denied.", because it
-# doesn't let them be in the job of this module from the start.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -53,6 +50,8 @@ function Start-OnHiddenDesktop {
     Starts a program on a desktop that isn't on the screen.
 
     .DESCRIPTION
+    Invoke-OnHiddenDesktop is easier if you only want to run a program for some time and see what happens.
+
     The program ends together with this PowerShell, because nobody would see it if it stayed open. It can't read any input.
 
     Everything that the program starts belongs to it. This returns an object with:
@@ -85,14 +84,20 @@ function Start-OnHiddenDesktop {
     finally { $process.Dispose() }
 
     .NOTES
-    Windows on that desktop draw as usual, also with Direct3D 12. Save-HiddenWindow saves a picture of one.
+    Save-HiddenWindow saves a picture of a window on that desktop.
 
-    To press keys, open the desktop with OpenDesktopW, and switch a new thread to it with SetThreadDesktop. That thread can
-    find the window with EnumWindows, and send it keys with PostMessageW. SendInput doesn't work.
+    To press keys, open the desktop with OpenDesktopW, find the window with EnumDesktopWindows, and send it keys with
+    PostMessageW. With WM_CLOSE, that also closes the window, like a click on its X. SendInput doesn't work.
 
     These are different from windows on the user's desktop:
     - They're never the foreground window, although they get the focus. Some games pause then or ignore their input.
+    - Direct3D tells the program that nobody can see its window: Present returns DXGI_STATUS_OCCLUDED. That isn't an error, and
+      drawing still works, but some programs stop drawing then.
+
+    Programs there can still affect the user:
     - They share the clipboard with the user. A program that copies something overwrites what the user copied.
+    - ClipCursor also limits where the user can move the mouse. Many games with a first-person view use it.
+    - The user hears their sound.
     #>
     param(
         [Parameter(Mandatory)] [string] $FilePath,
