@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -32,11 +33,14 @@ public sealed class HiddenProcess : IDisposable
     const int JobObjectBasicProcessIdList = 3;
     const int JobObjectExtendedLimitInformation = 9;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
+    const uint PW_RENDERFULLCONTENT = 0x2;
     const uint SYNCHRONIZE = 0x100000;
 
     // There's no finalizer on purpose. If nobody keeps this object, the program should run until this PowerShell ends,
     // and not until the garbage collector happens to run.
     IntPtr desktop, job, process;
+
+    delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
 
     // Handles of the processes in the job that were still running at the last look, by process ID.
     readonly Dictionary<int, IntPtr> running = new();
@@ -137,6 +141,67 @@ public sealed class HiddenProcess : IDisposable
         WaitForExit(5000);
     }
 
+    /// Returns a bitmap of the largest visible window. The caller has to delete it with DeleteObject.
+    public IntPtr CaptureWindow()
+    {
+        // This also updates the list of running processes.
+        if (IsOver()) throw new InvalidOperationException("The program has already ended.");
+
+        var bitmap = IntPtr.Zero;
+        Exception error = null;
+        // The program draws its window itself, so this would wait forever if the program hangs. That's why it has its own
+        // thread, which also keeps the DPI awareness of PowerShell's thread as it is.
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                bitmap = CaptureWindowOnThisThread();
+            }
+            catch (Exception exception)
+            {
+                error = exception;
+            }
+        });
+        thread.IsBackground = true;
+        thread.Start();
+        if (!thread.Join(10000)) throw new TimeoutException("The program didn't draw its window within 10 seconds.");
+        if (error != null) ExceptionDispatchInfo.Throw(error);
+        return bitmap;
+    }
+
+    IntPtr CaptureWindowOnThisThread()
+    {
+        // Programs can have more visible windows than the one you'd expect, such as invisibly small ones for text input.
+        IntPtr largest = IntPtr.Zero;
+        int width = 0, height = 0;
+        EnumDesktopWindows(desktop, (window, _) =>
+        {
+            GetWindowThreadProcessId(window, out var id);
+            if (!running.ContainsKey(id) || !IsWindowVisible(window)) return true;
+            // If the program isn't DPI aware, Windows stretches its window on the screen, but not in the picture. With the
+            // same DPI awareness as the window, this gets the size from before that.
+            SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(window));
+            if (!GetWindowRect(window, out var rect)) return true;
+            int windowWidth = rect.Right - rect.Left, windowHeight = rect.Bottom - rect.Top;
+            if ((long)windowWidth * windowHeight <= (long)width * height) return true;
+            (largest, width, height) = (window, windowWidth, windowHeight);
+            return true;
+        }, IntPtr.Zero);
+        if (largest == IntPtr.Zero) throw new InvalidOperationException("The program has no visible window.");
+
+        var bitmap = CreateBitmap(width, height, 1, 32, IntPtr.Zero);
+        var context = CreateCompatibleDC(IntPtr.Zero);
+        var previous = SelectObject(context, bitmap);
+        // Don't replace this with BitBlt. That copies the user's own desktop, even though the window isn't there.
+        // Without PW_RENDERFULLCONTENT, anything that's drawn with Direct3D would be missing.
+        var isOk = PrintWindow(largest, context, PW_RENDERFULLCONTENT);
+        SelectObject(context, previous);
+        DeleteDC(context);
+        if (isOk) return bitmap;
+        DeleteObject(bitmap);
+        throw new InvalidOperationException("Windows couldn't capture the window.");
+    }
+
     /// Ends the program if it still runs. Its files can be deleted afterwards.
     public void Dispose()
     {
@@ -218,10 +283,40 @@ public sealed class HiddenProcess : IDisposable
         public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
     [DllImport("user32.dll")]
     static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32.dll")]
+    static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+    [DllImport("user32.dll")]
+    static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
+    [DllImport("user32.dll")]
+    static extern bool EnumDesktopWindows(IntPtr desktop, EnumWindowsProc callback, IntPtr parameter);
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr window, out int id);
+    [DllImport("user32.dll")]
+    static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll")]
+    static extern bool GetWindowRect(IntPtr window, out RECT rect);
+    [DllImport("user32.dll")]
+    static extern bool PrintWindow(IntPtr window, IntPtr context, uint flags);
+    [DllImport("gdi32.dll")]
+    static extern IntPtr CreateBitmap(int width, int height, uint planes, uint bitsPerPixel, IntPtr bits);
+    [DllImport("gdi32.dll")]
+    static extern IntPtr CreateCompatibleDC(IntPtr context);
+    [DllImport("gdi32.dll")]
+    static extern IntPtr SelectObject(IntPtr context, IntPtr value);
+    [DllImport("gdi32.dll")]
+    static extern bool DeleteDC(IntPtr context);
+    [DllImport("gdi32.dll")]
+    public static extern bool DeleteObject(IntPtr value);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcessW(string application, StringBuilder commandLine, IntPtr processSecurity,
         IntPtr threadSecurity, bool inheritHandles, uint flags, IntPtr environment, string folder,
@@ -254,6 +349,7 @@ public sealed class HiddenProcess : IDisposable
     static extern uint SetErrorMode(uint mode);
 }
 '@
+Add-Type -AssemblyName System.Drawing.Common
 
 # The program has its own console, so it doesn't notice when the user presses Ctrl+C. PowerShell only reacts to that between
 # two calls, so this waits in short steps.
@@ -294,4 +390,28 @@ function Start-OnHiddenDesktop {
     return [HiddenProcess]::new("hidden_$PID", $commandLine, $folder, $output, $errors)
 }
 
-Export-ModuleMember -Function Start-OnHiddenDesktop
+function Save-HiddenWindow {
+    <#
+    Saves a picture of what a program from Start-OnHiddenDesktop shows in its largest window, as a PNG file. The program
+    needs some time to open that window and to draw in it, so wait before you use this.
+    #>
+    param(
+        [Parameter(Mandatory)] [HiddenProcess] $Process,
+        [Parameter(Mandatory)] [string] $Path
+    )
+
+    $file = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
+    $bitmap = $Process.CaptureWindow()
+    try {
+        $picture = [Drawing.Image]::FromHbitmap($bitmap)
+    } finally {
+        [void] [HiddenProcess]::DeleteObject($bitmap)
+    }
+    try {
+        $picture.Save($file, [Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $picture.Dispose()
+    }
+}
+
+Export-ModuleMember -Function Start-OnHiddenDesktop, Save-HiddenWindow
