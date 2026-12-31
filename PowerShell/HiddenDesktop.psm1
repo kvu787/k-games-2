@@ -199,8 +199,10 @@ public sealed class HiddenProcess : IDisposable
         return count == 0 && running.Count == 0 && WaitForSingleObject(process, 0) == 0;
     }
 
+    // Nothing else can write to the file while it's open. Otherwise, a second program would empty it, and so would two different
+    // spellings of the same path.
     static FileStream OpenOutput(string path) =>
-        File.Open(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Inheritable);
+        File.Open(path, FileMode.Create, FileAccess.Write, FileShare.Read | FileShare.Inheritable);
 
     static void Check(bool isOk)
     {

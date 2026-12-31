@@ -96,6 +96,20 @@ try {
         Assert-Equal (Get-Content errors.txt).Count 200
     }
 
+    Test 'Two handles cannot overwrite each other in one file' {
+        New-Item -ItemType HardLink -Path link.txt -Target (New-Item target.txt) | Out-Null
+        foreach ($other in "\\?\$folder\target.txt", 'link.txt') {
+            Assert-Error 'being used by another process' { $started.Add((Start-OnHiddenDesktop $probe 'lines' target.txt $other)) }
+        }
+
+        $process = Start-OnHiddenDesktop $probe 'sleep', '20000' target.txt NUL
+        $started.Add($process)
+        Assert-Error 'being used by another process' { $started.Add((Start-OnHiddenDesktop $probe 'lines' target.txt NUL)) }
+        # Other programs can still read it.
+        Get-Content target.txt | Out-Null
+        $process.Dispose()
+    }
+
     Test 'Reading input ends immediately' {
         Assert-Equal (Invoke-Probe 'read') '0 bytes'
     }
