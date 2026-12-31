@@ -63,7 +63,7 @@ $probe = Join-Path $folder 'probe.exe'
 $powershell = (Get-Process -Id $PID).Path
 $started = [Collections.Generic.List[IDisposable]]::new()
 $failed = @()
-$isDone = $false
+$passed = $false
 try {
     New-Item -ItemType Directory -Path $folder | Out-Null
     Set-Location -LiteralPath $folder
@@ -175,6 +175,7 @@ try {
 
     Test 'The program only inherits its own files' {
         $other = [IO.File]::Open("$folder\other", 'Create', 'Write', [IO.FileShare]::Inheritable)
+        $started.Add($other)
         $process = Start-Probe 'sleep', '20000'
         $other.Dispose()
         Remove-Item -LiteralPath other
@@ -183,7 +184,7 @@ try {
 
     Test 'Two threads can start programs at the same moment' {
         # In its own PowerShell, because this can only fail while the desktop isn't open yet.
-        $errors = & $powershell -NoProfile -Args $module, $probe -Command {
+        $results = & $powershell -NoProfile -Args $module, $probe -Command {
             param($module, $probe)
             Import-Module $module
             $barrier = [Threading.Barrier]::new(2)
@@ -193,13 +194,17 @@ try {
                 for ($i = 0; $i -lt 10; $i++) {
                     $barrier.SignalAndWait()
                     $process = $null
-                    try { $process = Start-OnHiddenDesktop $using:probe @() NUL NUL } catch { "$_" }
+                    try {
+                        $process = Start-OnHiddenDesktop $using:probe @() NUL NUL
+                        'ok'
+                    }
+                    catch { "$_" }
                     $barrier.SignalAndWait()
                     if ($process) { $process.Dispose() }
                 }
             }
         }
-        Assert-Equal ($errors -join ', ') ''
+        Assert-Equal ($results -join ' ') (@('ok') * 20 -join ' ')
     }
 
     Test 'Get-Help shows the help' {
@@ -257,6 +262,26 @@ try {
         Assert-Equal $process.ExitCode (0xC0000005)
     }
 
+    Test 'A missing DLL ends the program, and the error mode of PowerShell stays the same' {
+        $bytes = [IO.File]::ReadAllBytes($probe)
+        $text = [Text.Encoding]::Latin1.GetString($bytes) -replace 'user32\.dll', 'user3x.dll'
+        [IO.File]::WriteAllBytes("$folder\missing_dll.exe", [Text.Encoding]::Latin1.GetBytes($text))
+        Add-Type -Namespace Test -Name ErrorMode -MemberDefinition '
+            [DllImport("kernel32.dll")]
+            public static extern uint GetErrorMode();
+            [DllImport("kernel32.dll")]
+            public static extern uint SetErrorMode(uint mode);'
+        # The program would inherit it, and PowerShell may already have the right one.
+        $before = [Test.ErrorMode]::SetErrorMode(0)
+        try {
+            $process = Start-Probe @() .\missing_dll.exe
+            Assert-Equal ([Test.ErrorMode]::GetErrorMode()) 0
+            Assert-Equal $process.WaitForExit(3000) $true
+            Assert-Equal $process.ExitCode (0xC0000135)
+        }
+        finally { [Test.ErrorMode]::SetErrorMode($before) | Out-Null }
+    }
+
     Test 'WaitForExit also waits for what the program started' {
         New-Item -ItemType Directory -Path waiting | Out-Null
         $process = Start-Probe 'children', "$folder\waiting", '2', '700'
@@ -300,15 +325,16 @@ try {
         Remove-Item -LiteralPath held
     }
 
-    $isDone = $true
+    if ($failed) { throw "Failed: $($failed -join ', ')" }
+    $passed = $true
+}
+catch {
+    Write-Host $_.Exception.Message -ForegroundColor Red
 }
 finally {
     foreach ($process in $started) { $process.Dispose() }
     Set-Location -LiteralPath $startFolder
     if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
-    if (-not $isDone -or $failed) {
-        Write-Host "Failed: $($isDone ? $failed -join ', ' : 'the tests did not run until the end')" -ForegroundColor Red
-        exit 1
-    }
+    if (-not $passed) { exit 1 }
 }
 Write-Host 'ALL PASSED' -ForegroundColor Green
