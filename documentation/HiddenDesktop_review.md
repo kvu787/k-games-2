@@ -1,26 +1,26 @@
 # Review of HiddenDesktop.psm1
 
-This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers [Test.ps1](../experiment/blender/k_games/Test.ps1), which is the only script that uses the module, and the section "Programs that open windows" in [AGENTS.md](../AGENTS.md), which tells agents to use it. Line numbers are from that commit, and belong to the module unless the text says otherwise. Nothing was fixed as part of the review.
+This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers [Test.ps1](../experiment/blender/k_games/Test.ps1), which is the only script that uses the module, and the section "Programs that open windows" in [AGENTS.md](../AGENTS.md), which tells agents to use it. Line numbers are from that commit, and belong to the module unless the text says otherwise. The review itself changed nothing. All 15 problems were fixed afterwards, so the text describes how it was before. [What was fixed](#what-was-fixed) says what's different from the suggestions here, and what's left.
 
 The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. Most of the problems are about what happens around that: programs that wait for input, calls that look like .NET's but work differently, and test results that can be wrong.
 
-| # | Problem | Priority | Fix |
+| # | Problem | Priority | Fixed in |
 | --- | --- | --- | --- |
-| 1 | Programs that read input hang until the timeout | High | Tried, works |
-| 2 | `WaitForExit()` without a number doesn't wait | High | Tried, works |
-| 3 | `-ArgumentList $null` passes one empty argument | Medium | Tried, works |
-| 4 | A test that timed out can count as passed | High | Tried, works |
-| 5 | Output can be lost without an error | Medium | Tried, works |
-| 6 | Arguments to `.cmd` and `.bat` files can run as commands | Low | Tried, works |
-| 7 | Programs aren't looked up only in PATH | Medium | Tried, works |
-| 8 | Errors at the start don't name the program | Medium | Tried, works |
-| 9 | A changed module can't be reloaded in the same session | Low | Not tried |
-| 10 | Starting two programs at the same moment fails | Low | Tried, works |
-| 11 | With too many processes, nothing gets cleaned up | Low | Tried, works |
-| 12 | Programs inherit files that have nothing to do with them | Low | Tried, works |
-| 13 | If PowerShell is killed during a start, the program can stay behind | Low | Tried, works |
-| 14 | After Ctrl+C, `Test.ps1` reports success | Medium | Tried, works |
-| 15 | AGENTS.md doesn't say enough to use the module | High | Not tried |
+| 1 | Programs that read input hang until the timeout | High | `0d25896` |
+| 2 | `WaitForExit()` without a number doesn't wait | High | `3161eca` |
+| 3 | `-ArgumentList $null` passes one empty argument | Medium | `e85336c` |
+| 4 | A test that timed out can count as passed | High | `7dd516b`, `eeaf6cf` |
+| 5 | Output can be lost without an error | Medium | `c60e76e` |
+| 6 | Arguments to `.cmd` and `.bat` files can run as commands | Low | `e85336c` |
+| 7 | Programs aren't looked up only in PATH | Medium | `e85336c` |
+| 8 | Errors at the start don't name the program | Medium | `e85336c` |
+| 9 | A changed module can't be reloaded in the same session | Low | `b882e75` |
+| 10 | Starting two programs at the same moment fails | Low | `920a0f0` |
+| 11 | With too many processes, nothing gets cleaned up | Low | `d053dd8` |
+| 12 | Programs inherit files that have nothing to do with them | Low | `fbecbc7` |
+| 13 | If PowerShell is killed during a start, the program can stay behind | Low | `fbecbc7` |
+| 14 | After Ctrl+C, `Test.ps1` reports success | Medium | `2a7d55c` |
+| 15 | AGENTS.md doesn't say enough to use the module | High | `e9ba466`, `06c5a53` |
 
 ## How it was reviewed
 
@@ -333,12 +333,34 @@ These came up, but the review recommends against them:
 - **Asking for fewer rights to the desktop than `GENERIC_ALL`:** `DESKTOP_CREATEWINDOW` alone works, but programs don't get this handle, so nothing would change for them.
 - **A window station of its own:** hidden programs would get their own clipboard, and probably no terminals on the user's desktop. `spin-car` ran there, but Windows Forms refused to open a window, because it only does that in the user's window station.
 
-## Suggested order
+## What was fixed
 
-Each step can be its own commit or a few of them, with tests for what it fixes:
+All 15 problems, and most of the smaller points. [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1) now tests the module without opening a window, and takes about 7 seconds.
 
-1. **Starting a program:** problems 1, 3, 5, 6, 7, 8, 10, 12 and 13. They change the same two functions.
-2. **Waiting and cleaning up:** problems 2 and 11, `ExitCode` from problem 4, and the unchecked results.
-3. **`Test.ps1`:** problems 4 and 14.
-4. **Instructions:** problem 15, the header, and the list of programs that can still open a window.
-5. **The rest:** problem 9 and the smaller points.
+These fixes are different from the suggestions above:
+
+- **Looking up programs (problem 7):** the module uses `$ExecutionContext.InvokeCommand.GetCommand` and not the cmdlet `Get-Command`. With a path like `..\tool.exe`, the cmdlet started at a folder in PATH and not at the current folder.
+- **Exit code (problem 4):** `Dispose()` now keeps it.
+- **After Ctrl+C (problem 14):** this was also tested with the real `Test.ps1` and a real Ctrl+C. The exit code was 0 before and is 1 now.
+- **Window stations:** the module now uses the full name of the current one.
+
+These were tested again with the fixed module:
+
+| Test | Result |
+| --- | --- |
+| All 10 tests in `Test.ps1` | All passed, in 128 seconds |
+| Two threads that start programs at the same moment | 300 of 300 starts worked |
+| Files that are still open after `WaitForExit` | 0 in 198 rounds |
+| Files that are still open after `Dispose()` | 0 of 7270 files, in 222 runs |
+| Open handles before and after 300 starts | 526 and 526 |
+| Entries in the event log after a crash of a program that changed its error mode | 2 before, 0 now |
+| `Test.ps1` with a limit of 12 seconds and two tests that hang | 40 seconds before, 15 now |
+| `spin-car` with a screenshot and a key press | Works |
+
+This is what's left:
+
+- **Long paths:** a program with a path of more than about 260 characters only starts if the caller puts `\\?\` in front of it. Nothing in the repo has one.
+- **Folder of the tests:** `k_games-...` still stays in the temporary folder if PowerShell is killed while `Test.ps1` runs.
+- **Other runspaces:** without importing the module there, Ctrl+C still can't interrupt `WaitForExit`.
+- **Reused process IDs:** nothing changed, because it's very unlikely.
+- **Not tested:** everything that could open a window on the user's desktop, as described [above](#programs-that-can-still-open-a-window-on-the-users-desktop).
