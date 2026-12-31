@@ -29,19 +29,20 @@ function Start-Test([string] $Name, [string[]] $Options) {
     $errors = Join-Path $folder 'errors.txt'
     $process = Start-OnHiddenDesktop -FilePath $blender -ArgumentList $arguments -OutputPath $output -ErrorPath $errors
     $started.Add($process)
-    @{ Name = $Name; Process = $process; Files = $output, $errors }
+    @{ Name = $Name; Process = $process; Clock = [Diagnostics.Stopwatch]::StartNew(); Files = $output, $errors }
 }
 
 # Waits for a test, shows its output, and returns whether it passed.
 function Complete-Test($Run) {
-    if (-not $Run.Process.WaitForExit(120000)) {
-        $Run.Process.Kill()
-    }
+    # The 2 minutes count from the start of the test, so that they don't add up if several tests hang.
+    $hasEnded = $Run.Process.WaitForExit([Math]::Max(0, 120000 - $Run.Clock.ElapsedMilliseconds))
+    if (-not $hasEnded) { $Run.Process.Kill() }
     $text = ($Run.Files | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
     # Blender only prints errors that happen while it draws, so the exit code isn't enough.
-    $isOk = $Run.Process.ExitCode -eq 0 -and $text -match '(?m)^ALL PASSED' -and $text -notmatch 'Traceback'
-    Write-Host "== $($Run.Name): $($isOk ? 'passed' : "FAILED (exit code $($Run.Process.ExitCode))")" `
-        -ForegroundColor ($isOk ? 'Green' : 'Red')
+    # A test can also pass and end, while something that it started still runs.
+    $isOk = $hasEnded -and $Run.Process.ExitCode -eq 0 -and $text -match '(?m)^ALL PASSED' -and $text -notmatch 'Traceback'
+    $reason = $hasEnded ? "exit code $($Run.Process.ExitCode)" : 'it still ran after 2 minutes'
+    Write-Host "== $($Run.Name): $($isOk ? 'passed' : "FAILED ($reason)")" -ForegroundColor ($isOk ? 'Green' : 'Red')
     Write-Host $text.Trim()
     $isOk
 }
