@@ -1,4 +1,5 @@
-#![windows_subsystem = "windows"]
+// Use the CUI subsystem so that a console is attached to output log messages.
+#![windows_subsystem = "console"]
 
 extern crate windows_bindings_raw as winapi;
 extern crate windows_core as wincore;
