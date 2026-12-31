@@ -123,7 +123,7 @@ impl Renderer {
         let mapped_constants = resources::map(&constant_buffer, "constant buffer")?;
         // The materials never change after this.
         let materials: [GpuMaterial; PAINT_MATERIAL_COUNT] =
-            settings.paints.each_ref().map(|paint| paint.compile());
+            settings.paints().map(|paint| paint.compile());
         unsafe {
             mapped_constants
                 .add(MATERIALS_OFFSET)

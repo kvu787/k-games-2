@@ -166,8 +166,8 @@ impl SceneResources {
 fn create_mesh(settings: &Settings) -> Result<Mesh> {
     let sphere_material = PAINT_MATERIAL_COUNT as u32 - 1;
     let sphere = uv_sphere::generate(
-        settings.sphere_u_resolution,
-        settings.sphere_v_resolution,
+        settings.sphere.u_resolution,
+        settings.sphere.v_resolution,
         sphere_material,
     );
     let mut mesh = Mesh {

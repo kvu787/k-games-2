@@ -7,5 +7,7 @@ license = "GPL-3.0-or-later AND MIT"
 
 [dependencies]
 k = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 windows-bindings-raw = { workspace = true }
 windows-core = { workspace = true }
