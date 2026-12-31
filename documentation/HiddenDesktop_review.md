@@ -1,429 +1,176 @@
-# Review of HiddenDesktop.psm1
+# Review of HiddenDesktop
 
-This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers [Test.ps1](../experiment/blender/k_games/Test.ps1), which is the only script that uses the module, and the section "Programs that open windows" in [AGENTS.md](../AGENTS.md), which tells agents to use it. Line numbers are from that commit, and belong to the module unless the text says otherwise. The review itself changed nothing. All 15 problems were fixed afterwards, so the text describes how it was before. [What was fixed](#what-was-fixed) says what's different from the suggestions here, and what's left.
+This is a review from 2026-12-31, at commit `2c206b6`. It covers:
 
-Afterwards, `main` was merged into the branch with the fixes. It had moved the C# into [HiddenProcess.cs](../PowerShell/HiddenProcess.cs) and added `Save-HiddenWindow`. A third review looked at the result, and [what it found](#third-review-after-the-merge) isn't fixed yet.
+- The module: [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) and [HiddenProcess.cs](../PowerShell/HiddenProcess.cs)
+- Its tests: [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1)
+- The only script that uses it: [Test.ps1](../experiment/blender/k_games/Test.ps1), which tests the Blender add-on
+- What agents read about it: the help, and "Programs that open windows" in [AGENTS.md](../AGENTS.md)
+- The app that shows the problem with `dwm`: [main.cpp](../experiment/dwm-desktop-leak/main.cpp)
 
-The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. Most of the problems are about what happens around that: programs that wait for input, calls that look like .NET's but work differently, and test results that can be wrong.
+It replaces three earlier reviews. Their 15 fixed problems are listed [at the end](#fixed-earlier), and the full text is in `git show 2c206b6:documentation/HiddenDesktop_review.md`. Line numbers are from `2c206b6`.
 
-| # | Problem | Priority | Fixed in |
+## Result
+
+The design is right, and the code that starts, waits for and ends programs is solid. All 24 tests of the module and all 10 tests of the add-on pass.
+
+The open problems are about everything around that: programs that keep running unseen, effects on the rest of the PC, pictures that don't show what's going on, and instructions that leave out the main case. Nothing below is fixed yet.
+
+| # | Problem | Priority | Where |
 | --- | --- | --- | --- |
-| 1 | Programs that read input hang until the timeout | High | `0d25896` |
-| 2 | `WaitForExit()` without a number doesn't wait | High | `3161eca` |
-| 3 | `-ArgumentList $null` passes one empty argument | Medium | `e85336c` |
-| 4 | A test that timed out can count as passed | High | `7dd516b`, `eeaf6cf` |
-| 5 | Output can be lost without an error | Medium | `c60e76e` |
-| 6 | Arguments to `.cmd` and `.bat` files can run as commands | Low | `e85336c` |
-| 7 | Programs aren't looked up only in PATH | Medium | `e85336c`, `8381ca8` |
-| 8 | Errors at the start don't name the program | Medium | `e85336c` |
-| 9 | A changed module can't be reloaded in the same session | Low | `b882e75` |
-| 10 | Starting two programs at the same moment fails | Low | `920a0f0` |
-| 11 | With too many processes, nothing gets cleaned up | Low | `d053dd8` |
-| 12 | Programs inherit files that have nothing to do with them | Low | `fbecbc7` |
-| 13 | If PowerShell is killed during a start, the program can stay behind | Low | `fbecbc7` |
-| 14 | After Ctrl+C, `Test.ps1` reports success | Medium | `2a7d55c` |
-| 15 | AGENTS.md doesn't say enough to use the module | High | `e9ba466`, `06c5a53` |
+| 19 | Programs that a script starts keep running after `Dispose()` | High | Module |
+| 24 | Every new hidden desktop slows down the user's own desktop | High | Module |
+| 27 | Nothing explains how to look at a program that doesn't end | High | Help, AGENTS.md |
+| 17 | Pictures of programs that use OpenGL are empty | High | Help, AGENTS.md |
+| 26 | Direct3D tells programs that nobody can see them | Medium | Help |
+| 28 | A picture doesn't show a message in front of the window | Medium | Module |
+| 25 | A hidden program can lock the user's mouse into an area | Medium | Help |
+| 29 | The app for the `dwm` problem starts without asking | Medium | App |
+| 18 | `Save-HiddenWindow` has no test and no description | Medium | Tests, help |
+| 16 | Importing the module from a second folder fails | Low | Module |
+| 20 | Failed tests don't show why the test program failed | Low | Tests |
+| 21 | No test notices if two of the flags are missing | Low | Tests |
+| 22 | `Save-HiddenWindow` can't handle relative paths in the registry | Low | Module |
+| 23 | The help for sending keys is too complicated | Low | Help |
+| 30 | `Test.ps1` leaves empty environment variables behind | Low | `Test.ps1` |
+| 31 | The example in AGENTS.md writes its files into the repo | Low | AGENTS.md |
 
-## How it was reviewed
+Suggested order:
 
-- Four agents reviewed the module. One of them didn't know about this document or the other reviews, and found most of the same problems.
-- Every problem was reproduced with small test programs by at least one of them, except where the text says otherwise.
-- The fixes were tried on copies outside of the repo. One copy had the fixes for problems 1 to 8 and 10 to 13 together. All tests in `Test.ps1` passed with it, and so did the checks for each of these fixes, except for long paths, which problem 7 describes. That copy has 334 lines instead of 297.
-- The test programs and the copies aren't in the repo.
+1. **Problems 19 and 24.** Both fixes are small, and were tried together: all 24 tests passed.
+2. **The help and AGENTS.md:** 17, 18, 23, 25, 26, 27 and 31. This only changes text.
+3. **The tests:** 18, 20 and 21, and one test each for 19 and 24.
+4. **The rest:** 16, 22, 29 and 30. Each is a few lines.
+
+Two things need a decision first: [how pictures should show messages](#28-a-picture-doesnt-show-a-message-in-front-of-the-window), and whether to add [a simpler function](#a-simpler-function-for-agents).
 
 ## Problems
 
-### 1. Programs that read input hang until the timeout
+### 19. Programs that a script starts keep running after `Dispose()`
 
-Line 73. The module sets `STARTF_USESTDHANDLES`, but not `hStdInput`. The program then reads from its own invisible console, where nobody can type.
+The help says that everything the program starts belongs to it, and AGENTS.md says that it ends together with PowerShell. That's not true if PowerShell from the Microsoft Store is involved. That's the `pwsh` in PATH on this machine, and the one that agents use.
 
-These were all still running when their timeout of 3 to 6 seconds ended:
+| Started program | What it starts | After `Dispose()` | With the fix |
+| --- | --- | --- | --- |
+| `pwsh` | Windows PowerShell, directly or with `Start-Process` | Keeps running | Ended |
+| `cmd` | `pwsh` | Keeps running | Ended |
+| Windows PowerShell | `pwsh` | Keeps running | Ended |
 
-- `cmd /d /c pause`
-- `cmd /d /c "set /p x="`
-- `pwsh -NoProfile -Command Read-Host`
-- A program that reads one line from its standard input
+This is easy to run into. The module refuses batch files, so `pwsh -File Run.ps1` is the obvious way to start a program that has a script. If that program has a window, it keeps running where nobody can see it, until the user signs out. `WaitForExit` doesn't wait for it, and `Save-HiddenWindow` says that there's no visible window.
 
-Fix: use `NUL` as the input. Reading from it ends immediately. With this, all four ended in less than 0.3 seconds.
-
-```csharp
-using var input = File.Open("NUL", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Inheritable);
-// In STARTUPINFOW:
-hStdInput = input.SafeFileHandle.DangerousGetHandle(),
-```
-
-### 2. `WaitForExit()` without a number doesn't wait
-
-Line 261. The parameter of the script method has no default, so PowerShell uses 0. The method then looks once and returns `False` while the program still runs. .NET's `Process.WaitForExit()` waits forever, so that's what callers expect.
-
-Fix: use -1 as the default, which already means forever.
-
-```powershell
-param([int] $Milliseconds = -1)
-```
-
-### 3. `-ArgumentList $null` passes one empty argument
-
-Line 293. `@($program) + $null` adds an element, which becomes `""` on the command line. This can happen when the caller builds the list with an `if` that returns nothing. An empty list works correctly.
-
-Fix:
-
-```powershell
-$commandLine = (@($program) + @($ArgumentList ?? @()) | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
-```
-
-### 4. A test that timed out can count as passed
-
-There are two causes:
-
-- Lines 37 to 42 of `Test.ps1` don't remember the timeout. They only look at the exit code and the text.
-- `Kill()` doesn't change the exit code of a program that has already ended.
-
-So if Blender prints `ALL PASSED` and ends with 0, but something that it started hangs, the test takes 2 minutes and then passes. This was checked with the `Complete-Test` function of `Test.ps1`, a timeout of 1.5 seconds, and a program that leaves another one running.
-
-If the test itself hangs, it does fail, but the message is `FAILED (exit code 1)`. That looks like a normal failure, because `Kill()` also uses 1.
-
-`ExitCode` (line 109) can also mislead in other ways:
-
-- While the program runs, it's 259, which looks like a real exit code. If a caller doesn't store the result of `Start-OnHiddenDesktop`, PowerShell even shows `ExitCode 259`.
-- After `Dispose()`, it's empty, without an error. `if ($process.ExitCode) { ... }` then treats a failed program like a successful one.
-
-Fix:
-
-- In `Test.ps1`, treat a timeout as a failure, and say in the output that it was one.
-- Make `ExitCode` an `int?` that's empty while the program runs. Throwing an error there doesn't work, because PowerShell hides errors from properties and returns an empty value.
-- Keep the exit code when `Dispose()` closes the process. This part wasn't tried.
-
-### 5. Output can be lost without an error
-
-Line 183. The output files are opened with `FileShare.ReadWrite`, so nothing stops a second handle from writing to the same file.
-
-- **Two spellings of one file:** line 71 compares the two paths as text. If they're different spellings of the same file, output and errors overwrite each other. 200 of 400 lines were lost with each of these:
-  - `same.txt` and `\\?\C:\...\same.txt`
-  - `same.txt` and `\\localhost\C$\...\same.txt`
-  - `same.txt` and `same.txt` with a space at the end
-  - Two paths to the same file, one of them through a junction
-  - Two hard links to the same file
-- **Two programs with one file:** a second program with the same output path empties the file, even while the first program still uses it.
-
-Different case and `..` are handled correctly.
-
-Fix: use `FileShare.Read | FileShare.Inheritable`. All of these cases then give a clear error that the file is in use, so the module doesn't have to find out whether two paths are the same file. `Get-Content` still works while the program runs.
-
-There's one more case: the files are emptied before the program starts, so a start that fails also deletes the previous output. With the fix for problem 7, this no longer happens for names that don't exist, because the program is looked up first.
-
-### 6. Arguments to `.cmd` and `.bat` files can run as commands
-
-Line 271. Windows runs batch files with Command Prompt, which reads its command line differently from other programs. The comment promises that programs "get exactly this text", but for batch files:
-
-| Argument | What happened |
-| --- | --- |
-| `a&ver` | The batch file got `a`, and then `ver` ran |
-| `a"&echo INJECTED` | The batch file got `a\`, and then `echo` ran |
-| `%OS%` | It was replaced with `Windows_NT` |
-
-Normal arguments work, also with spaces and with a space in the path of the batch file.
-
-Fix: refuse `.cmd` and `.bat` files with a clear error. Correct quoting for Command Prompt is hard to get right, and nothing in the repo needs it.
-
-### 7. Programs aren't looked up only in PATH
-
-Line 290. The comment says that Windows looks for a name without a folder in PATH. According to the [documentation of CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw), it first looks in these places:
-
-1. The folder of `pwsh.exe`
-2. The folder that the PowerShell process was started in, which isn't PowerShell's current folder
-3. The Windows system folders
-
-With one program in the start folder and another one with the same name in PATH, `Get-Command` found the one in PATH, but the module ran the one in the start folder.
-
-Claude's environment sets `NoDefaultCurrentDirectoryInExePath=1`, which turns off the second place. So the same call can run different programs for an agent and in the user's own terminal.
-
-Windows also only adds `.exe` to a name. So a batch file in PATH isn't found by its name alone, although PowerShell finds it.
-
-Fix: find the program with `Get-Command -CommandType Application`, and pass its full path as the first parameter of `CreateProcessW`.
-
-This doesn't help with long paths. A program with a path of about 360 characters fails with "The system cannot find the file specified.", although it exists and Windows is set up for long paths. It only started when the first parameter began with `\\?\`. A current folder of about 350 characters fails with "The directory name is invalid.", also with `\\?\`.
-
-### 8. Errors at the start don't name the program
-
-Lines 187 and 294. If the program doesn't exist, this is the whole message:
-
-```
-Exception calling ".ctor" with "5" argument(s): "The system cannot find the file specified."
-```
-
-It could also be about the current folder. For a file that isn't a program, the message is even "%1 is not a valid Win32 application."
-
-Fix: add the program and the folder to the message.
-
-### 9. A changed module can't be reloaded in the same session
-
-Line 15. .NET can't replace a type that's already loaded. If the C# code has changed, `Import-Module -Force` fails:
-
-```
-Cannot add type. The type name 'HiddenProcess' already exists.
-```
-
-This can happen when `Test.ps1` runs again in the same terminal after an edit, on another branch, or from another worktree.
-
-Fix: catch this and tell the user to open a new PowerShell. Another way is to run the tests in their own `pwsh` process.
-
-Don't skip `Add-Type` when the type already exists. The old C# code would then keep running after an edit, which is worse than the error.
-
-### 10. Starting two programs at the same moment fails
-
-Line 60. This only happens with several threads in one PowerShell, for example with `ForEach-Object -Parallel`. Nothing in the repo does that today.
-
-If two threads create the same desktop at the same moment, `CreateDesktopW` fails for one of them with "Access is denied." This happened in 148 of 300 starts. In a test of only `CreateDesktopW`, it was 300 of 600 calls, and none when the desktop was already open. So it mostly affects the first programs, and it needs exact timing: in another test, 4 threads that weren't synchronized had no failure in 48 starts.
-
-The same test showed two other problems with threads:
-
-- PowerShell's own error mode stayed changed afterwards. Line 84 changes it for the whole process, and two threads can restore it in the wrong order.
-- In 2 of 107 rounds, a program still held the output file of the other one, because it had inherited the handle.
-
-Fix: allow only one start at a time. With this, all 300 starts worked, and the other two problems didn't come back. The fix for problem 12 doesn't replace this: without the lock, 150 of 300 starts still failed.
+The earlier review said that there's no known simple fix. There is one. By default, Windows starts the children of Store apps [outside of the app's environment](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute), and they also leave the job then. One more attribute for `CreateProcessW` turns that off, for all descendants:
 
 ```csharp
-static readonly object startLock = new();
-// In the constructor:
-lock (startLock) Start(desktopName, commandLine, folder, outputPath, errorPath);
+const int PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY = 0x20012;
+const int PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_DISABLE_PROCESS_TREE = 0x2;
 ```
 
-### 11. With too many processes, nothing gets cleaned up
+With it, all of these ended, and a picture of a window that a script had opened worked. `pwsh`, `python`, `winget`, `git`, `rustc` and `cmd` still started.
 
-Line 162. The list of processes has room for 1000. If the program and everything that it started are more than that, `IsOver` throws an error. `Kill()` calls it before it ends anything, and `Dispose()` calls `Kill()` before it closes anything. So both only throw an error, and all processes keep running until PowerShell ends. In `Test.ps1`, the other tests also wouldn't be cleaned up, and the environment variables wouldn't be restored.
+### 24. Every new hidden desktop slows down the user's own desktop
 
-That many processes are unlikely, but this is the case where cleaning up matters most. It was tested with room for 3 processes instead of 1000, and with 7 processes. The effect on `Test.ps1` comes from reading the code.
+`HiddenProcess.cs`, lines 70 and 256. Each object creates the desktop, and the desktop disappears when the last object is disposed. Windows' window manager (`dwm`) keeps something of each desktop that disappeared, until the user signs out. It then needs more time for everything that changes on the screen.
 
-Fix:
+After a night of stress tests, which started thousands of programs, everything on the user's screen stuttered. Signing out fixed it:
 
-- Make the list bigger when `QueryInformationJobObject` fails with `ERROR_MORE_DATA` (234).
-- In `Dispose()`, close all handles even if `Kill()` fails. Closing the job then ends the processes.
-
-### 12. Programs inherit files that have nothing to do with them
-
-Line 90. The program inherits every inheritable handle of PowerShell, and not only its output files. A file that was opened this way and then closed in PowerShell couldn't be deleted while the program ran. Most scripts don't open files this way.
-
-Fix: tell Windows exactly what the program gets, with `STARTUPINFOEXW` and `EXTENDED_STARTUPINFO_PRESENT`:
-
-- `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` (`0x20002`) has the handles for input, output and errors. The same handle can't be in the list twice, or `CreateProcessW` fails with "The parameter is incorrect." So if output and errors go to the same file, it must be listed once.
-- `PROC_THREAD_ATTRIBUTE_JOB_LIST` (`0x2000D`) has the job. This is for problem 13.
-
-`CREATE_SUSPENDED`, `AssignProcessToJobObject`, `ResumeThread` and `TerminateProcess` are no longer needed then. Together with the fixes for problems 1 and 10, the module gets only 14 lines longer.
-
-### 13. If PowerShell is killed during a start, the program can stay behind
-
-Lines 90 to 98. The program starts suspended, and is then put into the job. If PowerShell is killed in between, the program isn't in the job yet, so nothing ends it. It stays suspended until somebody ends it by hand or the user signs out. It also keeps the handles that it inherited. In the test, that included the output of the command that ran the test, which then waited for it.
-
-The gap is very short, so the test made it 6 seconds longer. Raymond Chen describes [the same problem](https://devblogs.microsoft.com/oldnewthing/20230209-00/?p=107812). Customers had found many abandoned suspended processes on their servers, and this was the suspected cause.
-
-Fix: the job list from problem 12. The program is then in the job from the start. With the same longer gap, it was gone after PowerShell was killed.
-
-### 14. After Ctrl+C, `Test.ps1` reports success
-
-Line 95 of `Test.ps1`. Ctrl+C runs the `finally` block, but nothing after it, so `exit 1` is skipped. `pwsh -File Test.ps1` then ends with 0, and a script or agent that checks the exit code thinks that all tests passed. Every PowerShell script works this way.
-
-Fix: move `if (-not $passed) { exit 1 }` to the end of the `finally` block. This was tried with a short script that ends the same way: with a real Ctrl+C, the exit code was 0 before and 1 afterwards.
-
-### 15. AGENTS.md doesn't say enough to use the module
-
-The section "Programs that open windows" only gives the name of the function and the file. `Get-Help Start-OnHiddenDesktop` doesn't help either, because the description (line 278) has no `.SYNOPSIS`, so it isn't shown. An agent has to read the code to find out that:
-
-- `-OutputPath` and `-ErrorPath` are mandatory. `NUL` works for both.
-- The program ends together with this PowerShell. If every tool call is a new `pwsh`, an agent can't start a program in one call and look at it in the next one.
-- Each argument is its own element. `-ArgumentList 'a b c'` is one argument here, but three with `Start-Process`.
-- `WaitForExit` needs a timeout. It also waits for everything that the program started, and there's no way to wait only for the program itself.
-- `Dispose()` belongs in a `finally`. Otherwise, the program keeps running unseen after Ctrl+C, until this PowerShell ends.
-
-There's also no help for looking at the window. The object doesn't have the process ID or the name of the desktop, which is `hidden_` and the ID of PowerShell. An agent that needs to see something could go back to the user's desktop because of that.
-
-Fix: add `.SYNOPSIS` and `.EXAMPLE` to the function, and put this example and the facts from the next section into AGENTS.md or the header. Add the process ID and the name of the desktop to the object.
-
-```powershell
-Import-Module .\PowerShell\HiddenDesktop.psm1
-$process = Start-OnHiddenDesktop -FilePath $program -ArgumentList 'first', 'second' -OutputPath output.txt -ErrorPath errors.txt
-try {
-    if (-not $process.WaitForExit(60000)) { throw 'It still runs after a minute.' }
-    "Exit code: $($process.ExitCode)"
-}
-finally { $process.Dispose() }
-```
-
-## What hidden windows can and can't do
-
-This was tested with `spin-car` from this repo, which uses Direct3D 12, and with a simple window from Windows Forms. The module doesn't document any of it.
-
-| What | Result |
-| --- | --- |
-| Drawing with Direct3D 12 | Works |
-| Screenshot with `PrintWindow` and `PW_RENDERFULLCONTENT` (2) | Works |
-| Screenshot by copying the screen | Fails |
-| Keys with `PostMessageW` | Works. `spin-car` ended normally after Escape |
-| Keys and mouse with `SendInput` | Fails with "Access is denied" (5) |
-| Activation and keyboard focus | The window gets both |
-| `GetForegroundWindow` | Returns nothing |
-| `SetForegroundWindow` | Fails |
-| Clipboard | It's the user's clipboard, in both directions |
-
-- **How to reach the window:** screenshots and keys were sent from a thread that opened the desktop with `OpenDesktopW` and switched to it with `SetThreadDesktop`.
-- **Programs that check whether they're in the foreground:** they think that they're in the background. So a game that pauses or ignores input then can't be tested this way.
-- **Clipboard:** a test that copies something overwrites what the user copied. The header only says that the user's mouse and keyboard can't get in the way. The change counter of the clipboard was the same on both desktops. The review didn't write to the clipboard.
-
-## Programs that can still open a window on the user's desktop
-
-The header and AGENTS.md list two kinds: programs that only allow one instance, and programs with their own window that start console programs. The second one isn't quite right. According to the [source code of Windows Terminal](https://github.com/microsoft/terminal/blob/main/src/server/IoDispatchers.cpp), Windows can open a terminal whenever a program gets a new, visible console. It doesn't look at the desktop that the program is on. So:
-
-- A console program can also cause it, if it starts another one in a new console, for example with `Start-Process` or `start`.
-- A program with a window that's still a console program doesn't cause it in the normal way, because everything that it starts shares its invisible console. Blender is one of those.
-
-There may be more kinds that aren't listed, because Windows or another program starts them, and not the hidden program itself:
-
-- Apps from the Microsoft Store with a window
-- Programs that are started through COM
-
-None of this was tested, because it could have opened windows on the user's desktop. Two other kinds are fine:
-
-- **Programs that need administrator rights:** starting one gives the error "The requested operation requires elevation.", and no question on the screen. If a hidden program starts one, Windows may still ask. That wasn't tested.
-- **Packaged console programs:** PowerShell from the Microsoft Store ran on the hidden desktop. Some others don't start at all since the fix for problem 13, as described [below](#what-was-fixed).
-
-## Smaller points
-
-These were tested:
-
-- **No tests:** the module has none of its own. Most of the problems above are easy to test without a window.
-- **Relative output paths:** if PowerShell's current location is the registry, `out.txt` becomes `HKEY_LOCAL_MACHINE\out.txt` in the start folder, which gives an error. Line 287 handles this for the program's folder, but lines 288 and 289 don't handle it for the output files.
-- **Paths like `C:tool.exe`:** the module passes them on as they are, so Windows looks in the start folder and not in PowerShell's current folder. Line 291 should also look for `:`.
-- **Null characters:** one in an argument cuts off the rest of the command line without an error.
-- **Other runspaces:** in a runspace that hasn't imported the module, `WaitForExit` is the C# method, which Ctrl+C can't interrupt.
-- **PowerShell version:** line 42 needs C# 9, which came with PowerShell 7.1. Line 1 also allows 7.0.
-- **Crashes:** line 84 also turns off Windows Error Reporting, so a crash only leaves the exit code. There was no entry in the event log for any of the crash tests. That's a reasonable price for not waiting on a message that nobody sees, but the comment should mention it.
-- **Programs that change their error mode:** then a crash can open a message after all. With the job limit `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` (`0x400`), a program that did this still ended immediately.
-- **Other window stations:** line 76 always uses `WinSta0`. In another window station, every program ended with `0xC0000142`. Services have their own, and probably SSH sessions too. The full name of the current window station works there. Only the name of the desktop, without a window station, doesn't.
-- **Programs that leave the job:** a program that starts another one with `CREATE_BREAKAWAY_FROM_JOB` gets "Access is denied." That's what the module needs, but such a program may not work.
-- **Timeouts of the tests:** the 2 minutes of each test only start when `Test.ps1` gets to it, although most tests run at the same time. If all 10 hang, that's 20 minutes. This was seen with two tests and a shorter timeout.
-- **Folder of the tests:** if PowerShell is killed while `Test.ps1` runs, its folder `k_games-...` stays in the user's temporary folder. An agent's time limit can cause this.
-
-These come from reading the code, and weren't tested:
-
-- **Unchecked results:** nothing checks whether these worked:
-  - `ResumeThread` (line 105). If it fails, the program never starts running, and waiting for it takes until the timeout. The fix for problem 12 removes this call.
-  - `TerminateJobObject` (line 136).
-  - `Kill()` waits for up to 5 seconds (line 137) and then returns, without saying whether everything has ended.
-  - `WaitForSingleObject` (lines 175 and 179). An error counts as "still running".
-- **Reused process IDs:** line 169 opens a process by its ID. If it has just ended and Windows has already reused the ID, the module waits for the wrong program. That's very unlikely.
-
-## What works
-
-- **Hidden windows:** all 10 tests in `Test.ps1` passed, with the original module and with the fixed copy. Almost 1200 checks during these runs found no visible Blender window on the user's desktop.
-- **Cleaning up:**
-  - No file was still open after 199 calls of `WaitForExit` that were timed to be close to the end of a program. The same goes for 223 calls of `Dispose()` while a program was starting others, with 6388 files.
-  - `Kill()` lists the processes and then ends them, so it could miss one that starts in between. With an artificial gap of 50 ms there, 2328 files were created after `Dispose()` began, and none was still open afterwards in 110 runs.
-  - The desktop was gone within 1 ms after `Dispose()`.
-  - PowerShell had 523 open handles before and after 300 starts.
-- **End of PowerShell:** the hidden program ended when PowerShell was killed. If PowerShell ends without `Dispose()`, its output also closes immediately, so nothing that reads it has to wait.
-- **Garbage collection:** if nobody keeps the object, the program still keeps running after a garbage collection, as the comment on line 37 says.
-- **Ctrl+C:** a real Ctrl+C stopped `WaitForExit` immediately, and the program didn't notice it. With only the C# method, PowerShell reacted when the wait was over. So the workaround on line 260 is needed, and works.
-- **Arguments:** 14 difficult arguments arrived exactly as they were, for example with quotes, backslashes at the end, tabs, line breaks, or nothing in them.
-- **Struct sizes:** the three structs that go to Windows have the right sizes for x64: 104, 24 and 144 bytes.
-- **Crashes:** a crash and a missing DLL both ended the program within 50 ms, without a message that waits for a click.
-
-## Not worth doing
-
-These came up, but the review recommends against them:
-
-- **Following processes with a completion port instead of a list:** it's a lot more complicated, and the problem that it would solve never happened in the tests.
-- **Asking for fewer rights to the desktop than `GENERIC_ALL`:** `DESKTOP_CREATEWINDOW` alone works, but programs don't get this handle, so nothing would change for them.
-- **A window station of its own:** hidden programs would get their own clipboard, and probably no terminals on the user's desktop. `spin-car` ran there, but Windows Forms refused to open a window, because it only does that in the user's window station.
-
-## What was fixed
-
-All 15 problems, and most of the smaller points. A second review checked these fixes, and what it found is included here. [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1) now tests the module without opening a window, and takes about 7 seconds.
-
-These fixes are different from the suggestions above:
-
-- **Looking up programs (problem 7):** the module only looks up names without a folder, with `$ExecutionContext.InvokeCommand.GetCommand`. For paths, it checks itself whether the file exists:
-  - With a path like `..\tool.exe`, the cmdlet `Get-Command` started at a folder in PATH and not at the current folder.
-  - `GetCommand` takes brackets in a path as a pattern. The first version of the fix used it for paths too, so `odd [1]\a.exe` started `odd 1\a.exe` if both existed.
-- **Exit code (problem 4):** `Dispose()` now keeps it.
-- **After Ctrl+C (problem 14):** this was also tested with the real `Test.ps1` and a real Ctrl+C. The exit code was 0 before and is 1 now.
-- **Window stations:** the module now uses the full name of the current one.
-
-These were tested again with the fixed module:
-
-| Test | Result |
-| --- | --- |
-| All 10 tests in `Test.ps1` | All passed, in 129 seconds |
-| Two threads that start programs at the same moment | 300 of 300 starts worked |
-| Files that are still open after `WaitForExit` | 0 in 195 rounds |
-| Files that are still open after `Dispose()` | 0 of 6343 files, in 217 runs |
-| Open handles before and after 300 starts | 527 and 529, without growing after the first 100 |
-| Entries in the event log after a crash of a program that changed its error mode | 2 before, 0 now |
-| `Test.ps1` with a limit of 12 seconds, two tests that hang, and one that leaves something running | 40 seconds before, 15 now |
-| `spin-car` with a screenshot and a key press | Works |
-
-This is what's left:
-
-- **Some programs from the Microsoft Store:** `winget` and `wt` don't start anymore, with the error "Access is denied." Windows doesn't let them be in the job from the start, which is the fix for problem 13. Eight others could still be started, for example `pwsh`, `python` and `notepad`.
-- **Batch files earlier in PATH:** if PATH has `tool.cmd` in one folder and `tool.exe` in a later one, `tool` now gives the error for batch files. PowerShell would also pick the batch file. The full path of the `.exe` works.
-- **Long paths:** a program with a path of more than about 260 characters only starts if the caller puts `\\?\` in front of it. Nothing in the repo has one.
-- **Folder of the tests:** `k_games-...` still stays in the temporary folder if PowerShell is killed while `Test.ps1` runs.
-- **Other runspaces:** without importing the module there, Ctrl+C still can't interrupt `WaitForExit`.
-- **Reused process IDs:** nothing changed, because it's very unlikely.
-- **Not tested:** everything that could open a window on the user's desktop, as described [above](#programs-that-can-still-open-a-window-on-the-users-desktop).
-
-## Third review, after the merge
-
-This is about commit `71b8b1c` from 2026-12-31, and line numbers are from that commit. All 24 tests of the module and all 10 tests in `Test.ps1` passed with it. The merge itself is right: `HiddenProcess.cs` has all changes from both sides. A reviewer who didn't know the code looked at it too.
-
-Nothing here is fixed yet.
-
-| # | Problem | Priority |
+| `dwm`, for each image in which something was redrawn | Before signing out | After signing out |
 | --- | --- | --- |
-| 16 | Importing the module from a second folder fails | High |
-| 17 | Pictures of programs that use OpenGL are empty | High |
-| 18 | `Save-HiddenWindow` has no test and no description | Medium |
-| 19 | Some programs keep running after `Dispose()` | Medium |
-| 20 | Failed tests don't show why the test program failed | Low |
-| 21 | No test notices if two of the flags are missing | Low |
-| 22 | `Save-HiddenWindow` can't handle relative paths in the registry | Low |
-| 23 | The help for sending keys is too complicated | Low |
-| 24 | Every new hidden desktop slows down the user's own desktop | High |
+| Checking what covers what | 1.9 ms | 0.03 ms |
+| Whole image | 4.4 ms | 0.34 ms |
 
-### 16. Importing the module from a second folder fails
+The user's monitors run at 240 Hz, which leaves 4.17 ms for each image.
 
-`HiddenDesktop.psm1`, line 21. If the same PowerShell imports the module from two folders, the second import says "HiddenProcess.cs has changed", even if the files are identical. It happens when someone runs `Test.ps1` from two worktrees in the same terminal, for example.
+This is a bug in Windows, and only the desktops cause it. Programs, windows and pictures don't. It was measured on build 26300.10251. [main.cpp](../experiment/dwm-desktop-leak/main.cpp) shows it without the module, by creating and closing empty desktops while it moves a small window. About 3000 desktops had already been there before this run:
 
-| Version | Second import of identical files |
-| --- | --- |
-| `2d6e15d`, before all fixes | Works |
-| `d0815e8`, before the merge | Works |
-| `5dec496`, `main` before the merge | "The type name 'HiddenProcess' already exists" |
-| `71b8b1c`, after the merge | "HiddenProcess.cs has changed" |
+| | Memory of `dwm` | Time for each image | Images per second |
+| --- | --- | --- | --- |
+| Start | 376.7 MB | 1.93 ms | 240 |
+| Control: the same calls, but the desktop stays open | 376.7 MB | 1.95 ms | 239 |
+| 1000 desktops | 389.0 MB | 2.59 ms | 240 |
+| 2000 desktops | 402.1 MB | 4.86 ms | 193 |
+| 3000 desktops | 414.2 MB | 13.45 ms | 95 |
+| 4000 desktops | 427.1 MB | 45.32 ms | 35 |
+| 5000 desktops | 441.0 MB | 5948.19 ms | 0 |
 
-The reason is `Add-Type -LiteralPath`, which treats the same code in another file as different. With `-TypeDefinition`, only the code matters.
+Normal use is far away from that, but work on the module isn't:
 
-The test "A changed module asks for a new PowerShell" hides this. It copies the module to another folder, and that alone causes the error. It also passes if the copy isn't changed.
+| What | Desktops now | With the fix |
+| --- | --- | --- |
+| One run of `Test-HiddenDesktop.ps1`, with 54 starts | About 33 | 5 |
+| One run of `Test.ps1` | 1 | 1 |
+| One command of an agent | 1 for each program | 1 |
 
-Fix, tried in a copy with all tests:
+Fix: keep the handle of the desktop in a static field, and never close it. Each PowerShell then creates only one desktop, however many programs it starts.
 
-```powershell
-Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw)
+```csharp
+static IntPtr desktop;
+// In Start:
+if (desktop == IntPtr.Zero) desktop = CreateDesktopW(desktopName, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
 ```
 
-A code change still gives the message then. Also add a test that imports an unchanged copy. It has to write the file with `Set-Content -NoNewline` or `Copy-Item`, because one more line break at the end already counts as a change.
+After 800 starts with it, the memory of `dwm` was the same, and its time was within the variation.
+
+AGENTS.md should also say that nobody should run loops with hundreds of hidden programs. Today, only this document does.
+
+### 27. Nothing explains how to look at a program that doesn't end
+
+The main reason for the module is a program with a window, and most of those run until somebody closes them. The only example, in AGENTS.md and in the help, waits for a minute and then throws an error. An agent that follows it learns nothing about the program. It has to find out by itself that:
+
+- It has to wait before it takes a picture. Right after the start, the error is "The program has no visible window."
+- It should take a picture when the time is over. C++ programs in a debug build open a "Debug Error!" message when they call `abort()`, for example, and then wait forever. A picture shows that immediately.
+- `Dispose()` is the normal way to end such a program.
+
+Fix: add a second example that starts a program, waits for a few seconds, saves a picture and disposes it. `Save-HiddenWindow` could also wait by itself, for up to 10 seconds, until there's a window.
 
 ### 17. Pictures of programs that use OpenGL are empty
 
-`Save-HiddenWindow` saves the title bar and a gray area, without an error. Blender uses OpenGL by default on this machine, so this affects the program that agents use the most here.
+`Save-HiddenWindow` saves the title bar and an empty area, without an error. Blender uses OpenGL by default on this machine, so this affects the program that agents use the most here.
 
-| Blender 5.2.6, after 3, 7 and 14 seconds | Picture |
+| Blender 5.2.6, after 7 seconds | Colors in the picture |
 | --- | --- |
-| Default, or `--gpu-backend opengl` | Empty |
-| `--gpu-backend vulkan` | Right |
+| Default | 1 |
+| `--gpu-backend vulkan` | 645 |
 
-`PrintWindow` with the flags 0, 1, 2 and 3 didn't help. The tests of the add-on aren't affected, because Blender takes those screenshots itself.
+Fix: say in the help and in AGENTS.md that pictures of OpenGL programs are empty. Blender should take the picture itself, like the tests of the add-on do, or run with `--gpu-backend vulkan`.
 
-Fix: say in the help and in AGENTS.md that Blender needs `--gpu-backend vulkan` for pictures, and that a picture of another OpenGL program can be empty.
+### 26. Direct3D tells programs that nobody can see them
+
+The help says that windows "draw as usual, also with Direct3D 12". But `Present` returned `DXGI_STATUS_OCCLUDED` (`0x087A0001`) for each of 672 images. This was tested with Direct3D 11, and `Present` is the same function for Direct3D 12.
+
+It isn't an error, so programs that only check for errors work, such as `spin-car` and `cpp-demo`. But a program that follows the usual advice and pauses while it's covered stops drawing. In a test, one drew 1 image in 2 seconds.
+
+Fix: add it to the list of differences in the help.
+
+### 28. A picture doesn't show a message in front of the window
+
+`HiddenProcess.cs`, lines 203 to 221. `Save-HiddenWindow` only takes the largest window. If a program shows an error message in front of its main window, the picture shows a normal main window, and nothing says that there's a message. That's often the reason why a program doesn't continue.
+
+There are two ways to fix it:
+
+- **Return the titles and sizes of all visible windows**, and still save the largest one. That's the smaller change, and enough to notice the message. This is the recommended one.
+- **Save a picture of each window.** That shows the text of the message too, but the function then writes several files.
+
+### 25. A hidden program can lock the user's mouse into an area
+
+The header says that the user's mouse can't get in the way of the tests. The other direction isn't protected: when a hidden program called `ClipCursor`, the area for the mouse changed on the user's own desktop. Games with a first-person view usually do that.
+
+| What a hidden program tried | Result |
+| --- | --- |
+| `ClipCursor` | Works, and affects the user |
+| `RegisterHotKey` | Works. Whether the user's key press would arrive wasn't tested |
+| Opening the speakers | Works, so the user hears its sound |
+| `SetCursorPos`, `GetCursorPos` | Fails |
+| Busy cursor on the user's desktop during a start | Doesn't appear |
+
+Nothing in the repo uses `ClipCursor` today, and neither does the Windows code of Blender. There's no simple way to block it, so the help should mention it, together with the sound.
+
+### 29. The app for the `dwm` problem starts without asking
+
+`experiment/dwm-desktop-leak/main.cpp`. Without an argument, it creates 5000 desktops, and the screen can stutter until the user signs out. An agent that builds and tries out programs in the repo could do that by accident.
+
+Fix: without an argument, only print what it does and how to start it.
+
+It also puts its window on the left-most monitor, even if that's the primary one. AGENTS.md doesn't allow that. On this machine, it isn't the primary one.
 
 ### 18. `Save-HiddenWindow` has no test and no description
 
@@ -431,22 +178,19 @@ Fix: say in the help and in AGENTS.md that Blender needs `--gpu-backend vulkan` 
 
 `Get-Help Save-HiddenWindow` only shows the parameters, because the comment has no `.SYNOPSIS`. So agents don't learn that it takes the largest window, that it saves a PNG file, and that they have to wait first.
 
-Fix: add `.SYNOPSIS`, and an example that starts a program, waits, and saves a picture. The reviewer tried a test with a red window from Windows Forms that checks the color in the middle. It passed 3 of 3 times. The comment at the top of `Test-HiddenDesktop.ps1` says that it never opens a window, so that has to change too.
+Fix: add `.SYNOPSIS` and an example. A test with a red window from Windows Forms that checks the color in the middle worked. The comment at the top of `Test-HiddenDesktop.ps1` says that it never opens a window, so that has to change too.
 
-### 19. Some programs keep running after `Dispose()`
+### 16. Importing the module from a second folder fails
 
-The help says that `Kill()` ends everything that the program started, and AGENTS.md says that the program ends together with PowerShell. That's not always true if PowerShell from the Microsoft Store is involved:
+`HiddenDesktop.psm1`, line 21. If the same PowerShell imports the module from two folders, the second import says "HiddenProcess.cs has changed", even if the files are identical. It happens when someone runs `Test.ps1` from two worktrees in the same terminal. Agents use a new PowerShell for each command, so it doesn't affect them.
 
-| Started program | What it starts | After `Dispose()` |
-| --- | --- | --- |
-| `cmd` or Windows PowerShell | `pwsh` from the Store | Keeps running |
-| `pwsh` from the Store | `cmd` | Keeps running |
-| `pwsh` from the Store | `pwsh` from the Store | Ended |
-| `cmd` | Windows PowerShell | Ended |
+The reason is `Add-Type -LiteralPath`, which treats the same code in another file as different. With `-TypeDefinition`, only the code matters:
 
-These programs aren't in the job. Their windows stay on the hidden desktop, `Save-HiddenWindow` doesn't find them, and one kept the output file open. It was the same at `2d6e15d`.
+```powershell
+Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw)
+```
 
-There's no known simple fix. The help and AGENTS.md should mention it.
+The test "A changed module asks for a new PowerShell" hides this. It copies the module to another folder, and that alone causes the error. It also needs a check that imports an unchanged copy. That one has to use `Copy-Item`, because one more line break at the end already counts as a change.
 
 ### 20. Failed tests don't show why the test program failed
 
@@ -456,8 +200,8 @@ There's no known simple fix. The help and AGENTS.md should mention it.
 
 All tests still pass without these:
 
-- **`CREATE_NO_WINDOW`**, which keeps programs out of the user's terminal. The reviewer tried a check with `GetConsoleProcessList`: it returns 1 with the flag, and 2 without it.
-- **`JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`**, which ends crashed programs quickly. The reviewer measured 30 to 77 ms with it, and 1.2 to 1.7 seconds without it. A test could require less than a second.
+- **`CREATE_NO_WINDOW`**, which keeps programs out of the user's terminal. `GetConsoleProcessList` returns 1 with the flag, and 2 without it.
+- **`JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`**, which ends crashed programs in less than 0.1 seconds. Without it, that took 1.2 to 1.7 seconds. The test allows 10.
 
 ### 22. `Save-HiddenWindow` can't handle relative paths in the registry
 
@@ -465,61 +209,132 @@ All tests still pass without these:
 
 ### 23. The help for sending keys is too complicated
 
-`HiddenDesktop.psm1`, lines 90 and 91. The help says to switch a new thread to the desktop with `SetThreadDesktop`. That works, but isn't needed: `OpenDesktopW`, `EnumDesktopWindows` and `PostMessageW` are enough. A key that was sent this way arrived.
+`HiddenDesktop.psm1`, lines 90 and 91. The help says to switch a new thread to the desktop with `SetThreadDesktop`. That works, but isn't needed: `OpenDesktopW`, `EnumDesktopWindows` and `PostMessageW` are enough. It should also say that `WM_CLOSE` closes a program normally this way.
 
-### 24. Every new hidden desktop slows down the user's own desktop
+### 30. `Test.ps1` leaves empty environment variables behind
 
-`HiddenProcess.cs`, lines 70 and 256. Each start creates the desktop, and it disappears again when the program is over. Windows' window manager (`dwm`) keeps something of each desktop that disappeared, until the user signs out. It then needs more time whenever a program redraws its window.
+`Test.ps1`, line 93. Variables that didn't exist before exist afterwards, with no text in them, because PowerShell turns `$null` into an empty text for `SetEnvironmentVariable`. This affects `BLENDER_USER_RESOURCES` and `K_GAMES_SCREENSHOTS`, if someone runs the script in their own terminal. Blender and the tests treat an empty variable like a missing one, so it's harmless today.
 
-The user noticed this after a night of stress tests, which started thousands of programs. Everything on the screen stuttered, also after all tests had ended. Signing out fixed it:
+Fix: `Set-Item -LiteralPath "Env:$name" -Value $before[$name]`, which removes the variable for `$null`.
 
-| `dwm`, for each image in which something was redrawn | Before signing out | After signing out |
+### 31. The example in AGENTS.md writes its files into the repo
+
+It uses `output.txt` and `errors.txt` in the current folder, which is usually the root of the repo. `.gitignore` doesn't have them, so an agent could commit them. Fix: use a path in the temporary folder.
+
+## Is the design right?
+
+Yes. A program can only get another desktop through `CreateProcessW`, so the C# is needed. The job is needed to clean up, and the thread lock is needed for the error mode. A rewrite isn't worth it.
+
+### A separate window station
+
+This is the only real alternative. A window station contains desktops, and the user's one is called `WinSta0`. The module could create its own for the hidden desktop. An earlier review rejected that without testing much, so this one tried it:
+
+| | Now | Own window station |
 | --- | --- | --- |
-| Checking what covers what | 1.9 ms | 0.03 ms |
-| Whole image | 4.4 ms | 0.34 ms |
+| `dwm` keeps something of each desktop | Yes | No, 0 KB after 200 desktops |
+| The 10 tests of the add-on | Pass in 126 seconds | Pass in 129 seconds, also with right screenshots |
+| `Save-HiddenWindow` | Works, except for OpenGL | Always black |
+| Dialogs from Windows Forms | Work | Fail with an error |
+| Mouse area and hotkeys | Can affect the user | Can't |
+| Clipboard | Shared with the user | Its own, according to the documentation |
+| Terminals on the user's desktop | [Possible](#programs-that-can-still-open-a-window-on-the-users-desktop) | Not possible, according to the source code of Windows Terminal |
+| Sound | The user hears it | The user hears it |
 
-The user's monitors run at 240 Hz, which leaves 4.17 ms for each image.
+Windows doesn't treat windows there as visible, and `SetUserObjectInformationW` can't change that. So Windows never draws them for a picture.
 
-Afterwards, each part of a start was repeated 300 times. The numbers are for checking what covers what, and vary by about 0.02 ms:
+The review recommends staying with the current design. Pictures are the only way to see what a Direct3D program shows, and this repo is about games. With the fix for problem 24, the biggest advantage of the other design is gone. It would be the better choice if only Blender needed the module.
 
-| 300 times | Before | After |
-| --- | --- | --- |
-| A program without a hidden desktop | 0.063 ms | 0.059 ms |
-| A program on one hidden desktop that stays open | 0.059 ms | 0.051 ms |
-| Creating and closing a hidden desktop, without a program | 0.052 ms | 0.106 ms |
-| A program with a new hidden desktop each time | 0.106 ms | 0.149 ms |
+### A simpler function for agents
 
-At that rate, it took roughly 10,000 desktops to get to 1.9 ms. A normal run of `Test.ps1` only creates about 10. This was measured on Windows 11, build 26300.10251.
+Most agents want the same thing: start a program, give it some time, and learn what happened. Today that takes a `try`, a `finally`, a timeout and `Dispose()`, and each of them can be forgotten.
 
-Fix, tried in a copy: keep the handle of the desktop in a static field, and never close it. Then each PowerShell only creates one desktop, however many programs it starts. After 800 starts, the memory of `dwm` was the same, and the time was within the variation. All 24 tests passed.
+One function of about 25 lines could do all of it: wait with a time limit, always clean up, return the exit code or that the time was over, and save a picture in that case. It would replace the example in AGENTS.md and most of problem 27. `Start-OnHiddenDesktop` would stay, because `Test.ps1` runs several programs at once.
 
-[main.cpp](../experiment/dwm-desktop-leak/main.cpp) is a small C++ app that shows the bug without the module, for example for a report to Microsoft. It creates and closes empty desktops, and moves a small window to measure `dwm`. In the control round, it makes the same calls while the desktop stays open. This is its output, with a `dwm` that already had about 3000 desktops behind it:
+This is a new feature and not a fix, so it's a decision for the user. The review recommends it, but only after problems 19 and 24.
 
-| | Memory of `dwm` | Time of `dwm` for each image | Images per second |
-| --- | --- | --- | --- |
-| Start | 376.7 MB | 1.93 ms | 240 |
-| Control | 376.7 MB | 1.95 ms | 239 |
-| 1000 desktops | 389.0 MB | 2.59 ms | 240 |
-| 2000 desktops | 402.1 MB | 4.86 ms | 193 |
-| 3000 desktops | 414.2 MB | 13.45 ms | 95 |
-| 4000 desktops | 427.1 MB | 45.32 ms | 35 |
-| 5000 desktops | 441.0 MB | 5948.19 ms | 0 |
+### What could be removed
 
-So moving a window gets slow much earlier than redrawing one, and the time grows faster than the number of desktops.
+- **The code for other window stations** (`GetWindowStation` and its test): only services need it, and nothing here runs as one. It's about 10 lines, so the gain is small.
+- **The two settings that turn off crash reports:** without the one for the job, a crashed console program still ended by itself after 1.6 seconds, and the event log then said where it had crashed. With it, only the exit code is left. A program with a window wasn't tested, because its message could have opened on the user's desktop. The review recommends keeping them.
 
-Until that's fixed, don't run stress tests that start hundreds of programs on hidden desktops.
+## What hidden windows can and can't do
 
-### Smaller points
+| What | Result |
+| --- | --- |
+| Drawing with Direct3D, Vulkan and OpenGL | Works, also with VSync. See problem 26 |
+| Pictures with `PrintWindow` and `PW_RENDERFULLCONTENT` (2) | Work, except for OpenGL |
+| Pictures by copying the screen | Fail |
+| Keys with `PostMessageW` | Work |
+| Keys and mouse with `SendInput` | Fail with "Access is denied" (5) |
+| Activation and keyboard focus | The window gets both |
+| `GetForegroundWindow` | Returns nothing, so games that pause in the background can't be tested |
+| Clipboard | It's the user's clipboard, in both directions |
+| Mouse, hotkeys and sound | See problem 25 |
 
+## Programs that can still open a window on the user's desktop
+
+- **Programs that only allow one instance**, if the user already has one open.
+- **Programs that start a console program in a new console.** According to the [source code of Windows Terminal](https://github.com/microsoft/terminal/blob/main/src/server/IoDispatchers.cpp), Windows can open a terminal for any new console that's visible, and doesn't look at the desktop. Most programs with a window cause it whenever they start a console program. Blender doesn't, because it's a console program itself.
+- **Maybe apps from the Microsoft Store with a window, and programs that are started through COM.** Windows starts those itself.
+
+None of this was tested, because it could have opened windows on the user's desktop.
+
+## Smaller points
+
+- **`winget`:** lines 14 and 15 of `HiddenDesktop.psm1` say that it doesn't start. It did fail before the last restart of the machine, and works since then, with the same module. The reason isn't known. Windows Terminal had the same error, and wasn't tested again because it opens a window.
+- **Edges of pictures:** they have black lines of about 7 pixels at the left, right and bottom, where Windows has invisible borders.
 - **Minimized windows:** the picture only shows the title bar, with 237x39 pixels.
-- **Batch files with a space at the end:** `'.\tool.cmd '` gets past the check for batch files, and runs. There's no realistic case for it.
-- **Style:** `HiddenProcess.cs` doesn't follow the rules for braces and `this.` in `.editorconfig`. Nothing in the repo checks that, so the review recommends leaving it.
+- **Time limits in the tests:** `Test-HiddenDesktop.ps1` starts other PowerShells in lines 107, 187, 218 and 326, and waits for them forever. Three tests also depend on 200 to 500 ms, so they could fail on a very busy PC.
+- **Load on the PC:** `Test.ps1` starts 8 Blender processes at once with normal priority. A lower one could keep the PC smoother during that time. That wasn't measured.
+- **`cpp-demo`:** its `Build.ps1` runs a test that opens a full-screen window on the user's desktop. It's the only other test like that in the repo, and might work with the module. That wasn't tried.
 
-### What works
+These are known, and not worth fixing:
 
-- **Pictures:** right for Direct3D 12, Vulkan, Windows Forms, windows of child processes, two windows, and windows with a different DPI awareness. A program that hangs gives an error after 10 seconds.
-- **Threads:** 951 starts and ends from two threads had no errors.
+- **Batch files earlier in PATH:** if PATH has `tool.cmd` in one folder and `tool.exe` in a later one, `tool` gives the error for batch files. The full path of the `.exe` works.
+- **Batch files with a space at the end:** `'.\tool.cmd '` gets past the check for batch files, and runs.
+- **Long paths:** a program with a path of more than about 260 characters only starts with `\\?\` in front of it.
+- **Other runspaces:** without importing the module there, Ctrl+C can't interrupt `WaitForExit`.
+- **Folder of the add-on tests:** `k_games-...` stays in the temporary folder if PowerShell is killed while `Test.ps1` runs.
+
+## How it was reviewed
+
+Two reviews were done separately and then compared. One of the reviewers didn't know the code or the earlier reviews, and wrote down the findings before reading this document. Every problem was reproduced, except where the text says otherwise. Problems 18, 20, 21 and 29 come from reading the code and from earlier tests.
+
+| Check | Result |
+| --- | --- |
+| Tests of the module | 24 of 24 passed, in 6 seconds |
+| Tests of the module with the fixes for 19 and 24 | 24 of 24 passed |
+| Tests of the add-on | 10 of 10 passed, in 126 seconds |
+| Quoting of 20,000 random arguments | All came back exactly |
+| `dwm`, checking what covers what | 0.03 to 0.05 ms before this review, 0.03 to 0.04 ms after it |
+
+These are from the earlier reviews, and the code hasn't changed since then:
+
 - **Open files:** none in 196 rounds of `WaitForExit`, and none of 6539 files in 218 runs of `Dispose()`.
+- **Threads:** 951 starts and ends from two threads had no errors.
 - **Leaks:** the number of handles stayed the same after 300 starts, 100 failed starts and 60 pictures.
-- **Windows and pictures:** they don't slow down `dwm`. That was tested with simple windows, `spin-car` and Blender, and with minimized and hanging windows. Only the desktops do, as described in problem 24.
-- **Broken copies:** the tests noticed 15 of 17 deliberately broken copies of the code for starting and ending programs. The other two are problem 21.
+- **End of PowerShell:** the hidden program ended when PowerShell was killed.
+- **Ctrl+C:** a real one stopped `WaitForExit` immediately, and `Test.ps1` returned 1.
+- **Broken copies:** the tests noticed 15 of 17 deliberately broken copies of the code. The other two are problem 21.
+
+Don't repeat the ones with hundreds of starts before problem 24 is fixed.
+
+## Fixed earlier
+
+| # | Problem | Fixed in |
+| --- | --- | --- |
+| 1 | Programs that read input hung until the timeout | `0d25896` |
+| 2 | `WaitForExit()` without a number didn't wait | `3161eca` |
+| 3 | `-ArgumentList $null` passed one empty argument | `e85336c` |
+| 4 | A test that timed out could count as passed | `7dd516b`, `eeaf6cf` |
+| 5 | Output could be lost without an error | `c60e76e` |
+| 6 | Arguments to `.cmd` and `.bat` files could run as commands | `e85336c` |
+| 7 | Programs weren't looked up only in PATH | `e85336c`, `8381ca8` |
+| 8 | Errors at the start didn't name the program | `e85336c` |
+| 9 | A changed module couldn't be reloaded in the same session | `b882e75` |
+| 10 | Starting two programs at the same moment failed | `920a0f0` |
+| 11 | With too many processes, nothing got cleaned up | `d053dd8` |
+| 12 | Programs inherited files that had nothing to do with them | `fbecbc7` |
+| 13 | If PowerShell was killed during a start, the program could stay behind | `fbecbc7` |
+| 14 | After Ctrl+C, `Test.ps1` reported success | `2a7d55c` |
+| 15 | AGENTS.md didn't say enough to use the module | `e9ba466`, `06c5a53` |
