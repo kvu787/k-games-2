@@ -289,7 +289,7 @@ public sealed class HiddenProcess : IDisposable
 # The program has its own console, so it doesn't notice when the user presses Ctrl+C. PowerShell only reacts to that between
 # two calls, so this waits in short steps.
 Update-TypeData -TypeName HiddenProcess -MemberType ScriptMethod -MemberName WaitForExit -Force -Value {
-    param([int] $Milliseconds)
+    param([int] $Milliseconds = -1)
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while (-not $this.psbase.WaitForExit(0)) {
         if ($Milliseconds -ge 0 -and $watch.ElapsedMilliseconds -ge $Milliseconds) { return $false }
