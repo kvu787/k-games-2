@@ -17,6 +17,8 @@ public sealed class HiddenProcess : IDisposable
     const uint EXTENDED_STARTUPINFO_PRESENT = 0x80000;
     const int PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x20002;
     const int PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x2000D;
+    const int PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY = 0x20012;
+    const int PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_DISABLE_PROCESS_TREE = 0x2;
     const uint SEM_FAILCRITICALERRORS = 0x1;
     const uint SEM_NOGPFAULTERRORBOX = 0x2;
     const int STARTF_USESTDHANDLES = 0x100;
@@ -105,8 +107,9 @@ public sealed class HiddenProcess : IDisposable
         var inheritedCount = isSameFile ? 2 : 3;
         // Only finds out the size, which counts as an error.
         var size = IntPtr.Zero;
-        InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+        InitializeProcThreadAttributeList(IntPtr.Zero, 3, 0, ref size);
         var handleMemory = Marshal.AllocHGlobal(handles.Length * IntPtr.Size);
+        var policyMemory = Marshal.AllocHGlobal(sizeof(int));
         var attributes = Marshal.AllocHGlobal(size);
         var hasAttributes = false;
         // The program inherits the error mode. Without this, a crash or a missing DLL can open a message that nobody sees,
@@ -117,12 +120,16 @@ public sealed class HiddenProcess : IDisposable
         try
         {
             Marshal.Copy(handles, 0, handleMemory, handles.Length);
-            hasAttributes = InitializeProcThreadAttributeList(attributes, 2, 0, ref size);
+            Marshal.WriteInt32(policyMemory, PROCESS_CREATION_DESKTOP_APP_BREAKAWAY_DISABLE_PROCESS_TREE);
+            hasAttributes = InitializeProcThreadAttributeList(attributes, 3, 0, ref size);
             Check(hasAttributes);
             Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_JOB_LIST,
                 handleMemory, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero));
             Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
                 handleMemory + IntPtr.Size, (IntPtr)(inheritedCount * IntPtr.Size), IntPtr.Zero, IntPtr.Zero));
+            // Without this, what an app from the Microsoft Store starts would leave the job. PowerShell can be such an app.
+            Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_DESKTOP_APP_POLICY,
+                policyMemory, (IntPtr)sizeof(int), IntPtr.Zero, IntPtr.Zero));
             startup.lpAttributeList = attributes;
 
             // CREATE_NO_WINDOW gives a console program its own invisible console. Otherwise, it would read what the user types
@@ -139,6 +146,7 @@ public sealed class HiddenProcess : IDisposable
             if (hasAttributes) DeleteProcThreadAttributeList(attributes);
             Marshal.FreeHGlobal(attributes);
             Marshal.FreeHGlobal(handleMemory);
+            Marshal.FreeHGlobal(policyMemory);
         }
     }
 

@@ -310,6 +310,14 @@ try {
         $process.Dispose()
     }
 
+    Test 'Dispose also ends what a PowerShell from the Microsoft Store started' {
+        # This one is usually from there. If not, the test can't fail.
+        $process = Start-Probe @('-NoProfile', '-Command', "& '$probe' hold '$folder\nested' 20000") $powershell
+        Wait-ForFile "$folder\nested"
+        $process.Dispose()
+        Remove-Item -LiteralPath nested
+    }
+
     Test 'Kill also works with many processes' {
         New-Item -ItemType Directory -Path many | Out-Null
         $process = Start-Probe 'children', "$folder\many", '30', '20000'
