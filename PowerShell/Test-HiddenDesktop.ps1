@@ -311,8 +311,11 @@ try {
     }
 
     Test 'A changed module asks for a new PowerShell' {
-        (Get-Content -LiteralPath $module -Raw).Replace('public int Id', 'public long Id') | Set-Content changed.psm1
-        Assert-Error 'Open a new PowerShell' { Import-Module .\changed.psm1 }
+        New-Item -ItemType Directory -Path changed | Out-Null
+        Copy-Item -LiteralPath $module -Destination changed
+        $code = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw
+        $code.Replace('public int Id', 'public long Id') | Set-Content changed\HiddenProcess.cs
+        Assert-Error 'Open a new PowerShell' { Import-Module .\changed\HiddenDesktop.psm1 }
         # The same code can be imported again.
         Import-Module $module -Force
     }

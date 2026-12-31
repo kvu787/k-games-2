@@ -31,6 +31,7 @@ Agents have frozen the Windows taskbar twice by opening several Blender windows 
 - If it needs a window, open it on a hidden desktop with `Start-OnHiddenDesktop` from `PowerShell\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
   - Programs that only allow one instance, such as VS Code or a browser, if the user already has one open. Start them with their own profile folder or an option for a new instance. If there's no such option, ask first.
   - Programs that start a console program in a new console. Windows can open a terminal for it. Most programs with a window always do that, and others do it for example with `Start-Process`. Blender is fine.
+- To look at what the program shows there, save a picture of its window with `Save-HiddenWindow` from the same module.
 - Only have one window open at a time.
 - If it has to be on the user's own desktop, ask first. Afterwards, compare the taskbar's clock with the real time. A frozen taskbar still counts as responding, so the clock is the only reliable sign.
 
@@ -48,7 +49,7 @@ finally { $process.Dispose() }
 
 - The program ends together with the PowerShell that started it. So do everything with it in the same command, and not in the next one.
 - `WaitForExit` also waits for everything that the program started. Always give it a time limit.
-- You can still take screenshots of the window and send keys to it. `Get-Help Start-OnHiddenDesktop -Full` says how, and what's different there.
+- You can also send keys to the window. `Get-Help Start-OnHiddenDesktop -Full` says how, and what's different there.
 
 Any window that you open on the user's own desktop, for whatever reason, must be on the left-most monitor that isn't the primary one. This finds it:
 
