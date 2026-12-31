@@ -2,6 +2,8 @@
 
 This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers [Test.ps1](../experiment/blender/k_games/Test.ps1), which is the only script that uses the module, and the section "Programs that open windows" in [AGENTS.md](../AGENTS.md), which tells agents to use it. Line numbers are from that commit, and belong to the module unless the text says otherwise. The review itself changed nothing. All 15 problems were fixed afterwards, so the text describes how it was before. [What was fixed](#what-was-fixed) says what's different from the suggestions here, and what's left.
 
+Afterwards, `main` was merged into the branch with the fixes. It had moved the C# into [HiddenProcess.cs](../PowerShell/HiddenProcess.cs) and added `Save-HiddenWindow`. A third review looked at the result, and [what it found](#third-review-after-the-merge) isn't fixed yet.
+
 The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. Most of the problems are about what happens around that: programs that wait for input, calls that look like .NET's but work differently, and test results that can be wrong.
 
 | # | Problem | Priority | Fixed in |
@@ -368,3 +370,113 @@ This is what's left:
 - **Other runspaces:** without importing the module there, Ctrl+C still can't interrupt `WaitForExit`.
 - **Reused process IDs:** nothing changed, because it's very unlikely.
 - **Not tested:** everything that could open a window on the user's desktop, as described [above](#programs-that-can-still-open-a-window-on-the-users-desktop).
+
+## Third review, after the merge
+
+This is about commit `71b8b1c` from 2026-12-31, and line numbers are from that commit. All 24 tests of the module and all 10 tests in `Test.ps1` passed with it. The merge itself is right: `HiddenProcess.cs` has all changes from both sides. A reviewer who didn't know the code looked at it too.
+
+Nothing here is fixed yet.
+
+| # | Problem | Priority |
+| --- | --- | --- |
+| 16 | Importing the module from a second folder fails | High |
+| 17 | Pictures of programs that use OpenGL are empty | High |
+| 18 | `Save-HiddenWindow` has no test and no description | Medium |
+| 19 | Some programs keep running after `Dispose()` | Medium |
+| 20 | Failed tests don't show why the test program failed | Low |
+| 21 | No test notices if two of the flags are missing | Low |
+| 22 | `Save-HiddenWindow` can't handle relative paths in the registry | Low |
+| 23 | The help for sending keys is too complicated | Low |
+
+### 16. Importing the module from a second folder fails
+
+`HiddenDesktop.psm1`, line 21. If the same PowerShell imports the module from two folders, the second import says "HiddenProcess.cs has changed", even if the files are identical. It happens when someone runs `Test.ps1` from two worktrees in the same terminal, for example.
+
+| Version | Second import of identical files |
+| --- | --- |
+| `2d6e15d`, before all fixes | Works |
+| `d0815e8`, before the merge | Works |
+| `5dec496`, `main` before the merge | "The type name 'HiddenProcess' already exists" |
+| `71b8b1c`, after the merge | "HiddenProcess.cs has changed" |
+
+The reason is `Add-Type -LiteralPath`, which treats the same code in another file as different. With `-TypeDefinition`, only the code matters.
+
+The test "A changed module asks for a new PowerShell" hides this. It copies the module to another folder, and that alone causes the error. It also passes if the copy isn't changed.
+
+Fix, tried in a copy with all tests:
+
+```powershell
+Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'HiddenProcess.cs') -Raw)
+```
+
+A code change still gives the message then. Also add a test that imports an unchanged copy. It has to write the file with `Set-Content -NoNewline` or `Copy-Item`, because one more line break at the end already counts as a change.
+
+### 17. Pictures of programs that use OpenGL are empty
+
+`Save-HiddenWindow` saves the title bar and a gray area, without an error. Blender uses OpenGL by default on this machine, so this affects the program that agents use the most here.
+
+| Blender 5.2.6, after 3, 7 and 14 seconds | Picture |
+| --- | --- |
+| Default, or `--gpu-backend opengl` | Empty |
+| `--gpu-backend vulkan` | Right |
+
+`PrintWindow` with the flags 0, 1, 2 and 3 didn't help. The tests of the add-on aren't affected, because Blender takes those screenshots itself.
+
+Fix: say in the help and in AGENTS.md that Blender needs `--gpu-backend vulkan` for pictures, and that a picture of another OpenGL program can be empty.
+
+### 18. `Save-HiddenWindow` has no test and no description
+
+`HiddenDesktop.psm1`, lines 133 to 137. All 24 tests still pass if the function always throws an error, or if the module doesn't export it.
+
+`Get-Help Save-HiddenWindow` only shows the parameters, because the comment has no `.SYNOPSIS`. So agents don't learn that it takes the largest window, that it saves a PNG file, and that they have to wait first.
+
+Fix: add `.SYNOPSIS`, and an example that starts a program, waits, and saves a picture. The reviewer tried a test with a red window from Windows Forms that checks the color in the middle. It passed 3 of 3 times. The comment at the top of `Test-HiddenDesktop.ps1` says that it never opens a window, so that has to change too.
+
+### 19. Some programs keep running after `Dispose()`
+
+The help says that `Kill()` ends everything that the program started, and AGENTS.md says that the program ends together with PowerShell. That's not always true if PowerShell from the Microsoft Store is involved:
+
+| Started program | What it starts | After `Dispose()` |
+| --- | --- | --- |
+| `cmd` or Windows PowerShell | `pwsh` from the Store | Keeps running |
+| `pwsh` from the Store | `cmd` | Keeps running |
+| `pwsh` from the Store | `pwsh` from the Store | Ended |
+| `cmd` | Windows PowerShell | Ended |
+
+These programs aren't in the job. Their windows stay on the hidden desktop, `Save-HiddenWindow` doesn't find them, and one kept the output file open. It was the same at `2d6e15d`.
+
+There's no known simple fix. The help and AGENTS.md should mention it.
+
+### 20. Failed tests don't show why the test program failed
+
+`Test-HiddenDesktop.ps1`, line 45. `Invoke-Probe` ignores the exit code and the error output, and the folder with both is deleted afterwards. So a failed test often only says "Got '' instead of ...". Fix: if the exit code isn't 0, throw an error with both.
+
+### 21. No test notices if two of the flags are missing
+
+All tests still pass without these:
+
+- **`CREATE_NO_WINDOW`**, which keeps programs out of the user's terminal. The reviewer tried a check with `GetConsoleProcessList`: it returns 1 with the flag, and 2 without it.
+- **`JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`**, which ends crashed programs quickly. The reviewer measured 30 to 77 ms with it, and 1.2 to 1.7 seconds without it. A test could require less than a second.
+
+### 22. `Save-HiddenWindow` can't handle relative paths in the registry
+
+`HiddenDesktop.psm1`, line 143. If the current location is `HKCU:\`, a relative path fails with "The directory HKEY_CURRENT_USER ... does not exist". `Start-OnHiddenDesktop` uses the last folder on a drive then. It's only worth fixing if both can share a small function.
+
+### 23. The help for sending keys is too complicated
+
+`HiddenDesktop.psm1`, lines 90 and 91. The help says to switch a new thread to the desktop with `SetThreadDesktop`. That works, but isn't needed: `OpenDesktopW`, `EnumDesktopWindows` and `PostMessageW` are enough. A key that was sent this way arrived.
+
+### Smaller points
+
+- **Minimized windows:** the picture only shows the title bar, with 237x39 pixels.
+- **Batch files with a space at the end:** `'.\tool.cmd '` gets past the check for batch files, and runs. There's no realistic case for it.
+- **Style:** `HiddenProcess.cs` doesn't follow the rules for braces and `this.` in `.editorconfig`. Nothing in the repo checks that, so the review recommends leaving it.
+
+### What works
+
+- **Pictures:** right for Direct3D 12, Vulkan, Windows Forms, windows of child processes, two windows, and windows with a different DPI awareness. A program that hangs gives an error after 10 seconds.
+- **Threads:** 951 starts and ends from two threads had no errors.
+- **Open files:** none in 196 rounds of `WaitForExit`, and none of 6539 files in 218 runs of `Dispose()`.
+- **Leaks:** the number of handles stayed the same after 300 starts, 100 failed starts and 60 pictures.
+- **The user's own desktop:** the window manager (`dwm`) needed the same time for each image before and after nine windows on the hidden desktop, with a picture of each. Five more pictures of a 4K window left no graphics memory behind.
+- **Broken copies:** the tests noticed 15 of 17 deliberately broken copies of the code for starting and ending programs. The other two are problem 21.
