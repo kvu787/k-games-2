@@ -24,8 +24,10 @@ using System.Threading;
 public sealed class HiddenProcess : IDisposable
 {
     const uint GENERIC_ALL = 0x10000000;
-    const uint CREATE_SUSPENDED = 0x4;
     const uint CREATE_NO_WINDOW = 0x08000000;
+    const uint EXTENDED_STARTUPINFO_PRESENT = 0x80000;
+    const int PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x20002;
+    const int PROC_THREAD_ATTRIBUTE_JOB_LIST = 0x2000D;
     const uint SEM_FAILCRITICALERRORS = 0x1;
     const uint SEM_NOGPFAULTERRORBOX = 0x2;
     const int STARTF_USESTDHANDLES = 0x100;
@@ -72,41 +74,53 @@ public sealed class HiddenProcess : IDisposable
         // With two handles for the same file, output and errors would overwrite each other.
         var isSameFile = string.Equals(outputPath, errorPath, StringComparison.OrdinalIgnoreCase);
         using var errors = isSameFile ? output : OpenOutput(errorPath);
-        var startup = new STARTUPINFOW
-        {
-            cb = Marshal.SizeOf<STARTUPINFOW>(),
-            lpDesktop = "WinSta0\\" + desktopName,
-            dwFlags = STARTF_USESTDHANDLES,
-            hStdInput = input.SafeFileHandle.DangerousGetHandle(),
-            hStdOutput = output.SafeFileHandle.DangerousGetHandle(),
-            hStdError = errors.SafeFileHandle.DangerousGetHandle(),
-        };
+        var startup = new STARTUPINFOEXW();
+        startup.StartupInfo.cb = Marshal.SizeOf<STARTUPINFOEXW>();
+        startup.StartupInfo.lpDesktop = "WinSta0\\" + desktopName;
+        startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+        startup.StartupInfo.hStdInput = input.SafeFileHandle.DangerousGetHandle();
+        startup.StartupInfo.hStdOutput = output.SafeFileHandle.DangerousGetHandle();
+        startup.StartupInfo.hStdError = errors.SafeFileHandle.DangerousGetHandle();
+
+        // Puts the program into the job from the start, so it can't stay behind if this PowerShell ends at the wrong moment.
+        // Also limits what the program inherits to these files. Windows doesn't allow the same one twice in that list.
+        var handles = new[] { job, startup.StartupInfo.hStdInput, startup.StartupInfo.hStdOutput, startup.StartupInfo.hStdError };
+        var inheritedCount = isSameFile ? 2 : 3;
+        // Only finds out the size, which counts as an error.
+        var size = IntPtr.Zero;
+        InitializeProcThreadAttributeList(IntPtr.Zero, 2, 0, ref size);
+        var handleMemory = Marshal.AllocHGlobal(handles.Length * IntPtr.Size);
+        var attributes = Marshal.AllocHGlobal(size);
+        var hasAttributes = false;
         // The program inherits the error mode. Without this, a crash or a missing DLL can open a message that nobody sees,
         // and the program waits for a click on it.
         var errorMode = GetErrorMode();
         SetErrorMode(errorMode | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-        PROCESS_INFORMATION started;
         try
         {
+            Marshal.Copy(handles, 0, handleMemory, handles.Length);
+            hasAttributes = InitializeProcThreadAttributeList(attributes, 2, 0, ref size);
+            Check(hasAttributes);
+            Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_JOB_LIST,
+                handleMemory, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero));
+            Check(UpdateProcThreadAttribute(attributes, 0, (IntPtr)PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                handleMemory + IntPtr.Size, (IntPtr)(inheritedCount * IntPtr.Size), IntPtr.Zero, IntPtr.Zero));
+            startup.lpAttributeList = attributes;
+
             // CREATE_NO_WINDOW gives a console program its own invisible console. Otherwise, it would read what the user types
             // into this PowerShell's terminal, or Windows could open a terminal for it on the user's desktop.
             Check(CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true,
-                CREATE_SUSPENDED | CREATE_NO_WINDOW, IntPtr.Zero, folder, ref startup, out started));
+                CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, IntPtr.Zero, folder, ref startup, out var started));
+            process = started.hProcess;
+            CloseHandle(started.hThread);
         }
         finally
         {
             SetErrorMode(errorMode);
+            if (hasAttributes) DeleteProcThreadAttributeList(attributes);
+            Marshal.FreeHGlobal(attributes);
+            Marshal.FreeHGlobal(handleMemory);
         }
-        process = started.hProcess;
-        if (!AssignProcessToJobObject(job, process))
-        {
-            var error = new Win32Exception();
-            TerminateProcess(process, 1);
-            CloseHandle(started.hThread);
-            throw error;
-        }
-        ResumeThread(started.hThread);
-        CloseHandle(started.hThread);
     }
 
     public int ExitCode
@@ -201,6 +215,13 @@ public sealed class HiddenProcess : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    struct STARTUPINFOEXW
+    {
+        public STARTUPINFOW StartupInfo;
+        public IntPtr lpAttributeList;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     struct PROCESS_INFORMATION
     {
         public IntPtr hProcess, hThread;
@@ -228,7 +249,7 @@ public sealed class HiddenProcess : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcessW(string application, StringBuilder commandLine, IntPtr processSecurity,
         IntPtr threadSecurity, bool inheritHandles, uint flags, IntPtr environment, string folder,
-        ref STARTUPINFOW startup, out PROCESS_INFORMATION started);
+        ref STARTUPINFOEXW startup, out PROCESS_INFORMATION started);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateJobObjectW(IntPtr security, string name);
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -238,13 +259,14 @@ public sealed class HiddenProcess : IDisposable
     [DllImport("kernel32.dll")]
     static extern IntPtr OpenProcess(uint access, bool inheritHandle, int id);
     [DllImport("kernel32.dll", SetLastError = true)]
-    static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    static extern bool InitializeProcThreadAttributeList(IntPtr attributes, int count, int flags, ref IntPtr size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool UpdateProcThreadAttribute(IntPtr attributes, uint flags, IntPtr attribute, IntPtr value, IntPtr size,
+        IntPtr previousValue, IntPtr returnedSize);
+    [DllImport("kernel32.dll")]
+    static extern void DeleteProcThreadAttributeList(IntPtr attributes);
     [DllImport("kernel32.dll")]
     static extern bool TerminateJobObject(IntPtr job, uint exitCode);
-    [DllImport("kernel32.dll")]
-    static extern bool TerminateProcess(IntPtr process, uint exitCode);
-    [DllImport("kernel32.dll")]
-    static extern uint ResumeThread(IntPtr thread);
     [DllImport("kernel32.dll")]
     static extern uint WaitForSingleObject(IntPtr handle, int milliseconds);
     [DllImport("kernel32.dll", SetLastError = true)]

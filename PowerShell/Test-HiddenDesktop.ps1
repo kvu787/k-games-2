@@ -100,6 +100,14 @@ try {
         Assert-Equal (Invoke-Probe 'read') '0 bytes'
     }
 
+    Test 'The program only inherits its own files' {
+        $other = [IO.File]::Open("$folder\other", 'Create', 'Write', [IO.FileShare]::Inheritable)
+        $process = Start-Probe 'sleep', '20000'
+        $other.Dispose()
+        Remove-Item -LiteralPath other
+        $process.Dispose()
+    }
+
     # Waiting and cleaning up
 
     Test 'The exit code arrives' {
