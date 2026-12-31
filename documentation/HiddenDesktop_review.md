@@ -387,6 +387,7 @@ Nothing here is fixed yet.
 | 21 | No test notices if two of the flags are missing | Low |
 | 22 | `Save-HiddenWindow` can't handle relative paths in the registry | Low |
 | 23 | The help for sending keys is too complicated | Low |
+| 24 | Every new hidden desktop slows down the user's own desktop | High |
 
 ### 16. Importing the module from a second folder fails
 
@@ -466,6 +467,34 @@ All tests still pass without these:
 
 `HiddenDesktop.psm1`, lines 90 and 91. The help says to switch a new thread to the desktop with `SetThreadDesktop`. That works, but isn't needed: `OpenDesktopW`, `EnumDesktopWindows` and `PostMessageW` are enough. A key that was sent this way arrived.
 
+### 24. Every new hidden desktop slows down the user's own desktop
+
+`HiddenProcess.cs`, lines 70 and 256. Each start creates the desktop, and it disappears again when the program is over. Windows' window manager (`dwm`) keeps something of each desktop that disappeared, until the user signs out. It then needs more time whenever a program redraws its window.
+
+The user noticed this after a night of stress tests, which started thousands of programs. Everything on the screen stuttered, also after all tests had ended. Signing out fixed it:
+
+| `dwm`, for each image in which something was redrawn | Before signing out | After signing out |
+| --- | --- | --- |
+| Checking what covers what | 1.9 ms | 0.03 ms |
+| Whole image | 4.4 ms | 0.34 ms |
+
+The user's monitors run at 240 Hz, which leaves 4.17 ms for each image.
+
+Afterwards, each part of a start was repeated 300 times. The numbers are for checking what covers what, and vary by about 0.02 ms:
+
+| 300 times | Before | After |
+| --- | --- | --- |
+| A program without a hidden desktop | 0.063 ms | 0.059 ms |
+| A program on one hidden desktop that stays open | 0.059 ms | 0.051 ms |
+| Creating and closing a hidden desktop, without a program | 0.052 ms | 0.106 ms |
+| A program with a new hidden desktop each time | 0.106 ms | 0.149 ms |
+
+At that rate, it took roughly 10,000 desktops to get to 1.9 ms. A normal run of `Test.ps1` only creates about 10. This was measured on Windows 11, build 26300.10251.
+
+Fix, tried in a copy: keep the handle of the desktop in a static field, and never close it. Then each PowerShell only creates one desktop, however many programs it starts. After 800 starts, the memory of `dwm` was the same, and the time was within the variation. All 24 tests passed.
+
+Until that's fixed, don't run stress tests that start hundreds of programs on hidden desktops.
+
 ### Smaller points
 
 - **Minimized windows:** the picture only shows the title bar, with 237x39 pixels.
@@ -478,5 +507,5 @@ All tests still pass without these:
 - **Threads:** 951 starts and ends from two threads had no errors.
 - **Open files:** none in 196 rounds of `WaitForExit`, and none of 6539 files in 218 runs of `Dispose()`.
 - **Leaks:** the number of handles stayed the same after 300 starts, 100 failed starts and 60 pictures.
-- **The user's own desktop:** the window manager (`dwm`) needed the same time for each image before and after nine windows on the hidden desktop, with a picture of each. Five more pictures of a 4K window left no graphics memory behind.
+- **Windows and pictures:** they don't slow down `dwm`. That was tested with simple windows, `spin-car` and Blender, and with minimized and hanging windows. Only the desktops do, as described in problem 24.
 - **Broken copies:** the tests noticed 15 of 17 deliberately broken copies of the code for starting and ending programs. The other two are problem 21.
