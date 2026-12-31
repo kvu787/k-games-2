@@ -10,6 +10,9 @@
 # - Programs that start a console program in a new console, because Windows can open a terminal for it. Most programs with a
 #   window always do that, and others do it for example with Start-Process. Blender is fine, because it's a console program.
 # - Maybe apps from the Microsoft Store, and programs that are started through COM. Windows starts those itself.
+#
+# Some programs from the Microsoft Store, such as winget, don't start at all. Windows says "Access is denied.", because it
+# doesn't let them be in the job of this module from the start.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
