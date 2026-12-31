@@ -36,6 +36,7 @@ public sealed class HiddenProcess : IDisposable
     const int STARTF_USESTDHANDLES = 0x100;
     const int JobObjectBasicProcessIdList = 3;
     const int JobObjectExtendedLimitInformation = 9;
+    const uint JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x400;
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     const uint SYNCHRONIZE = 0x100000;
     const uint WAIT_FAILED = 0xFFFFFFFF;
@@ -83,7 +84,10 @@ public sealed class HiddenProcess : IDisposable
         // Nobody would see a program that stays open there, so it ends together with this PowerShell.
         job = CreateJobObjectW(IntPtr.Zero, null);
         Check(job != IntPtr.Zero);
-        var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION { LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE };
+        var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        {
+            LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION,
+        };
         Check(SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits, Marshal.SizeOf(limits)));
 
         // Nobody can type anything there. Without this, a program that reads input would wait forever.
@@ -111,7 +115,8 @@ public sealed class HiddenProcess : IDisposable
         var attributes = Marshal.AllocHGlobal(size);
         var hasAttributes = false;
         // The program inherits the error mode. Without this, a crash or a missing DLL can open a message that nobody sees,
-        // and the program waits for a click on it.
+        // and the program waits for a click on it. The job does the same for programs that change their error mode. A crash then
+        // only leaves its exit code, because this also turns off Windows Error Reporting.
         var errorMode = GetErrorMode();
         SetErrorMode(errorMode | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
         try
