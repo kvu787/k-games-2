@@ -1,0 +1,186 @@
+# Review of HiddenDesktop.psm1
+
+This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers how [Test.ps1](../experiment/blender/k_games/Test.ps1) uses the module, because nothing else in the repo does. Line numbers are from that commit. Nothing was fixed as part of the review.
+
+The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. There are nine problems. The first two can easily catch out a caller.
+
+| # | Problem | Fix |
+| --- | --- | --- |
+| 1 | Programs that read input hang until the timeout | Tried, works |
+| 2 | `WaitForExit()` without a number doesn't wait | Tried, works |
+| 3 | `-ArgumentList $null` passes one empty argument | Tried, works |
+| 4 | A test that timed out can count as passed | Not tried |
+| 5 | Output can be lost without an error | Tried, works |
+| 6 | Arguments to `.cmd` and `.bat` files can run as commands | Not tried |
+| 7 | Programs aren't looked up only in PATH | Not tried |
+| 8 | Errors at the start don't name the program | Not tried |
+| 9 | A changed module can't be reloaded in the same session | Not tried |
+
+All nine problems were reproduced with small test programs, except where the text says otherwise. The fixes were tried on a copy of the module outside of the repo. The test programs and that copy aren't in the repo.
+
+## Fix first
+
+### 1. Programs that read input hang until the timeout
+
+Line 73. The module sets `STARTF_USESTDHANDLES`, but not `hStdInput`. The program then reads from its own invisible console, where nobody can type.
+
+These were all still running when their timeout of 3 to 6 seconds ended:
+
+- `cmd /d /c pause`
+- `cmd /d /c "set /p x="`
+- `pwsh -NoProfile -Command Read-Host`
+- A program that reads one line from its standard input
+
+Fix: use `NUL` as the input. Reading from it ends immediately. With this, all four ended in less than 0.3 seconds.
+
+```csharp
+using var input = File.Open("NUL", FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Inheritable);
+// In STARTUPINFOW:
+hStdInput = input.SafeFileHandle.DangerousGetHandle(),
+```
+
+### 2. `WaitForExit()` without a number doesn't wait
+
+Line 261. The parameter of the script method has no default, so PowerShell uses 0. The method then looks once and returns `False` while the program still runs. .NET's `Process.WaitForExit()` waits forever, so that's what callers expect. `ExitCode` is 259 at that point, see problem 4.
+
+Fix: use -1 as the default, which already means forever.
+
+```powershell
+param([int] $Milliseconds = -1)
+```
+
+## Worth fixing
+
+### 3. `-ArgumentList $null` passes one empty argument
+
+Line 293. `@($program) + $null` adds an element, which becomes `""` on the command line. This can happen when the caller builds the list with an `if` that returns nothing. An empty list works correctly.
+
+Fix:
+
+```powershell
+$commandLine = (@($program) + @($ArgumentList ?? @()) | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
+```
+
+### 4. A test that timed out can count as passed
+
+There are two causes:
+
+- Lines 37 to 42 of `Test.ps1` don't remember the timeout. They only look at the exit code and the text.
+- `Kill()` doesn't change the exit code of a program that has already ended.
+
+So if Blender prints `ALL PASSED` and ends with 0, but something that it started hangs, the test takes 2 minutes and then passes. The exit code was checked with a test program: it was still 0 after `WaitForExit` returned `False`, and after `Kill()`. The effect on `Test.ps1` comes from reading the code.
+
+`ExitCode` (line 109) can also mislead in other ways:
+
+- While the program runs, it's 259, which looks like a real exit code.
+- After `Dispose()`, it's empty, without an error.
+
+Fix:
+
+- In `Test.ps1`, treat a timeout as a failure, and say in the output that it was one.
+- Make `ExitCode` an `int?` that's empty while the program runs. Throwing an error there doesn't work, because PowerShell hides errors from properties and returns an empty value. That was checked too.
+
+### 5. Output can be lost without an error
+
+Line 183. The output files are opened with `FileShare.ReadWrite`, so nothing stops a second handle from writing to the same file.
+
+- **Two spellings of one file:** line 71 compares the two paths as text. If they're different spellings of the same file, output and errors overwrite each other. 200 of 400 lines were lost with each of these:
+  - `same.txt` and `\\?\C:\...\same.txt`
+  - `same.txt` and `\\localhost\C$\...\same.txt`
+  - `same.txt` and `same.txt` with a space at the end
+- **Two programs with one file:** a second program with the same output path empties the file, even while the first program still uses it.
+
+Different case and `..` are handled correctly.
+
+Fix: use `FileShare.Read | FileShare.Inheritable`. The first two kinds of loss then give a clear error that the file is in use. `Get-Content` still works while the program runs. The `\\localhost` spelling wasn't tried again with the fix.
+
+### 6. Arguments to `.cmd` and `.bat` files can run as commands
+
+Line 271. Windows runs batch files with Command Prompt, which reads its command line differently from other programs. The comment promises that programs "get exactly this text", but for batch files:
+
+| Argument | What happened |
+| --- | --- |
+| `a&ver` | The batch file got `a`, and then `ver` ran |
+| `a"&echo INJECTED` | The batch file got `a\`, and then `echo` ran |
+| `%OS%` | It was replaced with `Windows_NT` |
+
+Normal arguments work, also with spaces and with a space in the path of the batch file.
+
+Fix: refuse `.cmd` and `.bat` files with a clear error. Correct quoting for Command Prompt is hard to get right, and nothing in the repo needs it.
+
+### 7. Programs aren't looked up only in PATH
+
+Line 290. The comment says that Windows looks for a name without a folder in PATH. According to the [documentation of CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw), it first looks in these places:
+
+1. The folder of `pwsh.exe`
+2. The folder that the PowerShell process was started in, which isn't PowerShell's current folder
+3. The Windows system folders
+
+With one program in the start folder and another one with the same name in PATH, `Get-Command` found the one in PATH, but the module ran the one in the start folder.
+
+Claude's environment sets `NoDefaultCurrentDirectoryInExePath=1`, which turns off the second place. So the same call can run different programs for an agent and in the user's own terminal.
+
+The path of the program also can't be longer than 260 characters. A program with a path of 359 characters gave "The system cannot find the file specified.", although it existed. This is a documented limit when the program is only part of the command line.
+
+Fix: find the program with `Get-Command -CommandType Application`, and pass its full path as the first parameter of `CreateProcessW`.
+
+### 8. Errors at the start don't name the program
+
+Lines 187 and 294. If the program doesn't exist, this is the whole message:
+
+```
+Exception calling ".ctor" with "5" argument(s): "The system cannot find the file specified."
+```
+
+It could also be about the current folder or an output file.
+
+Fix: add the path of the program to the message.
+
+### 9. A changed module can't be reloaded in the same session
+
+Line 15. .NET can't replace a type that's already loaded. If the C# code has changed, `Import-Module -Force` fails:
+
+```
+Cannot add type. The type name 'HiddenProcess' already exists.
+```
+
+This can happen when `Test.ps1` runs again in the same terminal after an edit, on another branch, or from another worktree.
+
+Fix: catch this and tell the user to open a new PowerShell. Another way is to run the tests in their own `pwsh` process.
+
+## Smaller points
+
+- **No tests:** the module has none of its own. Most of the problems above would be easy to test.
+- **Help:** `Get-Help Start-OnHiddenDesktop` doesn't show the description, because it has no `.SYNOPSIS`. The description also leaves out two important things:
+  - The program ends together with this PowerShell. For an agent, that can be the end of a single tool call.
+  - Callers should call `Dispose()` in a `finally`. Otherwise, the program keeps running unseen after Ctrl+C, until this PowerShell ends.
+- **Clipboard:** hidden programs share the user's clipboard. The header only says that the mouse and keyboard can't get in the way. The clipboard's change counter was the same on both desktops. The review didn't write to the clipboard.
+- **Inherited handles:** the program inherits every inheritable handle of PowerShell, and not only its output files. A file that was opened this way and then closed in PowerShell couldn't be deleted while the program ran. `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` limits this to a list of handles.
+- **Relative output paths:** if PowerShell's current location is the registry, `out.txt` becomes `HKEY_LOCAL_MACHINE\out.txt` in the start folder, which gives an error. Line 287 handles this for the program's folder, but lines 288 and 289 don't handle it for the output files.
+
+These come from the documentation or from reading the code, and weren't tested:
+
+- **Crash dumps:** according to the [documentation of SetErrorMode](https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode), `SEM_NOGPFAULTERRORBOX` (line 84) turns off Windows Error Reporting. So crashes probably don't leave a dump. That's a reasonable price for not waiting on a message that nobody sees, but the comment should mention it.
+- **Error mode:** line 84 changes the error mode of the whole PowerShell process for a moment, which affects its other threads too.
+- **Gap before the job:** if PowerShell is killed between lines 90 and 98, the suspended program stays behind. `PROC_THREAD_ATTRIBUTE_JOB_LIST` starts the program directly in the job.
+- **`Kill()`:** it waits for up to 5 seconds and then returns, without saying whether everything has ended.
+- **Many processes:** line 162 has room for 1000 processes. With more, `WaitForExit`, `Kill()` and `Dispose()` would throw an error.
+- **Other window stations:** line 76 always uses `WinSta0`. That's probably wrong in a service or an SSH session.
+
+## What works
+
+- **Hidden windows:** all 10 tests in `Test.ps1` passed. During the run, 600 checks found no visible Blender window on the user's desktop.
+- **Closed files:** no file was still open after 199 calls of `WaitForExit` that were timed to be close to the end of a program. The same goes for 223 calls of `Dispose()` while a program was starting others, with 6388 files.
+- **End of PowerShell:** the hidden program ended when PowerShell was killed.
+- **Interrupting:** stopping `WaitForExit` took 19 ms. It was stopped from code, and not with a real Ctrl+C.
+- **Arguments:** 14 difficult arguments arrived exactly as they were, for example with quotes, backslashes at the end, tabs, line breaks, or nothing in them.
+- **Crashes:** a crash and a missing DLL both ended the program within 50 ms, without a message that waits for a click.
+
+## Not tested
+
+The header lists two kinds of programs that can still open a window on the user's own desktop:
+
+- Programs that only allow one instance
+- Programs with their own window that start console programs
+
+Testing them could have opened windows there, so the review didn't.
