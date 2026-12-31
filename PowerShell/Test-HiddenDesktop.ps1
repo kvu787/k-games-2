@@ -113,9 +113,16 @@ try {
         $name = Split-Path $probe -LeafBase
         New-Item -ItemType Directory -Path 'odd [1]' | Out-Null
         Copy-Item -LiteralPath $probe -Destination 'odd [1]'
-        foreach ($path in ".\$name", "..\$(Split-Path $folder -Leaf)\$name.exe", "$($folder[0]):$name.exe", "odd [1]\$name.exe") {
+        foreach ($path in ".\$name", "..\$(Split-Path $folder -Leaf)\$name.exe", "$($folder[0]):$name.exe", "\\?\$probe",
+            "odd [1]\$name") {
             Assert-Equal (Invoke-Probe 'x' $path) '1:[x]'
         }
+        # The brackets are a part of the name, and not a pattern that also matches this folder.
+        New-Item -ItemType Directory -Path 'odd 1' | Out-Null
+        Copy-Item -LiteralPath $probe -Destination 'odd 1'
+        Copy-Item -LiteralPath $probe -Destination 'odd 1\other.exe'
+        Assert-Equal (Invoke-Probe 'program' "odd [1]\$name.exe") "$folder\odd [1]\$name.exe"
+        Assert-Error "doesn't exist" { Start-Probe 'x' 'odd [1]\other.exe' }
         # Relative paths start at the current folder, even if the current location is something else.
         Set-Location HKCU:\
         Assert-Equal (Start-Probe 'x' ".\$name").WaitForExit(10000) $true

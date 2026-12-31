@@ -426,17 +426,23 @@ function Start-OnHiddenDesktop {
     # .NET and Windows don't know PowerShell's current folder, so they would look for relative paths somewhere else.
     $folder = (Get-Location -PSProvider FileSystem).ProviderPath
     # The current location can also be something else, such as the registry.
-    Push-Location -LiteralPath $folder
+    Push-Location -LiteralPath (Get-Location -PSProvider FileSystem).Path
     try {
         $output = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputPath)
         $errors = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ErrorPath)
-        $program = $FilePath -match '[\\/:]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $FilePath
-        # Looks for a name without a folder in PATH. Windows would look in some other folders first.
-        $command = $ExecutionContext.InvokeCommand.GetCommand($program, 'Application')
+        $path = $FilePath -match '[\\/:]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $null
     }
     finally { Pop-Location }
-    if (-not $command) { throw "'$FilePath' doesn't exist, or it isn't a program." }
-    $program = $command.Source
+    if ($path) {
+        $program = $path, "$path.exe" | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    }
+    else {
+        # Looks for a name without a folder in PATH. Windows would look in some other folders first. This isn't for paths,
+        # because it takes brackets in them as a pattern.
+        $command = $ExecutionContext.InvokeCommand.GetCommand($FilePath, 'Application')
+        $program = $command ? $command.Source : $null
+    }
+    if (-not $program) { throw "'$FilePath' doesn't exist, or it isn't a program." }
     # Command Prompt runs these, and it can run a part of an argument as a command.
     if ($program -match '\.(cmd|bat)\z') { throw "'$program' is a batch file. Only programs can run on the hidden desktop." }
     if ("$ArgumentList".Contains("`0")) { throw 'An argument contains a null character, which would cut off the rest.' }
