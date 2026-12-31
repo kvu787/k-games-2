@@ -126,7 +126,7 @@ function Start-OnHiddenDesktop {
     if ("$ArgumentList".Contains("`0")) { throw 'An argument contains a null character, which would cut off the rest.' }
 
     $commandLine = (@($program) + @($ArgumentList ?? @()) | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
-    try { return [HiddenProcess]::new("hidden_$PID", $program, $commandLine, $folder, $output, $errors) }
+    try { return [HiddenProcess]::new($program, $commandLine, $folder, $output, $errors) }
     catch { throw "Can't start '$program' in '$folder': $($_.Exception.GetBaseException().Message)" }
 }
 

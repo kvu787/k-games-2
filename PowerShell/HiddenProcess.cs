@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
@@ -29,12 +30,17 @@ public sealed class HiddenProcess : IDisposable
     const uint WAIT_FAILED = 0xFFFFFFFF;
     const int ERROR_MORE_DATA = 234;
 
-    // Two threads can't create the same desktop at the same moment. They would also mix up their error modes.
+    // Two threads can't create the desktop at the same moment. They would also mix up their error modes.
     static readonly object startLock = new object();
+
+    // Stays open until this PowerShell ends. Windows' window manager (dwm) keeps something of each desktop that disappears, and
+    // gets slower with it until the user signs out. After thousands of desktops, everything on the screen stuttered.
+    static IntPtr desktop;
+    static readonly string desktopName = "hidden_" + Process.GetCurrentProcess().Id;
 
     // There's no finalizer on purpose. If nobody keeps this object, the program should run until this PowerShell ends,
     // and not until the garbage collector happens to run.
-    IntPtr desktop, job, process;
+    IntPtr job, process;
     int? exitCode;
 
     delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
@@ -47,15 +53,13 @@ public sealed class HiddenProcess : IDisposable
     long[] list = new long[1 + 10];
 
     public int Id { get; private set; }
-    public string Desktop { get; }
+    public string Desktop => desktopName;
 
-    public HiddenProcess(string desktopName, string program, string commandLine, string folder, string outputPath,
-        string errorPath)
+    public HiddenProcess(string program, string commandLine, string folder, string outputPath, string errorPath)
     {
-        Desktop = desktopName;
         try
         {
-            lock (startLock) Start(desktopName, program, commandLine, folder, outputPath, errorPath);
+            lock (startLock) Start(program, commandLine, folder, outputPath, errorPath);
         }
         catch
         {
@@ -64,11 +68,13 @@ public sealed class HiddenProcess : IDisposable
         }
     }
 
-    void Start(string desktopName, string program, string commandLine, string folder, string outputPath, string errorPath)
+    void Start(string program, string commandLine, string folder, string outputPath, string errorPath)
     {
-        // Opens the desktop if it already exists. It disappears when nothing uses it anymore.
-        desktop = CreateDesktopW(desktopName, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
-        Check(desktop != IntPtr.Zero);
+        if (desktop == IntPtr.Zero)
+        {
+            desktop = CreateDesktopW(desktopName, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+            Check(desktop != IntPtr.Zero);
+        }
 
         // Nobody would see a program that stays open there, so it ends together with this PowerShell.
         job = CreateJobObjectW(IntPtr.Zero, null);
@@ -253,8 +259,7 @@ public sealed class HiddenProcess : IDisposable
         running.Clear();
         if (process != IntPtr.Zero) CloseHandle(process);
         if (job != IntPtr.Zero) CloseHandle(job);
-        if (desktop != IntPtr.Zero) CloseDesktop(desktop);
-        process = job = desktop = IntPtr.Zero;
+        process = job = IntPtr.Zero;
     }
 
     // The job stops listing a process shortly before the files of that process are closed. So this keeps a handle of each one
@@ -357,8 +362,6 @@ public sealed class HiddenProcess : IDisposable
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
-    [DllImport("user32.dll")]
-    static extern bool CloseDesktop(IntPtr desktop);
     [DllImport("user32.dll", SetLastError = true)]
     static extern IntPtr GetProcessWindowStation();
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

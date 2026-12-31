@@ -83,6 +83,20 @@ try {
         Assert-Equal $process.Desktop "hidden_$PID"
     }
 
+    Test 'The desktop stays open, because desktops that disappear slow down Windows' {
+        Add-Type -Namespace Test -Name Desktop -MemberDefinition '
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            public static extern IntPtr OpenDesktopW(string name, int flags, bool inheritHandle, uint access);
+            [DllImport("user32.dll")]
+            public static extern bool CloseDesktop(IntPtr desktop);'
+        Invoke-Probe 'desktop' | Out-Null
+        foreach ($process in $started) { $process.Dispose() }
+        $DESKTOP_READOBJECTS = 1
+        $desktop = [Test.Desktop]::OpenDesktopW("hidden_$PID", 0, $false, $DESKTOP_READOBJECTS)
+        Assert-Equal ($desktop -ne 0) $true
+        [Test.Desktop]::CloseDesktop($desktop) | Out-Null
+    }
+
     Test 'Arguments arrive as they are' {
         $arguments = 'a b', '', 'a"b', 'c:\x y\', 'c:\x\', 'a\\"b', '\\', "tab`there", 'a\"', '"', "line`nbreak", '*.exe', '%PATH%',
             "caf$([char] 0xE9)"
@@ -190,21 +204,15 @@ try {
             $barrier = [Threading.Barrier]::new(2)
             1..2 | ForEach-Object -Parallel {
                 Import-Module $using:module
-                $barrier = $using:barrier
-                for ($i = 0; $i -lt 10; $i++) {
-                    $barrier.SignalAndWait()
-                    $process = $null
-                    try {
-                        $process = Start-OnHiddenDesktop $using:probe @() NUL NUL
-                        'ok'
-                    }
-                    catch { "$_" }
-                    $barrier.SignalAndWait()
-                    if ($process) { $process.Dispose() }
+                ($using:barrier).SignalAndWait()
+                try {
+                    (Start-OnHiddenDesktop $using:probe @() NUL NUL).Dispose()
+                    'ok'
                 }
+                catch { "$_" }
             }
         }
-        Assert-Equal ($results -join ' ') (@('ok') * 20 -join ' ')
+        Assert-Equal ($results -join ' ') 'ok ok'
     }
 
     Test 'Get-Help shows the help' {
