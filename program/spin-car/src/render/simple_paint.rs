@@ -12,7 +12,6 @@ const MARGIN: f64 = 1.0 / 1024.0;
 const INTERIOR_MAXIMUM: f64 = 1.0 - MARGIN;
 
 #[derive(Deserialize)]
-#[serde(rename_all = "PascalCase")]
 pub struct Paint {
     // sRGB.
     pub base_color: [f64; 3],

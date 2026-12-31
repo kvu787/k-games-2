@@ -7,24 +7,16 @@ use crate::render::simple_paint::Paint;
 
 #[derive(Deserialize)]
 pub struct Settings {
-    #[serde(rename = "SimplePaintShader_Axles")]
     axles_paint: Paint,
-    #[serde(rename = "SimplePaintShader_Body")]
     body_paint: Paint,
-    #[serde(rename = "SimplePaintShader_Cabin")]
     cabin_paint: Paint,
-    #[serde(rename = "SimplePaintShader_Headlights")]
     headlights_paint: Paint,
-    #[serde(rename = "SimplePaintShader_Wheels")]
     wheels_paint: Paint,
-    #[serde(rename = "SimplePaintShader_Sphere")]
     sphere_paint: Paint,
-    #[serde(rename = "Sphere")]
     pub sphere: Sphere,
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "PascalCase")]
 pub struct Sphere {
     pub u_resolution: u32,
     pub v_resolution: u32,
@@ -56,15 +48,22 @@ impl Settings {
     }
 
     fn validate(&self) -> Result<()> {
-        let names = ["Axles", "Body", "Cabin", "Headlights", "Wheels", "Sphere"];
+        let names = [
+            "axles_paint",
+            "body_paint",
+            "cabin_paint",
+            "headlights_paint",
+            "wheels_paint",
+            "sphere_paint",
+        ];
         for (name, paint) in names.into_iter().zip(self.paints()) {
             paint
                 .validate()
-                .map_err(|error| Error::new(format!("SimplePaintShader_{name}: {error}")))?;
+                .map_err(|error| Error::new(format!("{name}: {error}")))?;
         }
         // With 3, the normals in a triangle are too far apart for `simple_paint::validate_mesh`.
-        validate_resolution("UResolution", self.sphere.u_resolution, 4)?;
-        validate_resolution("VResolution", self.sphere.v_resolution, 2)
+        validate_resolution("u_resolution", self.sphere.u_resolution, 4)?;
+        validate_resolution("v_resolution", self.sphere.v_resolution, 2)
     }
 }
 
@@ -72,7 +71,7 @@ fn validate_resolution(name: &str, value: u32, minimum: u32) -> Result<()> {
     const MAXIMUM: u32 = 512;
     if !(minimum..=MAXIMUM).contains(&value) {
         return Err(Error::new(format!(
-            "Sphere.{name}: expected an integer in [{minimum}, {MAXIMUM}]."
+            "sphere.{name}: expected an integer in [{minimum}, {MAXIMUM}]."
         )));
     }
     Ok(())
