@@ -1,4 +1,4 @@
-// The program that Test-HiddenDesktop.ps1 starts. It only opens windows with "windows".
+// The program that Test-HiddenDesktop.ps1 starts.
 // The first argument says what it does. Without a known one, it prints its arguments.
 
 use std::ffi::c_void;
@@ -10,6 +10,8 @@ use std::time::Duration;
 unsafe extern "system" {
     fn GetCurrentThreadId() -> u32;
     fn SetErrorMode(mode: u32) -> u32;
+    fn GetConsoleProcessList(ids: *mut u32, count: u32) -> u32;
+    fn QueryInformationJobObject(job: *mut c_void, kind: i32, info: *mut [u32; 36], size: u32, returned: *mut u32) -> i32;
 }
 
 #[link(name = "user32")]
@@ -28,6 +30,7 @@ unsafe extern "system" {
     fn DwmFlush() -> i32;
 }
 
+const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: i32 = 9;
 const UOI_NAME: i32 = 2;
 const WS_OVERLAPPEDWINDOW: u32 = 0xCF0000;
 const WS_VISIBLE: u32 = 0x10000000;
@@ -68,6 +71,18 @@ fn main() {
             let mut line = String::new();
             let size = std::io::stdin().read_line(&mut line).unwrap();
             print!("{size} bytes");
+        }
+        // How many processes use the console of this one.
+        ["console"] => print!("{}", unsafe { GetConsoleProcessList([0; 8].as_mut_ptr(), 8) }),
+        // The limits of the job that this process is in.
+        ["job"] => {
+            let mut limits = [0; 36];
+            let is_ok = unsafe {
+                QueryInformationJobObject(std::ptr::null_mut(), JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, &mut limits, 144, std::ptr::null_mut())
+            };
+            assert!(is_ok != 0);
+            // The flags come after two 64-bit numbers.
+            print!("{}", limits[4]);
         }
         // 200 lines of output, and 200 lines of errors.
         ["lines"] => {

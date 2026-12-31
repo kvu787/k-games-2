@@ -45,6 +45,7 @@ function Start-Probe([string[]] $Arguments, [string] $FilePath = $probe) {
 function Invoke-Probe([string[]] $Arguments, [string] $FilePath = $probe) {
     $process = Start-Probe $Arguments $FilePath
     if (-not $process.WaitForExit(10000)) { throw 'It still runs after 10 seconds.' }
+    if ($process.ExitCode) { throw "Exit code $($process.ExitCode): $(Get-Content -LiteralPath errors.txt -Raw)" }
     Get-Content -LiteralPath output.txt -Raw
 }
 
@@ -185,6 +186,10 @@ try {
 
     Test 'Reading input ends immediately' {
         Assert-Equal (Invoke-Probe 'read') '0 bytes'
+    }
+
+    Test 'The program does not share the console of PowerShell' {
+        Assert-Equal (Invoke-Probe 'console') 1
     }
 
     Test 'The program only inherits its own files' {
@@ -335,6 +340,12 @@ try {
         $process = Start-Probe 'crash'
         Assert-Equal $process.WaitForExit(10000) $true
         Assert-Equal $process.ExitCode (0xC0000005)
+    }
+
+    Test 'Windows Error Reporting does not look at crashes, which would take a second' {
+        $JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION = 0x400
+        $flags = [int] (Invoke-Probe 'job')
+        Assert-Equal ($flags -band $JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION) $JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION
     }
 
     Test 'A missing DLL ends the program, and the error mode of PowerShell stays the same' {
