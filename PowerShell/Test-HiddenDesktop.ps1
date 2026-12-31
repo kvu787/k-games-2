@@ -191,6 +191,15 @@ try {
         $process = Start-Probe 'exit', '7'
         Assert-Equal $process.WaitForExit(10000) $true
         Assert-Equal $process.ExitCode 7
+        $process.Dispose()
+        Assert-Equal $process.ExitCode 7
+    }
+
+    Test 'There is no exit code while the program runs' {
+        $process = Start-Probe 'sleep', '20000'
+        Assert-Equal ($null -eq $process.ExitCode) $true
+        $process.Dispose()
+        Assert-Equal $process.ExitCode 1
     }
 
     Test 'WaitForExit waits forever without a number' {

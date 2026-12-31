@@ -42,6 +42,7 @@ public sealed class HiddenProcess : IDisposable
     // There's no finalizer on purpose. If nobody keeps this object, the program should run until this PowerShell ends,
     // and not until the garbage collector happens to run.
     IntPtr desktop, job, process;
+    int? exitCode;
 
     // Handles of the processes in the job that were still running at the last look, by process ID.
     readonly Dictionary<int, IntPtr> running = new();
@@ -127,12 +128,17 @@ public sealed class HiddenProcess : IDisposable
         }
     }
 
-    public int ExitCode
+    /// Empty while the program itself still runs. Something that it started can run for longer.
+    public int? ExitCode
     {
         get
         {
-            Check(GetExitCodeProcess(process, out var code));
-            return code;
+            if (exitCode == null && process != IntPtr.Zero && WaitForSingleObject(process, 0) == 0)
+            {
+                Check(GetExitCodeProcess(process, out var code));
+                exitCode = code;
+            }
+            return exitCode;
         }
     }
 
@@ -164,6 +170,8 @@ public sealed class HiddenProcess : IDisposable
         if (process != IntPtr.Zero)
         {
             Kill();
+            // Windows forgets it when this closes the process.
+            exitCode = ExitCode;
             CloseHandle(process);
         }
         foreach (var handle in running.Values) CloseHandle(handle);
