@@ -2,6 +2,8 @@
 
 use std::f64::consts::PI;
 
+use serde::Deserialize;
+
 use crate::error::{Error, Result};
 use crate::math::mesh::Mesh;
 
@@ -9,6 +11,7 @@ use crate::math::mesh::Mesh;
 const MARGIN: f64 = 1.0 / 1024.0;
 const INTERIOR_MAXIMUM: f64 = 1.0 - MARGIN;
 
+#[derive(Deserialize)]
 pub struct Paint {
     // sRGB.
     pub base_color: [f64; 3],

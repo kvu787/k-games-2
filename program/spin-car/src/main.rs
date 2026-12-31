@@ -5,7 +5,6 @@ extern crate windows_bindings_raw as winapi;
 extern crate windows_core as wincore;
 
 mod error;
-mod json;
 mod math;
 mod render;
 mod settings;

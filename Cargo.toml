@@ -25,6 +25,9 @@ learning-hello-world-library = { package = "learning-hello-world-library", path 
 # gameinput-bindings-raw = { package = "gameinput-bindings-raw", path = "library/gameinput-bindings-raw", version = "*", default-features = true, features = [] }
 windows-bindings-raw = { package = "windows-bindings-raw", path = "library/windows-bindings-raw", version = "*", default-features = true, features = [] }
 
+serde           = { package = "serde",           registry = "crates-io", version = "=1.0.230", default-features = false, features = ["derive", "std"] }
+# Without float_roundtrip, parsed floats can be slightly off from the closest value.
+serde_json      = { package = "serde_json",      registry = "crates-io", version = "=1.0.158", default-features = false, features = ["float_roundtrip", "std"] }
 windows-bindgen = { package = "windows-bindgen", registry = "crates-io", version = "=0.104.0", default-features = false, features = [] }
 windows-core    = { package = "windows-core",    registry = "crates-io", version = "=0.101.0", default-features = false, features = ["std"] }
 windows-rdl     = { package = "windows-rdl",     registry = "crates-io", version = "=0.102.0", default-features = false, features = [] }
