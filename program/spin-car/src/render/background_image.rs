@@ -3,8 +3,7 @@
 
 use std::ptr::null_mut;
 
-use windows_bindings_raw::*;
-use windows_core::Interface;
+use wincore::Interface as _;
 
 use crate::error::{Check, Error, Result};
 
@@ -17,12 +16,12 @@ pub fn decode() -> Result<Vec<u8>> {
     let png = include_bytes!("../../Assets/SceneBackground.png");
     let _com = Com::initialize()?;
     unsafe {
-        let mut factory: Option<IWICImagingFactory> = None;
-        CoCreateInstance(
-            &CLSID_WICImagingFactory,
+        let mut factory: Option<winapi::IWICImagingFactory> = None;
+        winapi::CoCreateInstance(
+            &winapi::CLSID_WICImagingFactory,
             null_mut(),
-            CLSCTX_INPROC_SERVER as u32,
-            &IWICImagingFactory::IID,
+            winapi::CLSCTX_INPROC_SERVER as u32,
+            &winapi::IWICImagingFactory::IID,
             (&raw mut factory).cast(),
         )
         .check("Create WIC imaging factory")?;
@@ -33,7 +32,7 @@ pub fn decode() -> Result<Vec<u8>> {
             .InitializeFromMemory(png.as_ptr().cast_mut(), png.len() as u32)
             .check("Read background image")?;
         let decoder = factory
-            .CreateDecoderFromStream(&stream, None, WICDecodeMetadataCacheOnLoad)
+            .CreateDecoderFromStream(&stream, None, winapi::WICDecodeMetadataCacheOnLoad)
             .check("Decode background image")?;
         let frame = decoder.GetFrame(0).check("Get background image frame")?;
         let converter = factory
@@ -42,11 +41,11 @@ pub fn decode() -> Result<Vec<u8>> {
         converter
             .Initialize(
                 &frame,
-                &GUID_WICPixelFormat32bppRGBA,
-                WICBitmapDitherTypeNone,
+                &winapi::GUID_WICPixelFormat32bppRGBA,
+                winapi::WICBitmapDitherTypeNone,
                 None,
                 0.0,
-                WICBitmapPaletteTypeCustom,
+                winapi::WICBitmapPaletteTypeCustom,
             )
             .check("Convert background image to RGBA")?;
 
@@ -77,7 +76,7 @@ struct Com;
 
 impl Com {
     fn initialize() -> Result<Self> {
-        unsafe { CoInitializeEx(null_mut(), COINIT_MULTITHREADED as u32) }
+        unsafe { winapi::CoInitializeEx(null_mut(), winapi::COINIT_MULTITHREADED as u32) }
             .check("CoInitializeEx")?;
         Ok(Self)
     }
@@ -85,6 +84,6 @@ impl Com {
 
 impl Drop for Com {
     fn drop(&mut self) {
-        unsafe { CoUninitialize() };
+        unsafe { winapi::CoUninitialize() };
     }
 }

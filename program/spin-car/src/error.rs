@@ -2,8 +2,6 @@
 
 use std::fmt;
 
-use windows_core::HRESULT;
-
 #[derive(Debug)]
 pub struct Error(String);
 
@@ -22,7 +20,7 @@ impl Error {
         ))
     }
 
-    pub fn hresult(result: HRESULT, operation: &str) -> Self {
+    pub fn hresult(result: wincore::HRESULT, operation: &str) -> Self {
         Self(format!(
             "{operation} failed with HRESULT 0x{:08X}",
             result.0
@@ -41,13 +39,13 @@ pub trait Check<T> {
     fn check(self, operation: &str) -> Result<T>;
 }
 
-impl<T> Check<T> for windows_core::Result<T> {
+impl<T> Check<T> for wincore::Result<T> {
     fn check(self, operation: &str) -> Result<T> {
         self.map_err(|error| Error::hresult(error.code(), operation))
     }
 }
 
-impl Check<()> for HRESULT {
+impl Check<()> for wincore::HRESULT {
     fn check(self, operation: &str) -> Result<()> {
         if self.is_err() {
             Err(Error::hresult(self, operation))
