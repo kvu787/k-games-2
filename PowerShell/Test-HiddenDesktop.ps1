@@ -1,6 +1,6 @@
 #Requires -Version 7
 
-# Tests HiddenDesktop.psm1 with a small console program. It never opens a window.
+# Tests HiddenDesktop.psm1 with a small console program. Its windows only open on the hidden desktop.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -239,6 +239,39 @@ try {
             $process.ExitCode
         }
         Assert-Equal ($text -join ' ') 'True True 0'
+    }
+
+    # Pictures
+
+    Test 'A picture shows the largest window, and Save-HiddenWindow returns all of them' {
+        $SS_LEFT = 0
+        $process = Start-Probe 'windows', $SS_LEFT, "$folder\text"
+        Wait-ForFile text
+        $windows = Save-HiddenWindow $process text.png 3> warning.txt
+        Assert-Equal ($windows -join ', ') 'Main (400x300), Message (200x100)'
+        Assert-Equal (Get-Content warning.txt) ''
+        $picture = [Drawing.Image]::FromFile("$folder\text.png")
+        $started.Add($picture)
+        Assert-Equal "$($picture.Width)x$($picture.Height)" '400x300'
+    }
+
+    Test 'An empty picture shows a warning' {
+        $SS_BLACKRECT = 4
+        $process = Start-Probe 'windows', $SS_BLACKRECT, "$folder\rectangle"
+        Wait-ForFile rectangle
+        Save-HiddenWindow $process rectangle.png 3> warning.txt | Out-Null
+        Assert-Equal ((Get-Content warning.txt -Raw) -match 'The picture is empty') $true
+        # This is really what's in the window. A picture that didn't work would be black or white.
+        $picture = [Drawing.Bitmap]::FromFile("$folder\rectangle.png")
+        $started.Add($picture)
+        Assert-Equal $picture.GetPixel(200, 150).ToArgb() ([Drawing.SystemColors]::ControlDarkDark.ToArgb())
+    }
+
+    Test 'There is no picture without a window' {
+        $process = Start-Probe 'sleep', '20000'
+        Assert-Error 'has no visible window' { Save-HiddenWindow $process none.png }
+        $process.Kill()
+        Assert-Error 'has already ended' { Save-HiddenWindow $process none.png }
     }
 
     # Waiting and cleaning up

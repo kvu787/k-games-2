@@ -1,4 +1,4 @@
-// The program that Test-HiddenDesktop.ps1 starts. It never opens a window.
+// The program that Test-HiddenDesktop.ps1 starts. It only opens windows with "windows".
 // The first argument says what it does. Without a known one, it prints its arguments.
 
 use std::ffi::c_void;
@@ -16,12 +16,36 @@ unsafe extern "system" {
 unsafe extern "system" {
     fn GetThreadDesktop(thread: u32) -> *mut c_void;
     fn GetUserObjectInformationW(object: *mut c_void, kind: i32, info: *mut u16, size: u32, needed: *mut u32) -> i32;
+    fn CreateWindowExW(extended_style: u32, class: *const u16, title: *const u16, style: u32, x: i32, y: i32, width: i32, height: i32,
+        parent: *mut c_void, menu: *mut c_void, instance: *mut c_void, parameter: *mut c_void) -> *mut c_void;
+    fn UpdateWindow(window: *mut c_void) -> i32;
+    fn GetMessageW(message: *mut [u64; 6], window: *mut c_void, first: u32, last: u32) -> i32;
+    fn DispatchMessageW(message: *const [u64; 6]) -> isize;
+}
+
+#[link(name = "dwmapi")]
+unsafe extern "system" {
+    fn DwmFlush() -> i32;
 }
 
 const UOI_NAME: i32 = 2;
+const WS_OVERLAPPEDWINDOW: u32 = 0xCF0000;
+const WS_VISIBLE: u32 = 0x10000000;
 
 fn sleep(milliseconds: &str) {
     std::thread::sleep(Duration::from_millis(milliseconds.parse().unwrap()));
+}
+
+// Windows draws what's inside: the title again, or a rectangle, depending on the style.
+fn open_window(title: &str, style: u32, width: i32, height: i32) {
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let none = std::ptr::null_mut();
+    unsafe {
+        let window = CreateWindowExW(0, wide("STATIC").as_ptr(), wide(title).as_ptr(), WS_OVERLAPPEDWINDOW | WS_VISIBLE | style,
+            100, 100, width, height, none, none, none, none);
+        assert!(!window.is_null());
+        UpdateWindow(window);
+    }
 }
 
 fn main() {
@@ -63,6 +87,22 @@ fn main() {
         ["hold", file, milliseconds] => {
             let _file = std::fs::OpenOptions::new().create(true).write(true).share_mode(0).open(file).unwrap();
             sleep(milliseconds);
+        }
+        // Opens two windows and creates a file when they're ready.
+        ["windows", style, file] => {
+            open_window("Message", 0, 200, 100);
+            open_window("Main", style.parse().unwrap(), 400, 300);
+            let mut message = [0; 6];
+            unsafe {
+                // Each one waits until Windows has finished an image. Before that, a picture of the window can be black.
+                for _ in 0..3 {
+                    DwmFlush();
+                }
+                std::fs::write(file, "").unwrap();
+                while GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) > 0 {
+                    DispatchMessageW(&message);
+                }
+            }
         }
         // Starts several programs that each hold a file, and ends without waiting for them.
         ["children", folder, count, milliseconds] => {

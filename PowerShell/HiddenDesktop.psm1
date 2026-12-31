@@ -132,8 +132,26 @@ function Start-OnHiddenDesktop {
 
 function Save-HiddenWindow {
     <#
-    Saves a picture of what a program from Start-OnHiddenDesktop shows in its largest window, as a PNG file. The program
-    needs some time to open that window and to draw in it, so wait before you use this.
+    .SYNOPSIS
+    Saves a picture of the largest window of a program from Start-OnHiddenDesktop.
+
+    .DESCRIPTION
+    The program needs some time to open its window and to draw in it, so wait before you use this.
+
+    This returns the title and the size of each visible window. If there's more than one, the smaller ones can be messages that
+    the program waits for, and the picture doesn't show them.
+
+    Windows can't capture OpenGL there, so the picture would be empty. This shows a warning then. Blender can draw with Vulkan
+    instead, if you start it with --gpu-backend vulkan.
+
+    .PARAMETER Process
+    The object that Start-OnHiddenDesktop returned.
+
+    .PARAMETER Path
+    The PNG file. It's replaced if it exists.
+
+    .EXAMPLE
+    Save-HiddenWindow $process $env:TEMP\window.png
     #>
     param(
         [Parameter(Mandatory)] [HiddenProcess] $Process,
@@ -141,17 +159,22 @@ function Save-HiddenWindow {
     )
 
     $file = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($Path)
-    $bitmap = $Process.CaptureWindow()
+    $capture = $Process.CaptureWindow()
     try {
-        $picture = [Drawing.Image]::FromHbitmap($bitmap)
+        $picture = [Drawing.Image]::FromHbitmap($capture.Bitmap)
     } finally {
-        [void] [HiddenProcess]::DeleteObject($bitmap)
+        [void] [HiddenProcess]::DeleteObject($capture.Bitmap)
     }
     try {
         $picture.Save($file, [Drawing.Imaging.ImageFormat]::Png)
     } finally {
         $picture.Dispose()
     }
+    if ($capture.IsOneColor) {
+        Write-Warning ("The picture is empty: everything inside the window has the same color. Maybe the program hasn't drawn " +
+            "anything yet, or it uses OpenGL, which Windows can't capture there. Start Blender with --gpu-backend vulkan.")
+    }
+    $capture.Windows
 }
 
 Export-ModuleMember -Function Start-OnHiddenDesktop, Save-HiddenWindow

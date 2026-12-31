@@ -5,10 +5,32 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+
+/// A visible window of a hidden program.
+public sealed class HiddenWindow
+{
+    internal IntPtr Handle;
+    public string Title { get; internal set; }
+    public int Width { get; internal set; }
+    public int Height { get; internal set; }
+
+    public override string ToString() => $"{Title} ({Width}x{Height})";
+}
+
+public sealed class HiddenPicture
+{
+    /// Whoever gets this has to delete it with DeleteObject.
+    public IntPtr Bitmap { get; internal set; }
+    /// Whether everything inside the frame of the window has the same color.
+    public bool IsOneColor { get; internal set; }
+    /// All visible windows of the program. The picture shows the first one, which is the largest.
+    public HiddenWindow[] Windows { get; internal set; }
+}
 
 public sealed class HiddenProcess : IDisposable
 {
@@ -186,13 +208,13 @@ public sealed class HiddenProcess : IDisposable
         if (!WaitForExit(5000)) throw new TimeoutException("The program still runs 5 seconds after it was ended.");
     }
 
-    /// Returns a bitmap of the largest visible window. The caller has to delete it with DeleteObject.
-    public IntPtr CaptureWindow()
+    /// Takes a picture of the largest visible window.
+    public HiddenPicture CaptureWindow()
     {
         // This also updates the list of running processes.
         if (IsOver()) throw new InvalidOperationException("The program has already ended.");
 
-        var bitmap = IntPtr.Zero;
+        HiddenPicture picture = null;
         Exception error = null;
         // The program draws its window itself, so this would wait forever if the program hangs. That's why it has its own
         // thread, which also keeps the DPI awareness of PowerShell's thread as it is.
@@ -200,7 +222,7 @@ public sealed class HiddenProcess : IDisposable
         {
             try
             {
-                bitmap = CaptureWindowOnThisThread();
+                picture = CaptureWindowOnThisThread();
             }
             catch (Exception exception)
             {
@@ -211,14 +233,12 @@ public sealed class HiddenProcess : IDisposable
         thread.Start();
         if (!thread.Join(10000)) throw new TimeoutException("The program didn't draw its window within 10 seconds.");
         if (error != null) ExceptionDispatchInfo.Throw(error);
-        return bitmap;
+        return picture;
     }
 
-    IntPtr CaptureWindowOnThisThread()
+    HiddenPicture CaptureWindowOnThisThread()
     {
-        // Programs can have more visible windows than the one you'd expect, such as invisibly small ones for text input.
-        IntPtr largest = IntPtr.Zero;
-        int width = 0, height = 0;
+        var windows = new List<HiddenWindow>();
         EnumDesktopWindows(desktop, (window, _) =>
         {
             GetWindowThreadProcessId(window, out var id);
@@ -227,24 +247,55 @@ public sealed class HiddenProcess : IDisposable
             // same DPI awareness as the window, this gets the size from before that.
             SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(window));
             if (!GetWindowRect(window, out var rect)) return true;
-            int windowWidth = rect.Right - rect.Left, windowHeight = rect.Bottom - rect.Top;
-            if ((long)windowWidth * windowHeight <= (long)width * height) return true;
-            (largest, width, height) = (window, windowWidth, windowHeight);
+            int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
+            // Windows itself adds some that have no size, for example for administrator prompts.
+            if (width == 0 || height == 0) return true;
+            var title = new StringBuilder(256);
+            GetWindowTextW(window, title, title.Capacity);
+            windows.Add(new HiddenWindow { Handle = window, Title = title.ToString(), Width = width, Height = height });
             return true;
         }, IntPtr.Zero);
-        if (largest == IntPtr.Zero) throw new InvalidOperationException("The program has no visible window.");
+        if (windows.Count == 0) throw new InvalidOperationException("The program has no visible window.");
 
-        var bitmap = CreateBitmap(width, height, 1, 32, IntPtr.Zero);
+        var sorted = windows.OrderByDescending(window => (long)window.Width * window.Height).ToArray();
+        var largest = sorted[0];
+        SetThreadDpiAwarenessContext(GetWindowDpiAwarenessContext(largest.Handle));
+        var bitmap = CreateBitmap(largest.Width, largest.Height, 1, 32, IntPtr.Zero);
         var context = CreateCompatibleDC(IntPtr.Zero);
         var previous = SelectObject(context, bitmap);
         // Don't replace this with BitBlt. That copies the user's own desktop, even though the window isn't there.
         // Without PW_RENDERFULLCONTENT, anything that's drawn with Direct3D would be missing.
-        var isOk = PrintWindow(largest, context, PW_RENDERFULLCONTENT);
+        var isOk = PrintWindow(largest.Handle, context, PW_RENDERFULLCONTENT);
         SelectObject(context, previous);
         DeleteDC(context);
-        if (isOk) return bitmap;
+        if (isOk) return new HiddenPicture { Bitmap = bitmap, IsOneColor = IsOneColor(largest, bitmap), Windows = sorted };
         DeleteObject(bitmap);
         throw new InvalidOperationException("Windows couldn't capture the window.");
+    }
+
+    // Leaves out the frame, because Windows draws that, even if the program draws nothing. Also leaves out the edges inside of it.
+    // Windows blends them with the frame if the corners are round, or if the program isn't DPI aware.
+    static bool IsOneColor(HiddenWindow window, IntPtr bitmap)
+    {
+        const int EDGE = 10;
+        var pixels = new int[window.Width * window.Height];
+        GetBitmapBits(bitmap, pixels.Length * sizeof(int), pixels);
+        var origin = new POINT();
+        ClientToScreen(window.Handle, ref origin);
+        GetWindowRect(window.Handle, out var frame);
+        GetClientRect(window.Handle, out var inside);
+        int left = origin.X - frame.Left + EDGE, right = origin.X - frame.Left + inside.Right - EDGE;
+        int top = origin.Y - frame.Top + EDGE, bottom = origin.Y - frame.Top + inside.Bottom - EDGE;
+        // There's almost nothing inside a minimized window. The window can also have a different size by now.
+        if (left >= right || top >= bottom || left < 0 || top < 0 || right > window.Width || bottom > window.Height) return false;
+        for (var y = top; y < bottom; y++)
+        {
+            for (var x = left; x < right; x++)
+            {
+                if (pixels[y * window.Width + x] != pixels[top * window.Width + left]) return false;
+            }
+        }
+        return true;
     }
 
     /// Ends the program if it still runs. Its files can be deleted afterwards.
@@ -368,6 +419,12 @@ public sealed class HiddenProcess : IDisposable
         public int Left, Top, Right, Bottom;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct POINT
+    {
+        public int X, Y;
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
     [DllImport("user32.dll", SetLastError = true)]
@@ -384,12 +441,20 @@ public sealed class HiddenProcess : IDisposable
     static extern uint GetWindowThreadProcessId(IntPtr window, out int id);
     [DllImport("user32.dll")]
     static extern bool IsWindowVisible(IntPtr window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetWindowTextW(IntPtr window, StringBuilder text, int size);
     [DllImport("user32.dll")]
     static extern bool GetWindowRect(IntPtr window, out RECT rect);
+    [DllImport("user32.dll")]
+    static extern bool GetClientRect(IntPtr window, out RECT rect);
+    [DllImport("user32.dll")]
+    static extern bool ClientToScreen(IntPtr window, ref POINT point);
     [DllImport("user32.dll")]
     static extern bool PrintWindow(IntPtr window, IntPtr context, uint flags);
     [DllImport("gdi32.dll")]
     static extern IntPtr CreateBitmap(int width, int height, uint planes, uint bitsPerPixel, IntPtr bits);
+    [DllImport("gdi32.dll")]
+    static extern int GetBitmapBits(IntPtr bitmap, int size, [Out] int[] bits);
     [DllImport("gdi32.dll")]
     static extern IntPtr CreateCompatibleDC(IntPtr context);
     [DllImport("gdi32.dll")]
