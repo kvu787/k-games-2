@@ -46,11 +46,12 @@ public sealed class HiddenProcess : IDisposable
     // Handles of the processes in the job that were still running at the last look, by process ID.
     readonly Dictionary<int, IntPtr> running = new();
 
-    public HiddenProcess(string desktopName, string commandLine, string folder, string outputPath, string errorPath)
+    public HiddenProcess(string desktopName, string program, string commandLine, string folder, string outputPath,
+        string errorPath)
     {
         try
         {
-            lock (startLock) Start(desktopName, commandLine, folder, outputPath, errorPath);
+            lock (startLock) Start(desktopName, program, commandLine, folder, outputPath, errorPath);
         }
         catch
         {
@@ -59,7 +60,7 @@ public sealed class HiddenProcess : IDisposable
         }
     }
 
-    void Start(string desktopName, string commandLine, string folder, string outputPath, string errorPath)
+    void Start(string desktopName, string program, string commandLine, string folder, string outputPath, string errorPath)
     {
         // Opens the desktop if it already exists. It disappears when nothing uses it anymore.
         desktop = CreateDesktopW(desktopName, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
@@ -112,7 +113,7 @@ public sealed class HiddenProcess : IDisposable
 
             // CREATE_NO_WINDOW gives a console program its own invisible console. Otherwise, it would read what the user types
             // into this PowerShell's terminal, or Windows could open a terminal for it on the user's desktop.
-            Check(CreateProcessW(null, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true,
+            Check(CreateProcessW(program, new StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, true,
                 CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, IntPtr.Zero, folder, ref startup, out var started));
             process = started.hProcess;
             CloseHandle(started.hThread);
@@ -315,13 +316,24 @@ function Start-OnHiddenDesktop {
 
     # .NET and Windows don't know PowerShell's current folder, so they would look for relative paths somewhere else.
     $folder = (Get-Location -PSProvider FileSystem).ProviderPath
-    $output = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputPath)
-    $errors = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ErrorPath)
-    # A name without a folder stays as it is, so that Windows looks for it in PATH.
-    $program = $FilePath -match '[\\/]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $FilePath
+    # The current location can also be something else, such as the registry.
+    Push-Location -LiteralPath $folder
+    try {
+        $output = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($OutputPath)
+        $errors = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($ErrorPath)
+        $program = $FilePath -match '[\\/:]' ? $PSCmdlet.GetUnresolvedProviderPathFromPSPath($FilePath) : $FilePath
+        # Looks for a name without a folder in PATH. Windows would look in some other folders first.
+        $program = $ExecutionContext.InvokeCommand.GetCommand($program, 'Application')?.Source
+    }
+    finally { Pop-Location }
+    if (-not $program) { throw "'$FilePath' doesn't exist, or it isn't a program." }
+    # Command Prompt runs these, and it can run a part of an argument as a command.
+    if ($program -match '\.(cmd|bat)\z') { throw "'$program' is a batch file. Only programs can run on the hidden desktop." }
+    if ("$ArgumentList".Contains("`0")) { throw 'An argument contains a null character, which would cut off the rest.' }
 
-    $commandLine = (@($program) + $ArgumentList | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
-    return [HiddenProcess]::new("hidden_$PID", $commandLine, $folder, $output, $errors)
+    $commandLine = (@($program) + @($ArgumentList ?? @()) | ForEach-Object { ConvertTo-CommandLineArgument $_ }) -join ' '
+    try { return [HiddenProcess]::new("hidden_$PID", $program, $commandLine, $folder, $output, $errors) }
+    catch { throw "Can't start '$program' in '$folder': $($_.Exception.GetBaseException().Message)" }
 }
 
 Export-ModuleMember -Function Start-OnHiddenDesktop

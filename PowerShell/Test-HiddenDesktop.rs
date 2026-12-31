@@ -39,6 +39,7 @@ fn main() {
             print!("{}", String::from_utf16_lossy(&name[..size as usize / 2 - 1]));
         }
         ["folder"] => print!("{}", std::env::current_dir().unwrap().display()),
+        ["program"] => print!("{}", this_program.display()),
         ["read"] => {
             let mut line = String::new();
             let size = std::io::stdin().read_line(&mut line).unwrap();

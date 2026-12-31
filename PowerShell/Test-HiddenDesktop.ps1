@@ -78,6 +78,48 @@ try {
             "caf$([char] 0xE9)"
         Assert-Equal (Invoke-Probe $arguments) "$($arguments.Count):$(($arguments | ForEach-Object { "[$_]" }) -join '')"
         Assert-Equal (Invoke-Probe @()) '0:'
+        Assert-Equal (Invoke-Probe $null) '0:'
+        Assert-Error 'null character' { Start-Probe "a`0b" }
+    }
+
+    Test 'Names without a folder are only looked up in PATH' {
+        # Windows would also look in the folder where this PowerShell started.
+        New-Item -ItemType Directory -Path in_path, start | Out-Null
+        Copy-Item -LiteralPath $probe -Destination in_path\both.exe
+        Copy-Item -LiteralPath $probe -Destination start\both.exe
+        Copy-Item -LiteralPath $probe -Destination start\only_start.exe
+        $script = "`$env:PATH = '$folder\in_path;' + `$env:PATH; Remove-Item Env:NoDefaultCurrentDirectoryInExePath -ErrorAction Ignore;" +
+            "Import-Module '$module'; `$process = Start-OnHiddenDesktop both 'program' '$folder\both.txt' NUL; `$process.WaitForExit(10000);" +
+            "`$process.Dispose(); try { Start-OnHiddenDesktop only_start @() NUL NUL } catch { `"`$_`" }"
+        $info = [Diagnostics.ProcessStartInfo]@{ FileName = $powershell; WorkingDirectory = "$folder\start"; RedirectStandardOutput = $true }
+        '-NoProfile', '-Command', $script | ForEach-Object { $info.ArgumentList.Add($_) }
+        $other = [Diagnostics.Process]::Start($info)
+        $text = $other.StandardOutput.ReadToEnd().Trim() -replace '\s+', ' '
+        Assert-Equal (Get-Content both.txt) "$folder\in_path\both.exe"
+        Assert-Equal $text "True 'only_start' doesn't exist, or it isn't a program."
+    }
+
+    Test 'Programs can have all kinds of paths' {
+        $name = Split-Path $probe -LeafBase
+        New-Item -ItemType Directory -Path 'odd [1]' | Out-Null
+        Copy-Item -LiteralPath $probe -Destination 'odd [1]'
+        foreach ($path in ".\$name", "..\$(Split-Path $folder -Leaf)\$name.exe", "$($folder[0]):$name.exe", "odd [1]\$name.exe") {
+            Assert-Equal (Invoke-Probe 'x' $path) '1:[x]'
+        }
+        # Relative paths start at the current folder, even if the current location is something else.
+        Set-Location HKCU:\
+        Assert-Equal (Start-Probe 'x' ".\$name").WaitForExit(10000) $true
+        Assert-Equal (Get-Content -LiteralPath "$folder\output.txt") '1:[x]'
+    }
+
+    Test 'Errors say what could not start' {
+        Set-Content old.txt 'previous'
+        Assert-Error "'.\\nothing.exe' doesn't exist" { Start-OnHiddenDesktop .\nothing.exe @() old.txt NUL }
+        Assert-Equal (Get-Content old.txt) 'previous'
+        Set-Content broken.exe 'x'
+        Assert-Error "Can't start '.*\\broken.exe' in '$([regex]::Escape($folder))'" { Start-Probe @() .\broken.exe }
+        Set-Content batch.cmd '@echo off'
+        Assert-Error 'is a batch file' { Start-Probe 'a&ver' .\batch.cmd }
     }
 
     Test 'The program starts in the current folder' {
