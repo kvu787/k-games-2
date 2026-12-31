@@ -14,7 +14,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Add-Type -TypeDefinition @'
+try {
+    Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -322,6 +323,13 @@ public sealed class HiddenProcess : IDisposable
     static extern uint SetErrorMode(uint mode);
 }
 '@
+}
+catch {
+    if ('HiddenProcess' -as [type]) {
+        throw 'HiddenDesktop.psm1 has changed, but .NET cannot replace the code that is already loaded. Open a new PowerShell.'
+    }
+    throw
+}
 
 # The program has its own console, so it doesn't notice when the user presses Ctrl+C. PowerShell only reacts to that between
 # two calls, so this waits in short steps.

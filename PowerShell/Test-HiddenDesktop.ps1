@@ -259,6 +259,13 @@ try {
         Remove-Item -LiteralPath many -Recurse
     }
 
+    Test 'A changed module asks for a new PowerShell' {
+        (Get-Content -LiteralPath $module -Raw).Replace('public int Id', 'public long Id') | Set-Content changed.psm1
+        Assert-Error 'Open a new PowerShell' { Import-Module .\changed.psm1 }
+        # The same code can be imported again.
+        Import-Module $module -Force
+    }
+
     Test 'The program ends together with its PowerShell' {
         $script = "Import-Module '$module'; `$process = Start-OnHiddenDesktop '$probe' 'hold', '$folder\held', '20000' NUL NUL;" +
             "while (-not (Test-Path '$folder\held')) { Start-Sleep -Milliseconds 10 }"
