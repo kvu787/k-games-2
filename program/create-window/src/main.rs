@@ -1,9 +1,10 @@
 // Use the CUI subsystem so that a console is attached to output log messages.
 #![windows_subsystem = "console"]
 
+extern crate windows_bindings_raw as winapi;
+extern crate windows_core as wincore;
+
 use std::ptr::null_mut;
-use windows_bindings_raw as winapi;
-use windows_core as wincore;
 
 const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
