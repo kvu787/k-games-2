@@ -1,7 +1,7 @@
 // Decodes Assets/SceneBackground.png, which is built into the program, with the Windows Imaging
 // Component.
 
-use std::ptr::null_mut;
+use std::ptr::null_mut as NULL;
 
 use wincore::Interface as _;
 
@@ -19,7 +19,7 @@ pub fn decode() -> Result<Vec<u8>> {
         let mut factory: Option<winapi::IWICImagingFactory> = None;
         winapi::CoCreateInstance(
             &winapi::CLSID_WICImagingFactory,
-            null_mut(),
+            NULL(),
             winapi::CLSCTX_INPROC_SERVER as u32,
             &winapi::IWICImagingFactory::IID,
             (&raw mut factory).cast(),
@@ -76,7 +76,7 @@ struct Com;
 
 impl Com {
     fn initialize() -> Result<Self> {
-        unsafe { winapi::CoInitializeEx(null_mut(), winapi::COINIT_MULTITHREADED as u32) }
+        unsafe { winapi::CoInitializeEx(NULL(), winapi::COINIT_MULTITHREADED as u32) }
             .check("CoInitializeEx")?;
         Ok(Self)
     }

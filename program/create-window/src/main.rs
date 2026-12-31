@@ -4,7 +4,7 @@
 extern crate windows_bindings_raw as winapi;
 extern crate windows_core as wincore;
 
-use std::ptr::null_mut;
+use std::ptr::null_mut as NULL;
 
 const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
@@ -39,7 +39,7 @@ fn main() -> std::process::ExitCode {
         win_error_quit("GetModuleHandleW");
     }
 
-    let cursor: winapi::HCURSOR = unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) };
+    let cursor: winapi::HCURSOR = unsafe { winapi::LoadCursorW(NULL(), winapi::IDC_ARROW) };
     if cursor.is_null() {
         win_error_quit("LoadCursorW");
     }
@@ -51,12 +51,12 @@ fn main() -> std::process::ExitCode {
         cbClsExtra: 0,
         cbWndExtra: 0,
         hInstance: instance,
-        hIcon: null_mut(),
+        hIcon: NULL(),
         hCursor: cursor,
         hbrBackground: (winapi::COLOR_WINDOW + 1) as winapi::HBRUSH,
         lpszMenuName: wincore::PCWSTR::null(),
         lpszClassName: APP_NAME,
-        hIconSm: null_mut(),
+        hIconSm: NULL(),
     };
     if unsafe { winapi::RegisterClassExW(&window_class) } == 0 {
         win_error_quit("RegisterClassExW");
@@ -73,10 +73,10 @@ fn main() -> std::process::ExitCode {
         winapi::CW_USEDEFAULT,
         winapi::CW_USEDEFAULT,
         winapi::CW_USEDEFAULT,
-        null_mut(),
-        null_mut(),
+        NULL(),
+        NULL(),
         instance,
-        null_mut(),
+        NULL(),
     ) };
     if window.is_null() {
         win_error_quit("CreateWindowExW");
@@ -92,7 +92,7 @@ fn main() -> std::process::ExitCode {
         //
         // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getmessagew
         //
-        let result: wincore::BOOL = unsafe { winapi::GetMessageW(&mut message, null_mut(), 0, 0) };
+        let result: wincore::BOOL = unsafe { winapi::GetMessageW(&mut message, NULL(), 0, 0) };
 
         if result.0 == -1 {
             win_error_quit("GetMessageW");

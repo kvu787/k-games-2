@@ -11,7 +11,7 @@ mod settings;
 
 use std::fs::File;
 use std::io::Write;
-use std::ptr::{null, null_mut};
+use std::ptr::null_mut as NULL;
 
 use crate::error::Error;
 use crate::render::renderer::Renderer;
@@ -19,7 +19,7 @@ use crate::render::renderer::Renderer;
 fn main() {
     let mut log = open_log();
     write_line(&mut log, "Application started.");
-    let settings = settings::load().unwrap_or_else(|error| fail(&mut log, null_mut(), error));
+    let settings = settings::load().unwrap_or_else(|error| fail(&mut log, NULL(), error));
     write_line(&mut log, "Settings loaded.");
 
     // The only window: always borderless fullscreen on the primary display.
@@ -31,14 +31,14 @@ fn main() {
         cbSize: size_of::<winapi::WNDCLASSEXW>() as u32,
         lpfnWndProc: Some(window_procedure),
         hInstance: instance,
-        hCursor: unsafe { winapi::LoadCursorW(null_mut(), winapi::IDC_ARROW) },
+        hCursor: unsafe { winapi::LoadCursorW(NULL(), winapi::IDC_ARROW) },
         lpszClassName: wincore::w!("SpinCarWindow"),
         ..Default::default()
     };
     if unsafe { winapi::RegisterClassExW(&class) } == 0 {
         fail(
             &mut log,
-            null_mut(),
+            NULL(),
             Error::last_os_error("RegisterClassExW"),
         );
     }
@@ -57,7 +57,7 @@ fn main() {
     if !unsafe { winapi::GetMonitorInfoW(monitor, &mut monitor_info) }.as_bool() {
         fail(
             &mut log,
-            null_mut(),
+            NULL(),
             Error::last_os_error("GetMonitorInfoW"),
         );
     }
@@ -74,16 +74,16 @@ fn main() {
             display.top,
             display.right - display.left,
             display.bottom - display.top,
-            null_mut(),
-            null_mut(),
+            NULL(),
+            NULL(),
             instance,
-            null_mut(),
+            NULL(),
         )
     };
     if window.is_null() {
         fail(
             &mut log,
-            null_mut(),
+            NULL(),
             Error::last_os_error("CreateWindowExW"),
         );
     }
@@ -111,7 +111,7 @@ fn main() {
 
         let mut message = winapi::MSG::default();
         while unsafe {
-            winapi::PeekMessageW(&mut message, null_mut(), 0, 0, winapi::PM_REMOVE as u32)
+            winapi::PeekMessageW(&mut message, NULL(), 0, 0, winapi::PM_REMOVE as u32)
         }
         .as_bool()
         {
@@ -138,7 +138,7 @@ fn main() {
             unsafe {
                 winapi::MsgWaitForMultipleObjectsEx(
                     0,
-                    null(),
+                    NULL(),
                     winapi::INFINITE,
                     winapi::QS_ALLINPUT as u32,
                     winapi::MWMO_INPUTAVAILABLE as u32,
@@ -180,7 +180,7 @@ fn fail(log: &mut Option<File>, window: winapi::HWND, error: Error) -> ! {
         // Otherwise, it would stay on the screen behind the message without reacting to anything.
         let _ = winapi::DestroyWindow(window);
         winapi::MessageBoxW(
-            null_mut(),
+            NULL(),
             wincore::PCWSTR(message.as_ptr()),
             wincore::w!("spin-car"),
             (winapi::MB_OK | winapi::MB_ICONERROR) as u32,

@@ -1,6 +1,6 @@
 // The textures and buffers that the GPU uses.
 
-use std::ptr::null_mut;
+use std::ptr::null_mut as NULL;
 
 use super::gpu::{Gpu, borrow, set_debug_name, transition};
 use super::renderer::{
@@ -374,7 +374,7 @@ fn create_filled_upload_buffer(
 
 // The memory of an upload buffer. Only write to it, because reading it is very slow.
 pub fn map(upload: &winapi::ID3D12Resource, name: &str) -> Result<*mut u8> {
-    let mut mapped = null_mut();
+    let mut mapped = NULL();
     let nothing_read = winapi::D3D12_RANGE { Begin: 0, End: 0 };
     unsafe { upload.Map(0, Some(&nothing_read), Some(&mut mapped)) }
         .check(&format!("Map {name}"))?;
