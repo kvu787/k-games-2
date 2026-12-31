@@ -5,9 +5,8 @@
 // Build it in the Developer PowerShell for Visual Studio:
 //     cl /std:c++20 /EHsc /W4 main.cpp
 //
-// Run it:
-//     .\main.exe       creates 5 x 1000 desktops
-//     .\main.exe 10    creates 10 x 1000 desktops
+// Run it. Without a number, it only says what it does:
+//     .\main.exe 5     creates 5 x 1000 desktops
 //
 // Save your work first, and sign out afterwards. The more desktops there were, the more the screen stutters while windows
 // move, and it can stop completely for seconds.
@@ -72,11 +71,24 @@ Dwm read_dwm() {
     }
 }
 
-// Moves a small window for a few seconds, so that dwm has the same work to do in each image. It's on the left-most monitor.
+// The left-most monitor that isn't the primary one, or the primary one if there's no other.
+MONITORINFO find_monitor() {
+    MONITORINFO found = {sizeof(found)};
+    GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &found);
+    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR monitor, HDC, RECT*, LPARAM parameter) -> BOOL {
+        auto& found = *reinterpret_cast<MONITORINFO*>(parameter);
+        MONITORINFO info = {sizeof(info)};
+        GetMonitorInfoW(monitor, &info);
+        bool is_better = (found.dwFlags & MONITORINFOF_PRIMARY) || info.rcWork.left < found.rcWork.left;
+        if (!(info.dwFlags & MONITORINFOF_PRIMARY) && is_better) found = info;
+        return TRUE;
+    }, reinterpret_cast<LPARAM>(&found));
+    return found;
+}
+
+// Moves a small window for a few seconds, so that dwm has the same work to do in each image.
 void measure(const char* title) {
-    POINT left = {GetSystemMetrics(SM_XVIRTUALSCREEN), 0};
-    MONITORINFO monitor = {sizeof(monitor)};
-    GetMonitorInfoW(MonitorFromPoint(left, MONITOR_DEFAULTTONEAREST), &monitor);
+    MONITORINFO monitor = find_monitor();
     HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, L"STATIC", nullptr, WS_POPUP | WS_VISIBLE,
         monitor.rcWork.left, monitor.rcWork.top, 100, 100, nullptr, nullptr, nullptr, nullptr);
     if (!window) fail("CreateWindowExW");
@@ -99,8 +111,14 @@ void measure(const char* title) {
     printf("%-52s %7.1f MB %9.2f ms %11.0f\n", title, after.private_bytes / 1048576.0, cores * elapsed / images,
         images * 1000.0 / elapsed);
 }
+
 int main(int argc, char** argv) {
-    int rounds = argc > 1 ? atoi(argv[1]) : 5;
+    if (argc < 2) {
+        printf("This creates and closes thousands of desktops, which slows down the screen until you sign out.\n"
+            "Save your work first. Then start it with a number: main.exe 5 creates 5 x %d desktops.\n", DESKTOPS_PER_ROUND);
+        return 0;
+    }
+    int rounds = atoi(argv[1]);
     printf("%-52s %10s %12s %11s\n", "", "dwm memory", "dwm / image", "images / s");
     measure("Start");
 
