@@ -3,8 +3,7 @@
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::time::Instant;
 
-use windows_bindings_raw::*;
-use windows_core::Interface;
+use wincore::Interface as _;
 
 use super::gpu::{self, Gpu, borrow, transition};
 use super::orthographic::{ObjectTransforms, Projection};
@@ -24,12 +23,12 @@ pub const BACK_BUFFER_COUNT: u32 = 2;
 const MAX_PRESENT_LATENCY: u32 = 1;
 
 const BACKGROUND_ASPECT_RATIO: f32 = 32.0 / 9.0;
-const SWAP_CHAIN_FORMAT: DXGI_FORMAT = DXGI_FORMAT_R8G8B8A8_UNORM;
-pub const RENDER_TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
-pub const DEPTH_BUFFER_FORMAT: DXGI_FORMAT = DXGI_FORMAT_D32_FLOAT;
+const SWAP_CHAIN_FORMAT: winapi::DXGI_FORMAT = winapi::DXGI_FORMAT_R8G8B8A8_UNORM;
+pub const RENDER_TARGET_FORMAT: winapi::DXGI_FORMAT = winapi::DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+pub const DEPTH_BUFFER_FORMAT: winapi::DXGI_FORMAT = winapi::DXGI_FORMAT_D32_FLOAT;
 
 // The constant buffer has the car's transforms, then the sphere's, then all the materials.
-const CONSTANT_ALIGNMENT: usize = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT as usize;
+const CONSTANT_ALIGNMENT: usize = winapi::D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT as usize;
 const CAR_OFFSET: usize = 0;
 const SPHERE_OFFSET: usize = CONSTANT_ALIGNMENT;
 const MATERIALS_OFFSET: usize = 2 * CONSTANT_ALIGNMENT;
@@ -42,35 +41,35 @@ pub struct Renderer {
     view: Matrix,
     projection: Projection,
     horizontal_uv_scale: f32,
-    viewport: D3D12_VIEWPORT,
-    scene_viewport: D3D12_VIEWPORT,
-    scissor: D3D12_RECT,
+    viewport: winapi::D3D12_VIEWPORT,
+    scene_viewport: winapi::D3D12_VIEWPORT,
+    scissor: winapi::D3D12_RECT,
 
     scene: SceneResources,
-    constant_buffer: ID3D12Resource,
+    constant_buffer: winapi::ID3D12Resource,
     // Stays mapped. The GPU reads it, so only write to it between frames.
     mapped_constants: *mut u8,
 
     background_pipeline: Pipeline,
     paint_pipeline: Pipeline,
-    srv_heap: ID3D12DescriptorHeap,
-    dsv_heap: ID3D12DescriptorHeap,
-    rtv_heap: ID3D12DescriptorHeap,
+    srv_heap: winapi::ID3D12DescriptorHeap,
+    dsv_heap: winapi::ID3D12DescriptorHeap,
+    rtv_heap: winapi::ID3D12DescriptorHeap,
     rtv_size: usize,
-    _depth_buffer: ID3D12Resource,
-    render_targets: [ID3D12Resource; BACK_BUFFER_COUNT as usize],
+    _depth_buffer: winapi::ID3D12Resource,
+    render_targets: [winapi::ID3D12Resource; BACK_BUFFER_COUNT as usize],
 
     // Signaled when DXGI is ready for another frame.
     presentation_ready: OwnedHandle,
     presentation_admitted: bool,
     last_frame_fence: u64,
     present_flags: u32,
-    swap_chain: IDXGISwapChain3,
+    swap_chain: winapi::IDXGISwapChain3,
     gpu: Gpu,
 }
 
 impl Renderer {
-    pub fn new(window: HWND, width: u32, height: u32, settings: &Settings) -> Result<Self> {
+    pub fn new(window: winapi::HWND, width: u32, height: u32, settings: &Settings) -> Result<Self> {
         if width == 0 || height == 0 {
             return Err(Error::new("The window has no size."));
         }
@@ -96,16 +95,19 @@ impl Renderer {
         let device = &gpu.device;
         let rtv_heap = resources::create_descriptor_heap(
             device,
-            D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
+            winapi::D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
             BACK_BUFFER_COUNT,
         )?;
         let dsv_heap =
-            resources::create_descriptor_heap(device, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1)?;
-        let srv_heap =
-            resources::create_descriptor_heap(device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1)?;
-        let rtv_size =
-            unsafe { device.GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV) }
-                as usize;
+            resources::create_descriptor_heap(device, winapi::D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1)?;
+        let srv_heap = resources::create_descriptor_heap(
+            device,
+            winapi::D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+            1,
+        )?;
+        let rtv_size = unsafe {
+            device.GetDescriptorHandleIncrementSize(winapi::D3D12_DESCRIPTOR_HEAP_TYPE_RTV)
+        } as usize;
         let background_pipeline = pipelines::create_background(device)?;
         let paint_pipeline = pipelines::create_paint(device)?;
         let render_targets =
@@ -133,7 +135,7 @@ impl Renderer {
         let window_aspect_ratio = window_width / window_height;
         // The scene is as wide as the background image, at most.
         let scene_width = window_width.min(window_height * BACKGROUND_ASPECT_RATIO);
-        let viewport = D3D12_VIEWPORT {
+        let viewport = winapi::D3D12_VIEWPORT {
             TopLeftX: 0.0,
             TopLeftY: 0.0,
             Width: window_width,
@@ -152,12 +154,12 @@ impl Renderer {
             )?,
             horizontal_uv_scale: window_aspect_ratio / BACKGROUND_ASPECT_RATIO,
             viewport,
-            scene_viewport: D3D12_VIEWPORT {
+            scene_viewport: winapi::D3D12_VIEWPORT {
                 TopLeftX: (window_width - scene_width) * 0.5,
                 Width: scene_width,
                 ..viewport
             },
-            scissor: D3D12_RECT {
+            scissor: winapi::D3D12_RECT {
                 left: 0,
                 top: 0,
                 right: width as i32,
@@ -178,7 +180,7 @@ impl Renderer {
             presentation_admitted: false,
             last_frame_fence: 0,
             present_flags: if tearing_supported {
-                DXGI_PRESENT_ALLOW_TEARING
+                winapi::DXGI_PRESENT_ALLOW_TEARING
             } else {
                 0
             },
@@ -197,10 +199,11 @@ impl Renderer {
     // Whether the GPU and DXGI are ready for another frame. Doesn't wait for them.
     pub fn is_ready(&mut self) -> Result<bool> {
         if !self.presentation_admitted {
-            let result = unsafe { WaitForSingleObject(self.presentation_ready.as_raw_handle(), 0) };
-            if result == WAIT_OBJECT_0.0 as u32 {
+            let result =
+                unsafe { winapi::WaitForSingleObject(self.presentation_ready.as_raw_handle(), 0) };
+            if result == winapi::WAIT_OBJECT_0.0 as u32 {
                 self.presentation_admitted = true;
-            } else if result != WAIT_TIMEOUT as u32 {
+            } else if result != winapi::WAIT_TIMEOUT as u32 {
                 return Err(Error::last_os_error("Presentation readiness poll"));
             }
         }
@@ -233,8 +236,8 @@ impl Renderer {
                 1,
                 &transition(
                     render_target,
-                    D3D12_RESOURCE_STATE_PRESENT,
-                    D3D12_RESOURCE_STATE_RENDER_TARGET,
+                    winapi::D3D12_RESOURCE_STATE_PRESENT,
+                    winapi::D3D12_RESOURCE_STATE_RENDER_TARGET,
                 ),
             );
 
@@ -244,15 +247,22 @@ impl Renderer {
             list.OMSetRenderTargets(1, Some(&rtv), false, Some(&dsv));
 
             self.draw_background();
-            list.ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0, 0, 0, std::ptr::null());
+            list.ClearDepthStencilView(
+                dsv,
+                winapi::D3D12_CLEAR_FLAG_DEPTH,
+                1.0,
+                0,
+                0,
+                std::ptr::null(),
+            );
             self.draw_objects();
 
             list.ResourceBarrier(
                 1,
                 &transition(
                     render_target,
-                    D3D12_RESOURCE_STATE_RENDER_TARGET,
-                    D3D12_RESOURCE_STATE_PRESENT,
+                    winapi::D3D12_RESOURCE_STATE_RENDER_TARGET,
+                    winapi::D3D12_RESOURCE_STATE_PRESENT,
                 ),
             );
         }
@@ -260,7 +270,9 @@ impl Renderer {
 
         // A sync interval of 0: VSync is always off.
         let result = unsafe { self.swap_chain.Present(0, self.present_flags) };
-        if result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET {
+        if result == winapi::DXGI_ERROR_DEVICE_REMOVED
+            || result == winapi::DXGI_ERROR_DEVICE_RESET
+        {
             return Err(self.gpu.device_removed_error());
         }
         result.check("Present")?;
@@ -287,7 +299,7 @@ impl Renderer {
                 (&raw const self.horizontal_uv_scale).cast(),
                 0,
             );
-            list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+            list.IASetPrimitiveTopology(winapi::D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             list.DrawInstanced(3, 1, 0, 0);
         }
     }
@@ -302,7 +314,7 @@ impl Renderer {
             let constants = self.constant_buffer.GetGPUVirtualAddress();
             list.SetGraphicsRootConstantBufferView(0, constants + CAR_OFFSET as u64);
             list.SetGraphicsRootConstantBufferView(1, constants + MATERIALS_OFFSET as u64);
-            list.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+            list.IASetPrimitiveTopology(winapi::D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             list.IASetVertexBuffers(0, 1, Some(&scene.vertex_view));
             list.IASetIndexBuffer(Some(&scene.index_view));
             list.DrawIndexedInstanced(scene.car_index_count, 1, 0, 0, 0);
@@ -351,35 +363,35 @@ impl Drop for Renderer {
 }
 
 fn create_swap_chain(
-    factory: &IDXGIFactory6,
-    queue: &ID3D12CommandQueue,
-    window: HWND,
+    factory: &winapi::IDXGIFactory6,
+    queue: &winapi::ID3D12CommandQueue,
+    window: winapi::HWND,
     width: u32,
     height: u32,
     tearing_supported: bool,
-) -> Result<IDXGISwapChain3> {
-    let mut flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+) -> Result<winapi::IDXGISwapChain3> {
+    let mut flags = winapi::DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
     if tearing_supported {
-        flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+        flags |= winapi::DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
     }
-    let description = DXGI_SWAP_CHAIN_DESC1 {
+    let description = winapi::DXGI_SWAP_CHAIN_DESC1 {
         Width: width,
         Height: height,
         Format: SWAP_CHAIN_FORMAT,
-        SampleDesc: DXGI_SAMPLE_DESC {
+        SampleDesc: winapi::DXGI_SAMPLE_DESC {
             Count: 1,
             Quality: 0,
         },
-        BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
+        BufferUsage: winapi::DXGI_USAGE_RENDER_TARGET_OUTPUT,
         BufferCount: BACK_BUFFER_COUNT,
-        Scaling: DXGI_SCALING_STRETCH,
-        SwapEffect: DXGI_SWAP_EFFECT_FLIP_DISCARD,
-        AlphaMode: DXGI_ALPHA_MODE_IGNORE,
+        Scaling: winapi::DXGI_SCALING_STRETCH,
+        SwapEffect: winapi::DXGI_SWAP_EFFECT_FLIP_DISCARD,
+        AlphaMode: winapi::DXGI_ALPHA_MODE_IGNORE,
         Flags: flags as u32,
         ..Default::default()
     };
     unsafe {
-        let swap_chain: IDXGISwapChain3 = factory
+        let swap_chain: winapi::IDXGISwapChain3 = factory
             .CreateSwapChainForHwnd(queue, window, &description, None, None)
             .check("CreateSwapChainForHwnd")?
             .cast()
@@ -388,7 +400,7 @@ fn create_swap_chain(
             .SetMaximumFrameLatency(MAX_PRESENT_LATENCY)
             .check("SetMaximumFrameLatency")?;
         factory
-            .MakeWindowAssociation(window, DXGI_MWA_NO_ALT_ENTER as u32)
+            .MakeWindowAssociation(window, winapi::DXGI_MWA_NO_ALT_ENTER as u32)
             .check("MakeWindowAssociation")?;
         Ok(swap_chain)
     }
