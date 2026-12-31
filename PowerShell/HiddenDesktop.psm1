@@ -36,6 +36,9 @@ public sealed class HiddenProcess : IDisposable
     const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     const uint SYNCHRONIZE = 0x100000;
 
+    // Two threads can't create the same desktop at the same moment. They would also mix up their error modes.
+    static readonly object startLock = new object();
+
     // There's no finalizer on purpose. If nobody keeps this object, the program should run until this PowerShell ends,
     // and not until the garbage collector happens to run.
     IntPtr desktop, job, process;
@@ -47,7 +50,7 @@ public sealed class HiddenProcess : IDisposable
     {
         try
         {
-            Start(desktopName, commandLine, folder, outputPath, errorPath);
+            lock (startLock) Start(desktopName, commandLine, folder, outputPath, errorPath);
         }
         catch
         {

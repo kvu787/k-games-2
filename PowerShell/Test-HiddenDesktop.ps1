@@ -108,6 +108,27 @@ try {
         $process.Dispose()
     }
 
+    Test 'Two threads can start programs at the same moment' {
+        # In its own PowerShell, because this can only fail while the desktop isn't open yet.
+        $errors = & $powershell -NoProfile -Args $module, $probe -Command {
+            param($module, $probe)
+            Import-Module $module
+            $barrier = [Threading.Barrier]::new(2)
+            1..2 | ForEach-Object -Parallel {
+                Import-Module $using:module
+                $barrier = $using:barrier
+                for ($i = 0; $i -lt 10; $i++) {
+                    $barrier.SignalAndWait()
+                    $process = $null
+                    try { $process = Start-OnHiddenDesktop $using:probe @() NUL NUL } catch { "$_" }
+                    $barrier.SignalAndWait()
+                    if ($process) { $process.Dispose() }
+                }
+            }
+        }
+        Assert-Equal ($errors -join ', ') ''
+    }
+
     # Waiting and cleaning up
 
     Test 'The exit code arrives' {
