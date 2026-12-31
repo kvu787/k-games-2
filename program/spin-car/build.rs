@@ -1,4 +1,4 @@
-// Compiles the shaders with the Windows SDK's dxc.exe.
+// Compiles the shaders with the Windows SDK's dxc.exe, and embeds app.manifest in the executable.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -8,6 +8,16 @@ fn main() {
     println!("cargo::rerun-if-changed=shaders");
 
     compile_shaders();
+    embed_manifest();
+}
+
+fn embed_manifest() {
+    let package_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
+    let manifest_path = format!("{package_dir}/app.manifest");
+
+    println!("cargo::rerun-if-changed={manifest_path}");
+    println!("cargo::rustc-link-arg-bins=/MANIFEST:EMBED");
+    println!("cargo::rustc-link-arg-bins=/MANIFESTINPUT:{manifest_path}");
 }
 
 // Compiles the shaders to DXIL. Each entry point becomes a file in OUT_DIR, which

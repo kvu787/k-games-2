@@ -1,8 +1,8 @@
-//! Embeds `create-window.manifest` in the executable.
+//! Embeds `app.manifest` in the executable.
 
 fn main() {
     let package_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
-    let manifest_path = format!("{package_dir}/create-window.manifest");
+    let manifest_path = format!("{package_dir}/app.manifest");
 
     println!("cargo::rerun-if-changed={manifest_path}");
     println!("cargo::rustc-link-arg-bins=/MANIFEST:EMBED");
