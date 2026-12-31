@@ -2,7 +2,9 @@
 
 This is a review of [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) from 2026-12-31, at commit `2d6e15d`. It also covers how [Test.ps1](../experiment/blender/k_games/Test.ps1) uses the module, because nothing else in the repo does. Line numbers are from that commit. Nothing was fixed as part of the review.
 
-The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. There are nine problems. The first two can easily catch out a caller.
+The module does its main job: programs open on the hidden desktop, and they're cleaned up afterwards. There are eleven problems. The first two can easily catch out a caller.
+
+Another agent reviewed the module separately. The points from that review which are included here were tested first, or say that they weren't.
 
 | # | Problem | Fix |
 | --- | --- | --- |
@@ -13,10 +15,12 @@ The module does its main job: programs open on the hidden desktop, and they're c
 | 5 | Output can be lost without an error | Tried, works |
 | 6 | Arguments to `.cmd` and `.bat` files can run as commands | Not tried |
 | 7 | Programs aren't looked up only in PATH | Not tried |
-| 8 | Errors at the start don't name the program | Not tried |
+| 8 | Errors at the start don't name the program | Partly tried |
 | 9 | A changed module can't be reloaded in the same session | Not tried |
+| 10 | Starting two programs at the same moment fails | Tried, works |
+| 11 | With too many processes, nothing gets cleaned up | Partly tried |
 
-All nine problems were reproduced with small test programs, except where the text says otherwise. The fixes were tried on a copy of the module outside of the repo. The test programs and that copy aren't in the repo.
+All eleven problems were reproduced with small test programs, except where the text says otherwise. The fixes were tried on a copy of the module outside of the repo. The test programs and that copy aren't in the repo.
 
 ## Fix first
 
@@ -88,11 +92,12 @@ Line 183. The output files are opened with `FileShare.ReadWrite`, so nothing sto
   - `same.txt` and `\\?\C:\...\same.txt`
   - `same.txt` and `\\localhost\C$\...\same.txt`
   - `same.txt` and `same.txt` with a space at the end
+  - Two paths to the same file, one of them through a junction
 - **Two programs with one file:** a second program with the same output path empties the file, even while the first program still uses it.
 
 Different case and `..` are handled correctly.
 
-Fix: use `FileShare.Read | FileShare.Inheritable`. The first two kinds of loss then give a clear error that the file is in use. `Get-Content` still works while the program runs. The `\\localhost` spelling wasn't tried again with the fix.
+Fix: use `FileShare.Read | FileShare.Inheritable`. The first two kinds of loss then give a clear error that the file is in use. `Get-Content` still works while the program runs. The `\\localhost` spelling and the junction weren't tried again with the fix.
 
 ### 6. Arguments to `.cmd` and `.bat` files can run as commands
 
@@ -134,7 +139,7 @@ Exception calling ".ctor" with "5" argument(s): "The system cannot find the file
 
 It could also be about the current folder or an output file.
 
-Fix: add the path of the program to the message.
+Fix: add the path of the program to the message. It also helps to name the Windows function that failed. `Check` can do that with `CallerArgumentExpression`, which worked on a copy.
 
 ### 9. A changed module can't be reloaded in the same session
 
@@ -148,6 +153,39 @@ This can happen when `Test.ps1` runs again in the same terminal after an edit, o
 
 Fix: catch this and tell the user to open a new PowerShell. Another way is to run the tests in their own `pwsh` process.
 
+Don't skip `Add-Type` when the type already exists. The old C# code would then keep running after an edit, which is worse than the error.
+
+### 10. Starting two programs at the same moment fails
+
+Line 60. This only happens with several threads in one PowerShell, for example with `ForEach-Object -Parallel`. Nothing in the repo does that today.
+
+If two threads create the same desktop at the same moment, `CreateDesktopW` fails for one of them with "Access is denied." This happened in 148 of 300 starts. In a test of only `CreateDesktopW`, it was 300 of 600 calls, and none when the desktop was already open. So it mostly affects the first programs.
+
+The same test showed two other problems with threads:
+
+- PowerShell's own error mode stayed changed afterwards. Line 84 changes it for the whole process, and two threads can restore it in the wrong order.
+- In 2 of 107 rounds, a program still held the output file of the other one, because it had inherited the handle.
+
+Fix: allow only one start at a time. With this, all 300 starts worked, and the other two problems didn't come back.
+
+```csharp
+static readonly object startLock = new();
+// In the constructor:
+lock (startLock) Start(desktopName, commandLine, folder, outputPath, errorPath);
+```
+
+### 11. With too many processes, nothing gets cleaned up
+
+Line 162. The list of processes has room for 1000. If the program and everything that it started are more than that, `IsOver` throws an error. `Kill()` calls it before it ends anything, and `Dispose()` calls `Kill()` before it closes anything. So both only throw an error, and all processes keep running until PowerShell ends. In `Test.ps1`, the other tests also wouldn't be cleaned up, and the environment variables wouldn't be restored.
+
+That many processes are unlikely, but this is the case where cleaning up matters most. It was tested with room for 3 processes instead of 1000, and with 7 processes. The effect on `Test.ps1` comes from reading the code.
+
+Fix:
+
+- In `Dispose()`, close all handles even if `Kill()` fails. Closing the job then ends the processes. This was tried and works.
+- In `Kill()`, end the job even if the list can't be read. This wasn't tried.
+- Make the list bigger when it's too small. This wasn't tried.
+
 ## Smaller points
 
 - **No tests:** the module has none of its own. Most of the problems above would be easy to test.
@@ -155,25 +193,34 @@ Fix: catch this and tell the user to open a new PowerShell. Another way is to ru
   - The program ends together with this PowerShell. For an agent, that can be the end of a single tool call.
   - Callers should call `Dispose()` in a `finally`. Otherwise, the program keeps running unseen after Ctrl+C, until this PowerShell ends.
 - **Clipboard:** hidden programs share the user's clipboard. The header only says that the mouse and keyboard can't get in the way. The clipboard's change counter was the same on both desktops. The review didn't write to the clipboard.
-- **Inherited handles:** the program inherits every inheritable handle of PowerShell, and not only its output files. A file that was opened this way and then closed in PowerShell couldn't be deleted while the program ran. `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` limits this to a list of handles.
+- **Inherited handles:** the program inherits every inheritable handle of PowerShell, and not only its output files. A file that was opened this way and then closed in PowerShell couldn't be deleted while the program ran. `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` limits this to a list of handles, but it needs a lot more code. The lock from problem 10 is enough for the handles of the module itself.
 - **Relative output paths:** if PowerShell's current location is the registry, `out.txt` becomes `HKEY_LOCAL_MACHINE\out.txt` in the start folder, which gives an error. Line 287 handles this for the program's folder, but lines 288 and 289 don't handle it for the output files.
+- **Paths like `C:tool.exe`:** the module passes them on as they are, so Windows looks in the start folder and not in PowerShell's current folder. Line 291 should also look for `:`.
+- **Null characters:** one in an argument cuts off the rest of the command line without an error.
+- **Other runspaces:** in a runspace that hasn't imported the module, `WaitForExit` is the C# method, which Ctrl+C can't interrupt.
+- **PowerShell version:** line 42 needs C# 9, which came with PowerShell 7.1. Line 1 also allows 7.0.
 
 These come from the documentation or from reading the code, and weren't tested:
 
 - **Crash dumps:** according to the [documentation of SetErrorMode](https://learn.microsoft.com/en-us/windows/win32/api/errhandlingapi/nf-errhandlingapi-seterrormode), `SEM_NOGPFAULTERRORBOX` (line 84) turns off Windows Error Reporting. So crashes probably don't leave a dump. That's a reasonable price for not waiting on a message that nobody sees, but the comment should mention it.
-- **Error mode:** line 84 changes the error mode of the whole PowerShell process for a moment, which affects its other threads too.
+- **Error mode of other processes:** a program can change its error mode, and then a crash can open a message after all. With `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`, Windows forces the setting for crashes on every process in the job.
 - **Gap before the job:** if PowerShell is killed between lines 90 and 98, the suspended program stays behind. `PROC_THREAD_ATTRIBUTE_JOB_LIST` starts the program directly in the job.
-- **`Kill()`:** it waits for up to 5 seconds and then returns, without saying whether everything has ended.
-- **Many processes:** line 162 has room for 1000 processes. With more, `WaitForExit`, `Kill()` and `Dispose()` would throw an error.
+- **Unchecked results:** nothing checks whether these worked:
+  - `ResumeThread` (line 105). If it fails, the program never starts running, and waiting for it takes until the timeout.
+  - `TerminateJobObject` (line 136).
+  - `Kill()` waits for up to 5 seconds (line 137) and then returns, without saying whether everything has ended.
+  - `WaitForSingleObject` (lines 175 and 179). An error counts as "still running".
 - **Other window stations:** line 76 always uses `WinSta0`. That's probably wrong in a service or an SSH session.
 
 ## What works
 
 - **Hidden windows:** all 10 tests in `Test.ps1` passed. During the run, 600 checks found no visible Blender window on the user's desktop.
 - **Closed files:** no file was still open after 199 calls of `WaitForExit` that were timed to be close to the end of a program. The same goes for 223 calls of `Dispose()` while a program was starting others, with 6388 files.
-- **End of PowerShell:** the hidden program ended when PowerShell was killed.
+- **Files of late processes:** `Kill()` lists the processes and then ends them, so it could miss one that starts in between. With an artificial gap of 50 ms there, 2328 files were created after `Dispose()` began, and none was still open afterwards in 110 runs.
+- **End of PowerShell:** the hidden program ended when PowerShell was killed. If PowerShell ends without `Dispose()`, its output also closes immediately, so nothing that reads it has to wait.
 - **Interrupting:** stopping `WaitForExit` took 19 ms. It was stopped from code, and not with a real Ctrl+C.
 - **Arguments:** 14 difficult arguments arrived exactly as they were, for example with quotes, backslashes at the end, tabs, line breaks, or nothing in them.
+- **Struct sizes:** the three structs that go to Windows have the right sizes for x64: 104, 24 and 144 bytes.
 - **Crashes:** a crash and a missing DLL both ended the program within 50 ms, without a message that waits for a click.
 
 ## Not tested
@@ -183,4 +230,17 @@ The header lists two kinds of programs that can still open a window on the user'
 - Programs that only allow one instance
 - Programs with their own window that start console programs
 
-Testing them could have opened windows there, so the review didn't.
+There may be more that the header doesn't list, because Windows or another program starts them, and not the hidden program itself:
+
+- Apps from the Microsoft Store and other packaged apps
+- Programs that are started through COM
+- Programs that ask for administrator rights
+
+Testing any of these could have opened windows there, so the review didn't.
+
+## Not worth doing
+
+These came up, but the review recommends against them:
+
+- **Following processes with a completion port instead of a list:** it's a lot more complicated, and the problem that it would solve never happened in the tests.
+- **Asking for fewer rights to the desktop than `GENERIC_ALL`:** `DESKTOP_CREATEWINDOW` alone works, but programs don't get this handle, so nothing would change for them.
