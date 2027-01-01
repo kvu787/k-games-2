@@ -1,137 +1,164 @@
-// Shows a bug in Windows: every desktop that is created and closed again leaves something behind in the window manager
-// (dwm.exe). It uses more memory, and needs more time for each image on the screen. After thousands of desktops, everything
-// on the screen stutters. Closing this app doesn't help. Only signing out does.
-//
-// Build it in the Developer PowerShell for Visual Studio:
-//     cl /std:c++20 /EHsc /W4 main.cpp
-//
-// Run it. Without a number, it only says what it does:
-//     .\main.exe 5     creates 5 x 1000 desktops
-//
-// Save your work first, and sign out afterwards. The more desktops there were, the more the screen stutters while windows
-// move, and it can stop completely for seconds.
+/*
+
+# Bug description
+
+After creating and destroying many desktops with CreateDesktopW/CloseDesktop, the system stutters
+significantly until Desktop Window Manager (dwm.exe) is manually restarted. This doesn't happen if
+another handle keeps the desktop open, because then the desktop is never destroyed.
+
+# Reproduction steps
+
+1. Open "Developer Command Prompt for VS".
+2. Build the app with `cl main.cpp`.
+3. Run the app with `.\main.exe`.
+4. Observe that opening/closing the Start Menu is laggy.
+5. In an admin Command Prompt, run `taskkill /f /im dwm.exe` to restart Desktop Window Manager.
+6. Observe that opening/closing the Start Menu is smooth again.
+
+# Expected output
+
+     0 desktops created and destroyed:  240.000 DwmFlush calls per second
+  1000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  2000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  3000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  4000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  5000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  6000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  7000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  8000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  9000 desktops created and destroyed:  240.000 DwmFlush calls per second
+
+# Actual output
+
+     0 desktops created and destroyed:  240.333 DwmFlush calls per second
+  1000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  2000 desktops created and destroyed:  239.333 DwmFlush calls per second
+  3000 desktops created and destroyed:  233.667 DwmFlush calls per second
+  4000 desktops created and destroyed:  167.000 DwmFlush calls per second
+  5000 desktops created and destroyed:  101.333 DwmFlush calls per second
+  6000 desktops created and destroyed:   56.667 DwmFlush calls per second
+  7000 desktops created and destroyed:   21.333 DwmFlush calls per second
+  8000 desktops created and destroyed:    0.299 DwmFlush calls per second
+  9000 desktops created and destroyed:    0.218 DwmFlush calls per second
+
+# Machine specs
+
+This was tested on a machine with:
+
+- Windows 11 Pro, version 26H2, build 26300.10251
+- Intel Core Ultra 9 275HX
+- NVIDIA GeForce RTX 5090 Laptop GPU, driver version 32.0.16.2147
+- 240 Hz display
+
+*/
 
 #include <windows.h>
-#include <winternl.h>
+
 #include <dwmapi.h>
-#include <intrin.h>
+#include <stdio.h>
+#include <stdlib.h>
 
-#include <cstdio>
-#include <cstdlib>
-#include <string_view>
-#include <vector>
+#pragma comment(lib, "user32.lib")
+#pragma comment(lib, "gdi32.lib")
+#pragma comment(lib, "ole32.lib")
+#pragma comment(lib, "dwmapi.lib")
 
-#pragma comment(lib, "user32")
-#pragma comment(lib, "ntdll")
-#pragma comment(lib, "dwmapi")
+constexpr UINT32 NUM_DESKTOPS_CREATED_AND_DESTROYED = 9000;
 
-constexpr int DESKTOPS_PER_ROUND = 1000;
-
-[[noreturn]] void fail(const char* what) {
-    printf("%s failed. Last error: %lu\n", what, GetLastError());
+[[noreturn]] void ExitWithError(LPCWSTR functionName, DWORD error)
+{
+    wprintf(L"%s failed: 0x%08lX\n", functionName, error);
     exit(1);
 }
 
-HDESK create_desktop() {
-    // Opens the desktop if it already exists.
-    HDESK desktop = CreateDesktopW(L"dwm-desktop-leak", nullptr, nullptr, 0, GENERIC_ALL, nullptr);
-    if (!desktop) fail("CreateDesktopW");
-    return desktop;
-}
-
-// This is all it takes. There's no window and no program on the desktop.
-void create_and_close_desktops() {
-    for (int i = 0; i < DESKTOPS_PER_ROUND; i++) {
-        if (!CloseDesktop(create_desktop())) fail("CloseDesktop");
-    }
-}
-
-struct Dwm {
-    ULONG64 cycles;
-    SIZE_T private_bytes;
-};
-
-// dwm.exe runs as another user, so OpenProcess fails without administrator rights. This works without them.
-Dwm read_dwm() {
-    static std::vector<BYTE> buffer(16 << 20);
-    if (NtQuerySystemInformation(SystemProcessInformation, buffer.data(), static_cast<ULONG>(buffer.size()), nullptr) < 0) {
-        fail("NtQuerySystemInformation");
-    }
-    DWORD session = 0;
-    ProcessIdToSessionId(GetCurrentProcessId(), &session);
-    for (const BYTE* entry = buffer.data();;) {
-        auto process = reinterpret_cast<const SYSTEM_PROCESS_INFORMATION*>(entry);
-        std::wstring_view name(process->ImageName.Buffer, process->ImageName.Length / sizeof(wchar_t));
-        if (name == L"dwm.exe" && process->SessionId == session) {
-            // The header doesn't name this field: LARGE_INTEGER CycleTime, 24 bytes after the start.
-            return {*reinterpret_cast<const ULONG64*>(entry + 24), process->PrivatePageCount};
-        }
-        if (process->NextEntryOffset == 0) fail("Finding dwm.exe");
-        entry += process->NextEntryOffset;
-    }
-}
-
-// The left-most monitor that isn't the primary one, or the primary one if there's no other.
-MONITORINFO find_monitor() {
-    MONITORINFO found = {sizeof(found)};
-    GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &found);
-    EnumDisplayMonitors(nullptr, nullptr, [](HMONITOR monitor, HDC, RECT*, LPARAM parameter) -> BOOL {
-        auto& found = *reinterpret_cast<MONITORINFO*>(parameter);
-        MONITORINFO info = {sizeof(info)};
-        GetMonitorInfoW(monitor, &info);
-        bool is_better = (found.dwFlags & MONITORINFOF_PRIMARY) || info.rcWork.left < found.rcWork.left;
-        if (!(info.dwFlags & MONITORINFOF_PRIMARY) && is_better) found = info;
-        return TRUE;
-    }, reinterpret_cast<LPARAM>(&found));
-    return found;
-}
-
-// Moves a small window for a few seconds, so that dwm has the same work to do in each image.
-void measure(const char* title) {
-    MONITORINFO monitor = find_monitor();
-    HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST, L"STATIC", nullptr, WS_POPUP | WS_VISIBLE,
-        monitor.rcWork.left, monitor.rcWork.top, 100, 100, nullptr, nullptr, nullptr, nullptr);
-    if (!window) fail("CreateWindowExW");
+void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
+{
     Sleep(1000);
 
-    Dwm before = read_dwm();
-    ULONG64 clock = __rdtsc(), start = GetTickCount64(), elapsed;
-    int images = 0;
-    for (; (elapsed = GetTickCount64() - start) < 3000; images++) {
-        MSG message;
-        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&message);
-        SetWindowPos(window, nullptr, monitor.rcWork.left + images % 500, monitor.rcWork.top, 0, 0,
-            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-        DwmFlush();  // Waits for the next image.
-    }
-    Dwm after = read_dwm();
-    double cores = static_cast<double>(after.cycles - before.cycles) / static_cast<double>(__rdtsc() - clock);
-    DestroyWindow(window);
+    int flushes = 0;
+    ULONGLONG elapsed = 0;
+    ULONGLONG startTime = GetTickCount64();
+    while (elapsed < 3000)
+    {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
 
-    printf("%-52s %7.1f MB %9.2f ms %11.0f\n", title, after.private_bytes / 1048576.0, cores * elapsed / images,
-        images * 1000.0 / elapsed);
+        if (!SetWindowPos(hwnd, nullptr, flushes % 500, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER))
+        {
+            ExitWithError(L"SetWindowPos", GetLastError());
+        }
+        HRESULT hr = DwmFlush();
+        if (FAILED(hr))
+        {
+            ExitWithError(L"DwmFlush", hr);
+        }
+        flushes++;
+        elapsed = GetTickCount64() - startTime;
+    }
+    double fps = flushes * 1000.0 / elapsed;
+
+    wprintf(L"%6u desktops created and destroyed: %8.3f DwmFlush calls per second\n", numOperations, fps);
 }
 
-int main(int argc, char** argv) {
-    if (argc < 2) {
-        printf("This creates and closes thousands of desktops, which slows down the screen until you sign out.\n"
-            "Save your work first. Then start it with a number: main.exe 5 creates 5 x %d desktops.\n", DESKTOPS_PER_ROUND);
-        return 0;
+void GenerateUniqueDesktopName(LPWSTR desktopName, size_t desktopNameSize)
+{
+    GUID guid;
+    HRESULT hr = CoCreateGuid(&guid);
+    if (FAILED(hr))
+    {
+        ExitWithError(L"CoCreateGuid", hr);
     }
-    int rounds = atoi(argv[1]);
-    printf("%-52s %10s %12s %11s\n", "", "dwm memory", "dwm / image", "images / s");
-    measure("Start");
 
-    // With one more handle, the desktop stays there the whole time. Then nothing is left behind.
-    HDESK open = create_desktop();
-    create_and_close_desktops();
-    CloseDesktop(open);
-    measure("Control: the same calls, but the desktop stays open");
-
-    for (int round = 1; round <= rounds; round++) {
-        create_and_close_desktops();
-        char title[64];
-        snprintf(title, sizeof(title), "%d desktops created and closed", round * DESKTOPS_PER_ROUND);
-        measure(title);
+    WCHAR guidString[39];
+    if (StringFromGUID2(guid, guidString, ARRAYSIZE(guidString)) == 0)
+    {
+        ExitWithError(L"StringFromGUID2", ERROR_INSUFFICIENT_BUFFER);
     }
+
+    swprintf_s(desktopName, desktopNameSize, L"TestDesktop-%s", guidString);
+}
+
+int wmain()
+{
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = DefWindowProcW;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.hbrBackground = CreateSolidBrush(RGB(255, 0, 255));
+    wc.lpszClassName = L"MagentaSquare";
+    RegisterClassW(&wc);
+
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, nullptr, WS_POPUP | WS_VISIBLE, 0, 0, 100, 100,
+                                nullptr, nullptr, wc.hInstance, nullptr);
+    if (hwnd == nullptr)
+    {
+        ExitWithError(L"CreateWindowExW", GetLastError());
+    }
+
+    for (UINT32 i = 0; i < NUM_DESKTOPS_CREATED_AND_DESTROYED; i++)
+    {
+        if (i % 1000 == 0)
+        {
+            PrintFlushesPerSecond(hwnd, i);
+        }
+
+        WCHAR desktopName[64];
+        GenerateUniqueDesktopName(desktopName, ARRAYSIZE(desktopName));
+        HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
+        if (hDesktop == nullptr)
+        {
+            ExitWithError(L"CreateDesktopW", GetLastError());
+        }
+        if (!CloseDesktop(hDesktop))
+        {
+            ExitWithError(L"CloseDesktop", GetLastError());
+        }
+    }
+    PrintFlushesPerSecond(hwnd, NUM_DESKTOPS_CREATED_AND_DESTROYED);
+
+    DestroyWindow(hwnd);
+    return 0;
 }

@@ -58,7 +58,8 @@ public sealed class HiddenProcess : IDisposable
     static readonly object startLock = new object();
 
     // Stays open until this PowerShell ends. Windows' window manager (dwm) keeps something of each desktop that disappears, and
-    // gets slower with it until the user signs out. After thousands of desktops, everything on the screen stuttered.
+    // gets slower with it until the user signs out or dwm restarts. After thousands of desktops, everything on the screen
+    // stuttered.
     static IntPtr desktop;
     static readonly string desktopName = "hidden_" + Process.GetCurrentProcess().Id;
 
