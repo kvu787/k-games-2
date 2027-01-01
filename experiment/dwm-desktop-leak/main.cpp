@@ -1,25 +1,54 @@
-// Windows bug: every desktop that is created and closed leaves something behind in dwm.exe, which makes it slower.
-// After thousands of desktops, the whole screen stutters, even after this app has ended.
-//
-// Run this in the Developer PowerShell for Visual Studio. Save your work first:
-//     cl main.cpp
-//     .\main.exe
-//
-// Output on Windows 11 build 26300.10251, with an Intel Core Ultra 9 275HX, an NVIDIA GeForce RTX 5090 Laptop GPU and a
-// 240 Hz monitor:
-//        0 desktops: 240 frames per second
-//     1000 desktops: 240 frames per second
-//     2000 desktops: 240 frames per second
-//     3000 desktops: 239 frames per second
-//     4000 desktops: 163 frames per second
-//     5000 desktops: 100 frames per second
-//     6000 desktops:  59 frames per second
-//     7000 desktops:  10 frames per second
-//
-// To fix the screen afterwards, sign out, or run this as an administrator:
-//     taskkill /f /im dwm.exe
-//
-// Nothing is left behind if another handle keeps the desktop open the whole time.
+/*
+
+# Bug description
+
+After creating and destroying many desktops with CreateDesktopW/CloseDesktop, the system stutters
+significantly until Desktop Window Manager (dwm.exe) is manually restarted.
+
+# Reproduction steps
+
+1. Open "Developer Command Prompt for VS".
+2. Build the app with `cl main.cpp`.
+3. Run the app with `.\main.exe`.
+4. Observe that opening/closing the Start Menu is laggy.
+5. Restart dwm.exe with `taskkill /f /im dwm.exe`.
+6. Observe that opening/closing the Start Menu is smooth again.
+
+# Expected output
+
+     0 desktops created and destroyed: 240 frames per second
+  1000 desktops created and destroyed: 240 frames per second
+  2000 desktops created and destroyed: 240 frames per second
+  3000 desktops created and destroyed: 240 frames per second
+  4000 desktops created and destroyed: 240 frames per second
+  5000 desktops created and destroyed: 240 frames per second
+  6000 desktops created and destroyed: 240 frames per second
+  7000 desktops created and destroyed: 240 frames per second
+  8000 desktops created and destroyed: 240 frames per second
+  9000 desktops created and destroyed: 240 frames per second
+
+# Actual output
+
+     0 desktops created and destroyed: 240 frames per second
+  1000 desktops created and destroyed: 239 frames per second
+  2000 desktops created and destroyed: 239 frames per second
+  3000 desktops created and destroyed: 236 frames per second
+  4000 desktops created and destroyed: 232 frames per second
+  5000 desktops created and destroyed: 169 frames per second
+  6000 desktops created and destroyed:  98 frames per second
+  7000 desktops created and destroyed:  24 frames per second
+  8000 desktops created and destroyed:   0 frames per second
+  9000 desktops created and destroyed:   0 frames per second
+
+# Machine specs
+
+This was tested a machine with:
+
+- Windows 11 build 26300.10251
+- Intel Core Ultra 9 275HX
+- NVIDIA GeForce RTX 5090 Laptop GPU
+
+*/
 
 #include <windows.h>
 
@@ -29,6 +58,8 @@
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "dwmapi.lib")
+
+constexpr UINT32 NUM_DESKTOPS = 9000;
 
 // Moves the window for 3 seconds. DWM has to draw a new frame each time.
 int MeasureFramesPerSecond(HWND hwnd)
@@ -70,14 +101,13 @@ int wmain()
         return 1;
     }
 
-    for (int i = 0; i <= 7000; i++)
+    for (int i = 0; i <= NUM_DESKTOPS; i++)
     {
         if (i % 1000 == 0)
         {
-            wprintf(L"%4d desktops: %3d frames per second\n", i, MeasureFramesPerSecond(hwnd));
+            wprintf(L"%6d desktops created and destroyed: %3d frames per second\n", i, MeasureFramesPerSecond(hwnd));
         }
 
-        // This is the bug. There's no window and no program on the desktop.
         HDESK hDesktop = CreateDesktopW(L"Leak", nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
         if (hDesktop == nullptr)
         {
