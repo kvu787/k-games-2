@@ -26,7 +26,7 @@ You must ignore everything under:
       - Always create a proper branch.
       - Create a name that is human-readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
 
-## Disruptive workflows
+## Non-disruptive workflow
 
 Assume the user is actively using the PC at all times.
 
