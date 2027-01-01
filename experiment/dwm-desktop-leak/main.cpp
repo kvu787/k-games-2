@@ -5,6 +5,15 @@
 //     cl main.cpp
 //     .\main.exe
 //
+// Every second line of the output on Windows 11 build 26300.10251, with an Intel Core Ultra 9 275HX, an NVIDIA GeForce
+// RTX 5090 Laptop GPU and a 240 Hz monitor:
+//         0 desktops: 240 frames per second
+//      2000 desktops: 240 frames per second
+//      4000 desktops: 163 frames per second
+//      6000 desktops:  59 frames per second
+//      8000 desktops:   0 frames per second
+//     10000 desktops:   0 frames per second
+//
 // To fix the screen afterwards, sign out, or run this as an administrator:
 //     taskkill /f /im dwm.exe
 //
