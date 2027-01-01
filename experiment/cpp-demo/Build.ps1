@@ -76,7 +76,7 @@ try {
     }
 
     if ($Test) {
-        Import-Module (Join-Path $PSScriptRoot '..\..\tool\HiddenDesktop\HiddenDesktop.psm1') -Force
+        Import-Module (Join-Path $PSScriptRoot '..\HiddenDesktop\HiddenDesktop.psm1') -Force
         $buildDirectory = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration"
         $results = @(
             Invoke-Test UVSphereGeometry UVSphereTests
