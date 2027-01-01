@@ -12,40 +12,40 @@ another handle keeps the desktop open, because then the desktop is never destroy
 2. Build the app with `cl main.cpp`.
 3. Run the app with `.\main.exe`.
 4. Observe that opening/closing the Start Menu is laggy.
-5. Restart dwm.exe with `taskkill /f /im dwm.exe`.
+5. In an admin Command Prompt, run `taskkill /f /im dwm.exe` to restart Desktop Window Manager.
 6. Observe that opening/closing the Start Menu is smooth again.
 
 # Expected output
 
-     0 desktops created and destroyed:  240.00 DwmFlush calls per second
-  1000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  2000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  3000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  4000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  5000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  6000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  7000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  8000 desktops created and destroyed:  240.00 DwmFlush calls per second
-  9000 desktops created and destroyed:  240.00 DwmFlush calls per second
+     0 desktops created and destroyed:  240.000 DwmFlush calls per second
+  1000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  2000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  3000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  4000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  5000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  6000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  7000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  8000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  9000 desktops created and destroyed:  240.000 DwmFlush calls per second
 
 # Actual output
 
-     0 desktops created and destroyed:  240.67 DwmFlush calls per second
-  1000 desktops created and destroyed:  239.67 DwmFlush calls per second
-  2000 desktops created and destroyed:  239.00 DwmFlush calls per second
-  3000 desktops created and destroyed:  238.67 DwmFlush calls per second
-  4000 desktops created and destroyed:  222.33 DwmFlush calls per second
-  5000 desktops created and destroyed:  148.67 DwmFlush calls per second
-  6000 desktops created and destroyed:   86.33 DwmFlush calls per second
-  7000 desktops created and destroyed:   31.67 DwmFlush calls per second
-  8000 desktops created and destroyed:    0.31 DwmFlush calls per second
-  9000 desktops created and destroyed:    0.27 DwmFlush calls per second
+     0 desktops created and destroyed:  239.667 DwmFlush calls per second
+  1000 desktops created and destroyed:  239.333 DwmFlush calls per second
+  2000 desktops created and destroyed:  239.000 DwmFlush calls per second
+  3000 desktops created and destroyed:  239.667 DwmFlush calls per second
+  4000 desktops created and destroyed:  180.000 DwmFlush calls per second
+  5000 desktops created and destroyed:   98.000 DwmFlush calls per second
+  6000 desktops created and destroyed:   58.000 DwmFlush calls per second
+  7000 desktops created and destroyed:   16.333 DwmFlush calls per second
+  8000 desktops created and destroyed:    0.268 DwmFlush calls per second
+  9000 desktops created and destroyed:    0.210 DwmFlush calls per second
 
 # Machine specs
 
 This was tested on a machine with:
 
-- Windows 11 build 26300.10251
+- Windows 11 Pro, version 26H2, build 26300.10251
 - Intel Core Ultra 9 275HX
 - NVIDIA GeForce RTX 5090 Laptop GPU, driver version 32.0.16.2147
 - 240 Hz display
@@ -62,7 +62,7 @@ This was tested on a machine with:
 #pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "dwmapi.lib")
 
-constexpr UINT32 NUM_DESKTOPS = 9000;
+constexpr UINT32 NUM_DESKTOPS_CREATED_AND_DESTROYED = 9000;
 
 [[noreturn]] void ExitWithError(LPCWSTR functionName, DWORD error)
 {
@@ -97,7 +97,7 @@ void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
     }
     double fps = flushes * 1000.0 / elapsed;
 
-    wprintf(L"%6u desktops created and destroyed: %7.2f DwmFlush calls per second\n", numOperations, fps);
+    wprintf(L"%6u desktops created and destroyed: %8.3f DwmFlush calls per second\n", numOperations, fps);
 }
 
 int wmain()
@@ -120,7 +120,7 @@ int wmain()
     WCHAR desktopName[32];
     swprintf_s(desktopName, L"TestDesktop-%lu", GetCurrentProcessId());
 
-    for (UINT32 i = 0; i < NUM_DESKTOPS; i++)
+    for (UINT32 i = 0; i < NUM_DESKTOPS_CREATED_AND_DESTROYED; i++)
     {
         if (i % 1000 == 0)
         {
@@ -136,7 +136,7 @@ int wmain()
             ExitWithError(L"CloseDesktop", GetLastError());
         }
     }
-    PrintFlushesPerSecond(hwnd, NUM_DESKTOPS);
+    PrintFlushesPerSecond(hwnd, NUM_DESKTOPS_CREATED_AND_DESTROYED);
 
     DestroyWindow(hwnd);
     return 0;
