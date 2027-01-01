@@ -1,3 +1,18 @@
+# WIP non-disruptive agent rules
+
+While an agent working, it should assume one of the following mutually exclusive profiles:
+1. A human user is actively using the PC
+2.
+
+Is a human user is actively using the PC?
+Is the machine unlocked?
+Will the PC transition from locked to unlocked or unlocked to locked?
+Will the machine turn off or go to sleep?
+
+To be non-disruptive, while an agent is doing its work, if the agent launches a gui program, it should ensure that
+1. The user's mouse/keyboard/gamepad input can't affect the agent's programs through their guis
+2. The agent's work doesn't affect the user's desktop focus, taskbar state, etc.
+
 # Input model
 
 Input readings
