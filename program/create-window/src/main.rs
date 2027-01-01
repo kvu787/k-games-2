@@ -6,8 +6,6 @@ extern crate windows_core as wincore;
 
 use std::ptr::null_mut as NULL;
 
-use k;
-
 const APP_NAME: wincore::PCWSTR = wincore::w!("create-window");
 
 /*
