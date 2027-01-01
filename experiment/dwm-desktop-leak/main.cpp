@@ -42,11 +42,12 @@ significantly until Desktop Window Manager (dwm.exe) is manually restarted.
 
 # Machine specs
 
-This was tested a machine with:
+This was tested on a machine with:
 
 - Windows 11 build 26300.10251
 - Intel Core Ultra 9 275HX
-- NVIDIA GeForce RTX 5090 Laptop GPU
+- NVIDIA GeForce RTX 5090 Laptop GPU, driver version 32.0.16.2147
+- 240 Hz display
 
 */
 
