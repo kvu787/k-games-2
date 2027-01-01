@@ -16,6 +16,20 @@ To be non-disruptive, while an agent is doing its work, if the agent launches a 
 If you (the agent) want to use anything that creates a window, you must pause, explain to the user
 what you want to do, and wait for the user's response.
 
+If you (the agent) want to do anything that may send input
+
+If you (the agent) want to do anything that may take the user's window focus
+
+The agent must be careful not to disrupt the human user's active usage of the PC. However, the
+agent must not avoid a good workflow simply because it risks disrupting user. So, if an agent
+determines that the optimal workflow may involve disrupting user, the must agent must pause,
+explain to the user what it wants to do, and wait for the user's response.
+
+Things that disrupt the user include but are not limited to:
+1. Creating a window
+2. Takes the user's window focus
+3. Generating mouse/keyboard/gamepad input
+
 # Input model
 
 Input readings

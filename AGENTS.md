@@ -2,7 +2,10 @@
 
 ## Ignore
 
-You must ignore everything under `documentation\human`.
+You must ignore everything under:
+
+- `documentation\human\`
+- `experiment\`
 
 ## Git
 
@@ -23,40 +26,52 @@ You must ignore everything under `documentation\human`.
       - Always create a proper branch.
       - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
 
-## Programs that open windows
+## Disruptive workflows
 
-Agents have frozen the Windows taskbar twice by opening several Blender windows on the user's desktop. So when you test something:
+Assume the user is actively using the PC at all times.
 
-- If it works without a window, don't open one. For example, run Blender with `--background`.
-- If it needs a window, open it on a hidden desktop with `Invoke-OnHiddenDesktop` from `tool\HiddenDesktop\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
-  - Programs that only allow one instance, such as VS Code or a browser, if the user already has one open. Start them with their own profile folder or an option for a new instance. If there's no such option, ask first.
-  - Programs that start a console program in a new console. Windows can open a terminal for it. Most programs with a window always do that, and others do it for example with `Start-Process`. Blender is fine.
-- Only have one window open at a time.
-- Don't use the hidden desktop from hundreds of PowerShells, for example in a loop. Each one makes the user's screen a bit slower until they sign out. One PowerShell can start as many programs as it wants.
-- If it has to be on the user's own desktop, ask first. Afterwards, compare the taskbar's clock with the real time. A frozen taskbar still counts as responding, so the clock is the only reliable sign.
+The agent must avoid disrupting the user's use of the PC without explicit permission.
 
-This is how to run a program on the hidden desktop:
+However, the potential for disruption must not discourage the agent from pursuing an otherwise
+preferable workflow. In particular, the agent must not skip or compromise testing, verification,
+debugging, or other useful work simply to avoid requesting permission.
 
-```powershell
-Import-Module .\tool\HiddenDesktop\HiddenDesktop.psm1
-Invoke-OnHiddenDesktop -FilePath $program -ArgumentList 'first', 'second' -Seconds 10
-```
+When an equally effective, non-disruptive workflow is available, prefer it.
 
-- If the program ends in that time, this returns its exit code. Otherwise, it saves a picture of the largest window, returns the titles of all windows, and ends the program.
-- Look at the picture. If there's more than one window, a smaller one can be an error message that the program waits for.
-- Pictures of programs that use OpenGL are empty. Blender does that by default, so start it with `--gpu-backend vulkan`. If you need to see what it draws with OpenGL, let it save the picture itself with `bpy.ops.screen.screenshot`.
-- To press keys or to run several programs at once, use `Start-OnHiddenDesktop`. `Get-Help Start-OnHiddenDesktop -Full` explains it, and says what's different there. Its programs end together with the PowerShell that started them, so do everything with them in the same command.
+When a preferred workflow involves potentially disruptive actions, the agent must:
 
-Any window that you open on the user's own desktop, for whatever reason, must be on the left-most monitor that isn't the primary one. This finds it:
+1. Pause before performing those actions.
+2. Explain what it intends to do, why it is beneficial, how it may disrupt the user, and
+   approximately how long it will take.
+3. Request and receive explicit permission before proceeding.
 
-```powershell
-Add-Type -AssemblyName System.Windows.Forms
-[Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Sort-Object { $_.Bounds.X } | Select-Object -First 1
-```
+Permission may cover a clearly defined sequence of actions. The agent must request additional
+permission if the scope of the disruption materially changes.
 
-- Look it up every time, because the monitors can change.
-- Make the window open there, instead of moving it there afterwards.
-- If there's no such monitor, or the program can't open there, don't open it. Tell the user why and ask what to do.
+The agent may continue independent, non-disruptive work while awaiting permission.
+
+After completing an approved disruptive workflow, promptly restore any temporary changes to the
+user's environment.
+
+### Potentially disruptive actions
+
+These include, but are not limited to:
+
+- Creating or displaying visible windows, even temporarily.
+- Changing window focus, foreground order, position, or size.
+- Generating synthetic mouse, keyboard, or gamepad input.
+- Moving, hiding, capturing, or confining the mouse cursor.
+- Intercepting or interfering with the user's physical input.
+- Entering fullscreen mode or changing display settings.
+- Playing audible sound or triggering controller vibration.
+- Modifying the system clipboard.
+- Temporarily changing system-wide settings.
+- Consuming enough CPU, GPU, memory, or disk resources to materially degrade system responsiveness.
+
+These rules apply equally to direct actions and indirect side effects of commands, scripts,
+applications, automated tests, and other tools invoked by the agent.
+
+When reasonably uncertain whether an action will be disruptive, treat it as potentially disruptive.
 
 # For agents and humans
 
