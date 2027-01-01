@@ -86,7 +86,10 @@ void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
             DispatchMessageW(&msg);
         }
 
-        SetWindowPos(hwnd, nullptr, flushes % 500, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        if (!SetWindowPos(hwnd, nullptr, flushes % 500, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER))
+        {
+            ExitWithError(L"SetWindowPos", GetLastError());
+        }
         HRESULT hr = DwmFlush();
         if (FAILED(hr))
         {
