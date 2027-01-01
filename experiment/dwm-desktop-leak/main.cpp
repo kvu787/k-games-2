@@ -55,6 +55,7 @@ This was tested on a machine with:
 
 #include <dwmapi.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
@@ -62,14 +63,23 @@ This was tested on a machine with:
 
 constexpr UINT32 NUM_DESKTOPS = 9000;
 
-// Moves the window for 3 seconds. DWM has to draw a new frame each time.
-int MeasureFramesPerSecond(HWND hwnd)
+// Prints the error and ends the app.
+[[noreturn]] void ExitWithError(LPCWSTR functionName, DWORD error)
+{
+    wprintf(L"%s failed: 0x%08lX\n", functionName, error);
+    exit(1);
+}
+
+// Moves the window for at least 3 seconds, so that DWM has to draw new frames. DwmFlush blocks until the next present,
+// so this normally returns the refresh rate of the display.
+double MeasureFlushesPerSecond(HWND hwnd)
 {
     Sleep(1000);
 
-    int frames = 0;
+    int flushes = 0;
+    ULONGLONG elapsed = 0;
     ULONGLONG startTime = GetTickCount64();
-    while (GetTickCount64() - startTime < 3000)
+    while (elapsed < 3000)
     {
         MSG msg;
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
@@ -78,11 +88,51 @@ int MeasureFramesPerSecond(HWND hwnd)
             DispatchMessageW(&msg);
         }
 
-        SetWindowPos(hwnd, nullptr, frames % 500, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
-        DwmFlush(); // Waits for the next frame.
-        frames++;
+        SetWindowPos(hwnd, nullptr, flushes % 500, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        HRESULT hr = DwmFlush();
+        if (FAILED(hr))
+        {
+            ExitWithError(L"DwmFlush", hr);
+        }
+        flushes++;
+        elapsed = GetTickCount64() - startTime;
     }
-    return frames / 3;
+    return flushes * 1000.0 / elapsed;
+}
+
+HDESK CreateTestDesktop(LPCWSTR desktopName)
+{
+    HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
+    if (hDesktop == nullptr)
+    {
+        ExitWithError(L"CreateDesktopW", GetLastError());
+    }
+    return hDesktop;
+}
+
+void CloseTestDesktop(HDESK hDesktop)
+{
+    if (!CloseDesktop(hDesktop))
+    {
+        ExitWithError(L"CloseDesktop", GetLastError());
+    }
+}
+
+void RunTest(HWND hwnd, LPCWSTR desktopName)
+{
+    for (UINT32 i = 0;; i++)
+    {
+        if (i % 1000 == 0)
+        {
+            wprintf(L"%6u x CreateDesktopW + CloseDesktop: %5.1f DwmFlush calls per second\n", i,
+                    MeasureFlushesPerSecond(hwnd));
+        }
+        if (i == NUM_DESKTOPS)
+        {
+            return;
+        }
+        CloseTestDesktop(CreateTestDesktop(desktopName));
+    }
 }
 
 int wmain()
@@ -98,25 +148,20 @@ int wmain()
                                 nullptr, nullptr, wc.hInstance, nullptr);
     if (hwnd == nullptr)
     {
-        wprintf(L"CreateWindowExW failed: %lu\n", GetLastError());
-        return 1;
+        ExitWithError(L"CreateWindowExW", GetLastError());
     }
 
-    for (int i = 0; i <= NUM_DESKTOPS; i++)
-    {
-        if (i % 1000 == 0)
-        {
-            wprintf(L"%6d desktops created and destroyed: %3d frames per second\n", i, MeasureFramesPerSecond(hwnd));
-        }
+    // No other process uses this name, so no other process can keep the desktop open.
+    WCHAR desktopName[32];
+    swprintf_s(desktopName, L"TestDesktop-%lu", GetCurrentProcessId());
 
-        HDESK hDesktop = CreateDesktopW(L"Leak", nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
-        if (hDesktop == nullptr)
-        {
-            wprintf(L"CreateDesktopW failed: %lu\n", GetLastError());
-            return 1;
-        }
-        CloseDesktop(hDesktop);
-    }
+    wprintf(L"Control: another handle keeps the desktop open, so the calls only open and close it\n");
+    HDESK hDesktop = CreateTestDesktop(desktopName);
+    RunTest(hwnd, desktopName);
+    CloseTestDesktop(hDesktop);
+
+    wprintf(L"\nBug: the calls create and destroy a desktop each time\n");
+    RunTest(hwnd, desktopName);
 
     DestroyWindow(hwnd);
     return 0;
