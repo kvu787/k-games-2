@@ -7,6 +7,7 @@
 //
 // Run it. Without a number, it only says what it does:
 //     .\main.exe 5     creates 5 x 1000 desktops
+//     .\main.exe 0     creates none, and only measures dwm
 //
 // Save your work first, and sign out afterwards. The more desktops there were, the more the screen stutters while windows
 // move, and it can stop completely for seconds.
@@ -120,7 +121,8 @@ int main(int argc, char** argv) {
     }
     int rounds = atoi(argv[1]);
     printf("%-52s %10s %12s %11s\n", "", "dwm memory", "dwm / image", "images / s");
-    measure("Start");
+    measure(rounds == 0 ? "Now" : "Start");
+    if (rounds == 0) return 0;
 
     // With one more handle, the desktop stays there the whole time. Then nothing is left behind.
     HDESK open = create_desktop();
