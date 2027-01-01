@@ -2,8 +2,8 @@
 
 This is a review from 2026-12-31, and what was done about it. It covers:
 
-- The module: [HiddenDesktop.psm1](../PowerShell/HiddenDesktop.psm1) and [HiddenProcess.cs](../PowerShell/HiddenProcess.cs)
-- Its tests: [Test-HiddenDesktop.ps1](../PowerShell/Test-HiddenDesktop.ps1)
+- The module: [HiddenDesktop.psm1](../tool/HiddenDesktop/HiddenDesktop.psm1) and [HiddenProcess.cs](../tool/HiddenDesktop/HiddenProcess.cs)
+- Its tests: [Test-HiddenDesktop.ps1](../tool/HiddenDesktop/Test-HiddenDesktop.ps1)
 - The only script that uses it: [Test.ps1](../experiment/blender/k_games/Test.ps1), which tests the Blender add-on
 - What agents read about it: the help, and "Programs that open windows" in [AGENTS.md](../AGENTS.md)
 - The app that shows the problem with `dwm`: [main.cpp](../experiment/dwm-desktop-leak/main.cpp)

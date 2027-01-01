@@ -28,7 +28,7 @@ You must ignore everything under `documentation\human`.
 Agents have frozen the Windows taskbar twice by opening several Blender windows on the user's desktop. So when you test something:
 
 - If it works without a window, don't open one. For example, run Blender with `--background`.
-- If it needs a window, open it on a hidden desktop with `Invoke-OnHiddenDesktop` from `PowerShell\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
+- If it needs a window, open it on a hidden desktop with `Invoke-OnHiddenDesktop` from `tool\HiddenDesktop\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
   - Programs that only allow one instance, such as VS Code or a browser, if the user already has one open. Start them with their own profile folder or an option for a new instance. If there's no such option, ask first.
   - Programs that start a console program in a new console. Windows can open a terminal for it. Most programs with a window always do that, and others do it for example with `Start-Process`. Blender is fine.
 - Only have one window open at a time.
@@ -38,7 +38,7 @@ Agents have frozen the Windows taskbar twice by opening several Blender windows 
 This is how to run a program on the hidden desktop:
 
 ```powershell
-Import-Module .\PowerShell\HiddenDesktop.psm1
+Import-Module .\tool\HiddenDesktop\HiddenDesktop.psm1
 Invoke-OnHiddenDesktop -FilePath $program -ArgumentList 'first', 'second' -Seconds 10
 ```
 
