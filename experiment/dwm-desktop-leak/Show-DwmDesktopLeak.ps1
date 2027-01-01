@@ -14,15 +14,16 @@ It creates and closes thousands of empty desktops. After each round, it moves a 
 
 As a control, it first makes the same calls while another handle keeps the desktop open. Then nothing should be left behind.
 
-Save your work first. The screen can stutter a lot afterwards, even when this has ended. Signing out fixes that.
+Save your work first. The screen can stutter a lot afterwards, even when this has ended. Signing out fixes that,
+and so does -RestartDwm.
 
 .PARAMETER Rounds
 How many times to create and close 1000 desktops. With 0, this creates none and only measures dwm.
 
 .PARAMETER RestartDwm
-Ends dwm.exe afterwards, and measures the new one that Windows starts. This shows whether that's enough to fix the screen
-without signing out. Windows asks for administrator rights, and the screen turns black for a moment. Some programs might not
-draw correctly afterwards, and Windows might end the session if dwm fails to start again.
+Ends dwm.exe afterwards, and measures the new one that Windows starts. This fixes the screen without signing
+out. Windows asks for administrator rights, and the screen turns black for a moment. Some programs might not draw correctly
+afterwards, and Windows might end the session if dwm fails to start again.
 
 .EXAMPLE
 .\Show-DwmDesktopLeak.ps1
@@ -30,11 +31,11 @@ Creates and closes 5 x 1000 desktops.
 
 .EXAMPLE
 .\Show-DwmDesktopLeak.ps1 -RestartDwm
-Does the same, and then tries to fix the screen.
+Does the same, and then fixes the screen.
 
 .EXAMPLE
 .\Show-DwmDesktopLeak.ps1 -Rounds 0 -RestartDwm
-Creates no desktops, and only tries to fix the screen.
+Creates no desktops, and only fixes the screen.
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
 param(
@@ -57,7 +58,9 @@ function Get-DwmId {
 }
 
 $plan = @(
-    if ($Rounds) { "This creates and closes $Rounds x 1000 desktops, which slows down the screen until you sign out." }
+    if ($Rounds) {
+        "This creates and closes $Rounds x 1000 desktops, which slows down the screen until you sign out or restart dwm."
+    }
     if ($RestartDwm) {
         'This ends dwm.exe, so the screen turns black for a moment.'
         'Windows might end the session if dwm fails to start again.'
@@ -103,5 +106,5 @@ if ($RestartDwm) {
     Invoke-Main 0
 }
 elseif ($Rounds) {
-    "`nSign out to get back to a good state. To try it without that: .\Show-DwmDesktopLeak.ps1 -Rounds 0 -RestartDwm"
+    "`nTo get back to a good state, sign out or run this: .\Show-DwmDesktopLeak.ps1 -Rounds 0 -RestartDwm"
 }

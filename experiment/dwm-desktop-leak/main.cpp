@@ -1,6 +1,8 @@
 // Shows a bug in Windows: every desktop that is created and closed again leaves something behind in the window manager
 // (dwm.exe). It uses more memory, and needs more time for each image on the screen. After thousands of desktops, everything
-// on the screen stutters. Closing this app doesn't help. Only signing out does.
+// on the screen stutters. Closing this app doesn't help. Signing out does, and so does this as an administrator. Windows starts
+// dwm.exe again by itself, and the other programs stay open:
+//     taskkill /f /im dwm.exe
 //
 // Show-DwmDesktopLeak.ps1 builds it and runs it. To do that yourself, build it in the Developer PowerShell for Visual Studio:
 //     cl /std:c++20 /EHsc /W4 main.cpp
@@ -9,8 +11,8 @@
 //     .\main.exe 5     creates 5 x 1000 desktops
 //     .\main.exe 0     creates none, and only measures dwm
 //
-// Save your work first, and sign out afterwards. The more desktops there were, the more the screen stutters while windows
-// move, and it can stop completely for seconds.
+// Save your work first, and do one of these afterwards. The more desktops there were, the more the screen stutters while
+// windows move, and it can stop completely for seconds.
 
 #include <windows.h>
 #include <winternl.h>
@@ -115,7 +117,7 @@ void measure(const char* title) {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        printf("This creates and closes thousands of desktops, which slows down the screen until you sign out.\n"
+        printf("This creates and closes thousands of desktops, which slows down the screen until you sign out or restart dwm.\n"
             "Save your work first. Then start it with a number: main.exe 5 creates 5 x %d desktops.\n", DESKTOPS_PER_ROUND);
         return 0;
     }
