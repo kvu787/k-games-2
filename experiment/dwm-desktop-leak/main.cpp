@@ -2,7 +2,7 @@
 // (dwm.exe). It uses more memory, and needs more time for each image on the screen. After thousands of desktops, everything
 // on the screen stutters. Closing this app doesn't help. Only signing out does.
 //
-// Build it in the Developer PowerShell for Visual Studio:
+// Show-DwmDesktopLeak.ps1 builds it and runs it. To do that yourself, build it in the Developer PowerShell for Visual Studio:
 //     cl /std:c++20 /EHsc /W4 main.cpp
 //
 // Run it. Without a number, it only says what it does:
