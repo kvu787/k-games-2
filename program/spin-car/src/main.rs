@@ -11,11 +11,11 @@ mod settings;
 
 use std::ptr::null_mut as NULL;
 
-use crate::error::Error;
 use crate::render::renderer::Renderer;
 
 fn main() {
-    let settings = settings::load().unwrap_or_else(|error: Error| panic!("{error}"));
+    let settings: settings::Settings = serde_json::from_str(include_str!("../Assets/Settings.json")).expect("Failed to parse settings.json");
+    settings.validate().expect("Failed to validate settings.json");
 
     // The only window: always borderless fullscreen on the primary display.
     let window: winapi::HWND = k::windows::create_window(wincore::w!("spin-car"), Some(window_procedure));
