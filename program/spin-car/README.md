@@ -19,10 +19,7 @@ and checks the car's transform every frame.
 
 It always opens in borderless fullscreen on the primary display, with VSync off.
 
-| Key   | Action                                                   |
-| ----- | -------------------------------------------------------- |
-| `S`   | Keeps the car in the middle, facing +X, or lets it move  |
-| `Esc` | Quits                                                    |
+Press `Esc` to exit the program.
 
 Each run writes `Application.log` to a new folder in `MyLogOutput` next to the exe. If it can't, it
 runs without a log.

@@ -26,7 +26,6 @@ fn main() {
     let mut renderer = Renderer::new(window, 3840, 2160, &settings)
         .unwrap_or_else(|error| panic!("{error}"));
 
-    let mut car_is_stationary = false;
     loop {
         // Checked before handling messages, so that input is handled right before a frame is drawn.
         let ready = renderer
@@ -40,12 +39,8 @@ fn main() {
         .as_bool()
         {
             let is_repeat = message.lParam & (1 << 30) != 0;
-            if message.message == winapi::WM_KEYDOWN as u32 && !is_repeat {
-                if message.wParam == winapi::VK_ESCAPE as usize {
-                    let _ = unsafe { winapi::DestroyWindow(window) };
-                } else if message.wParam == usize::from(b'S') {
-                    car_is_stationary = !car_is_stationary;
-                }
+            if (message.message == (winapi::WM_KEYDOWN as u32)) && (!is_repeat) && (message.wParam == (winapi::VK_ESCAPE as usize)) {
+                let _ = unsafe { winapi::DestroyWindow(window) };
             }
             unsafe {
                 let _ = winapi::TranslateMessage(&message);
@@ -70,7 +65,7 @@ fn main() {
             };
         } else if ready {
             renderer
-                .render(car_is_stationary)
+                .render()
                 .unwrap_or_else(|error| panic!("{error}"));
         } else {
             // Polls instead of sleeping, which reacts soonest, at the cost of a CPU core.

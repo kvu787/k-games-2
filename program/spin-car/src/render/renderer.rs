@@ -213,9 +213,9 @@ impl Renderer {
     }
 
     // Only call this once `is_ready`.
-    pub fn render(&mut self, car_is_stationary: bool) -> Result<()> {
+    pub fn render(&mut self) -> Result<()> {
         let back_buffer_index = unsafe { self.swap_chain.GetCurrentBackBufferIndex() } as usize;
-        let (car_x, car_angle) = self.car_position_and_angle(car_is_stationary);
+        let (car_x, car_angle) = self.car_position_and_angle();
         let car_world = Matrix::scaling(0.25)
             * Matrix::rotation_y(car_angle)
             * Matrix::translation([car_x, 0.0, 0.0]);
@@ -324,12 +324,7 @@ impl Renderer {
     }
 
     // X and the angle around Y, in radians.
-    fn car_position_and_angle(&self, stationary: bool) -> (f32, f32) {
-        if stationary {
-            // The mesh faces +Z. Facing +X puts the headlights at the lower right.
-            return (0.0, std::f32::consts::FRAC_PI_2);
-        }
-
+    fn car_position_and_angle(&self) -> (f32, f32) {
         const MOVEMENT_SPEED: f64 = 8.0;
         const TRAVEL_DISTANCE: f64 = 7.0;
         const ROTATION_SPEED: f64 = std::f64::consts::FRAC_PI_2;
