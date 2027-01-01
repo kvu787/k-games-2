@@ -14,8 +14,32 @@ use std::ptr::null_mut as NULL;
 use crate::render::renderer::Renderer;
 
 fn main() {
-    let settings: settings::Settings = serde_json::from_str(include_str!("../Assets/Settings.json")).expect("Failed to parse settings.json");
-    settings.validate().expect("Failed to validate settings.json");
+    let settings: settings::Settings = {
+        // Verbose C-style version:
+        let result: serde_json::Result::<settings::Settings> = serde_json::from_str::<settings::Settings>(include_str!("../Assets/Settings.json"));
+        if result.is_err() {
+            panic!("Failed to parse settings.json: {}", result.err().unwrap());
+        }
+        let settings: settings::Settings = result.unwrap();
+        let result: std::result::Result<(), String> = settings.validate();
+        if result.is_err() {
+            panic!("Failed to validate settings.json: {}", result.err().unwrap());
+        }
+
+        /*
+        // Concise idiomatic Rust version, uses Debug format:
+        let settings: settings::Settings = serde_json::from_str(include_str!("../Assets/Settings.json")).expect("Failed to parse settings.json");
+        settings.validate().expect("Failed to validate settings.json");
+        */
+
+        /*
+        // Concise idiomatic Rust version 2, uses Display format:
+        let settings: settings::Settings = serde_json::from_str(include_str!("../Assets/Settings.json")).unwrap_or_else(|error| panic!("Failed to parse settings.json: {error}"));
+        settings.validate().unwrap_or_else(|error| panic!("Failed to validate settings.json: {error}"));
+        */
+
+        settings
+    };
 
     // The only window: always borderless fullscreen on the primary display.
     let window: winapi::HWND = k::windows::create_window(wincore::w!("spin-car"), Some(window_procedure));
