@@ -13,6 +13,9 @@ To be non-disruptive, while an agent is doing its work, if the agent launches a 
 1. The user's mouse/keyboard/gamepad input can't affect the agent's programs through their guis
 2. The agent's work doesn't affect the user's desktop focus, taskbar state, etc.
 
+If you (the agent) want to use anything that creates a window, you must pause, explain to the user
+what you want to do, and wait for the user's response.
+
 # Input model
 
 Input readings
