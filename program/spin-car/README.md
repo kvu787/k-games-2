@@ -21,9 +21,6 @@ It always opens in borderless fullscreen on the primary display, with VSync off.
 
 Press `Esc` to exit the program.
 
-Each run writes `Application.log` to a new folder in `MyLogOutput` next to the exe. If it can't, it
-runs without a log.
-
 ## Assets
 
 The program's `Assets/Settings.json` (the paint and the sphere's resolution) and
