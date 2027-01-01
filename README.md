@@ -22,6 +22,7 @@ This decision was primarily motivated by my experience working with those depend
 - Achieve consistent frametimes of 0.5 milliseconds or less.
 - Use a simple custom pixel font and GUI that is GPU-accelerated.
 - Use a minimally buffered input-to-display pipeline to minimize input latency.
+- Implement an always-on just-in-time frame pacer that uses Nvidia Streamline Reflex or other vendor-specific APIs for optimal latency and pacing.
 - Experiment with a primarily Rust stack.
 
 # Operating system (OS) layering
