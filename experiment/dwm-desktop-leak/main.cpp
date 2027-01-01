@@ -3,7 +3,8 @@
 # Bug description
 
 After creating and destroying many desktops with CreateDesktopW/CloseDesktop, the system stutters
-significantly until Desktop Window Manager (dwm.exe) is manually restarted.
+significantly until Desktop Window Manager (dwm.exe) is manually restarted. This doesn't happen if
+another handle keeps the desktop open, because then the desktop is never destroyed.
 
 # Reproduction steps
 
@@ -100,41 +101,6 @@ double MeasureFlushesPerSecond(HWND hwnd)
     return flushes * 1000.0 / elapsed;
 }
 
-HDESK CreateTestDesktop(LPCWSTR desktopName)
-{
-    HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
-    if (hDesktop == nullptr)
-    {
-        ExitWithError(L"CreateDesktopW", GetLastError());
-    }
-    return hDesktop;
-}
-
-void CloseTestDesktop(HDESK hDesktop)
-{
-    if (!CloseDesktop(hDesktop))
-    {
-        ExitWithError(L"CloseDesktop", GetLastError());
-    }
-}
-
-void RunTest(HWND hwnd, LPCWSTR desktopName)
-{
-    for (UINT32 i = 0;; i++)
-    {
-        if (i % 1000 == 0)
-        {
-            wprintf(L"%6u x CreateDesktopW + CloseDesktop: %5.1f DwmFlush calls per second\n", i,
-                    MeasureFlushesPerSecond(hwnd));
-        }
-        if (i == NUM_DESKTOPS)
-        {
-            return;
-        }
-        CloseTestDesktop(CreateTestDesktop(desktopName));
-    }
-}
-
 int wmain()
 {
     WNDCLASSW wc = {};
@@ -155,13 +121,28 @@ int wmain()
     WCHAR desktopName[32];
     swprintf_s(desktopName, L"TestDesktop-%lu", GetCurrentProcessId());
 
-    wprintf(L"Control: another handle keeps the desktop open, so the calls only open and close it\n");
-    HDESK hDesktop = CreateTestDesktop(desktopName);
-    RunTest(hwnd, desktopName);
-    CloseTestDesktop(hDesktop);
+    for (UINT32 i = 0;; i++)
+    {
+        if (i % 1000 == 0)
+        {
+            wprintf(L"%6u desktops created and destroyed: %5.1f DwmFlush calls per second\n", i,
+                    MeasureFlushesPerSecond(hwnd));
+        }
+        if (i == NUM_DESKTOPS)
+        {
+            break;
+        }
 
-    wprintf(L"\nBug: the calls create and destroy a desktop each time\n");
-    RunTest(hwnd, desktopName);
+        HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
+        if (hDesktop == nullptr)
+        {
+            ExitWithError(L"CreateDesktopW", GetLastError());
+        }
+        if (!CloseDesktop(hDesktop))
+        {
+            ExitWithError(L"CloseDesktop", GetLastError());
+        }
+    }
 
     DestroyWindow(hwnd);
     return 0;
