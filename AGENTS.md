@@ -19,12 +19,12 @@ You must ignore everything under:
 - Branches and worktrees:
   - Run `git lfs checkout` after creating a new worktree.
   - I often use the feature in agent desktop apps in which each new session uses a new branch and worktree.
-    - However, a problem I've observed is that sometimes agents reuse old branches or worktree.
+    - However, a problem I've observed is that sometimes agents reuse old branches or worktrees.
     - Another problem is that sometimes agents create a worktree but not a new branch and instead use Git's weird "detached" thing.
     - So, when creating a new worktree for a new session, you must:
       - Never reuse an old branch+worktree.
       - Always create a proper branch.
-      - Create a name that is human readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
+      - Create a name that is human-readable and uses a UUID, and use that exact name for both the worktree folder and the branch.
 
 ## Disruptive workflows
 
@@ -98,7 +98,7 @@ When working with Blender stuff, you may refer to these local copies of Blender 
 - Blender
   - Download the portable ZIP from https://www.blender.org/download/lts/
   - Extract into `%UserProfile%\program`
-- DirectX Math
+- DirectXMath
   - https://github.com/microsoft/DirectXMath
   - Clone into `%UserProfile%\RepositoryExternal`
 - LLVM
@@ -118,7 +118,7 @@ When working with Blender stuff, you may refer to these local copies of Blender 
 - Nvidia FrameView
   - Download and install from https://www.nvidia.com/en-us/geforce/technologies/frameview/
 - Nvidia Streamline
-  - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
+  - Download the ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
   - Extract into `%UserProfile%\program`
 - PowerShell 7 or newer
 - PresentMon CLI
@@ -153,9 +153,9 @@ You may use or refer to any of these.
 
 ## PowerShell
 
-All PowerShell must:
+All PowerShell code must:
 
-- Use Powershell 7 or higher.
+- Use PowerShell 7 or higher.
 - When possible, use `#Requires -Version 7`.
 - Use `Set-StrictMode -Version Latest`.
 - Use `$ErrorActionPreference = 'Stop'`.
