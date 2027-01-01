@@ -27,6 +27,7 @@
 #include <stdio.h>
 
 #pragma comment(lib, "user32.lib")
+#pragma comment(lib, "gdi32.lib")
 #pragma comment(lib, "dwmapi.lib")
 
 // Moves the window for 3 seconds. DWM has to draw a new frame each time.
@@ -54,8 +55,15 @@ int MeasureFramesPerSecond(HWND hwnd)
 
 int wmain()
 {
-    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, L"STATIC", nullptr, WS_POPUP | WS_VISIBLE, 0, 0, 100, 100, nullptr,
-                                nullptr, nullptr, nullptr);
+    WNDCLASSW wc = {};
+    wc.lpfnWndProc = DefWindowProcW;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.hbrBackground = CreateSolidBrush(RGB(255, 0, 255));
+    wc.lpszClassName = L"MagentaSquare";
+    RegisterClassW(&wc);
+
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, nullptr, WS_POPUP | WS_VISIBLE, 0, 0, 100, 100,
+                                nullptr, nullptr, wc.hInstance, nullptr);
     if (hwnd == nullptr)
     {
         wprintf(L"CreateWindowExW failed: %lu\n", GetLastError());
