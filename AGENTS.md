@@ -97,33 +97,33 @@ When working with Blender stuff, you may refer to these local copies of Blender 
 
 - Blender
   - Download the portable ZIP from https://www.blender.org/download/lts/
-  - Extract into `%UserProfile\program`
+  - Extract into `%UserProfile%\program`
 - DirectX Math
   - https://github.com/microsoft/DirectXMath
-  - Clone into `%UserProfile\RepositoryExternal`
+  - Clone into `%UserProfile%\RepositoryExternal`
 - LLVM
   - Download and install the Windows x64 MSI from https://github.com/llvm/llvm-project/releases
   - Not all releases have an MSI for Windows x64, so use the latest one that does
   - After running the MSI, ensure these are added to PATH:
-    - C:\Program Files\LLVM\bin
-    - %UserProfile%\AppData\Local\Python\pythoncore-3.15-64
+    - `C:\Program Files\LLVM\bin`
+    - `%UserProfile%\AppData\Local\Python\pythoncore-3.15-64`
 - Microsoft GameInput
   - Download from https://www.nuget.org/packages/Microsoft.GameInput
-  - Extract into `%UserProfile\program`
+  - Extract into `%UserProfile%\program`
 - Microsoft PIX
   - Download and install the MSI from https://devblogs.microsoft.com/pix/download/
 - Microsoft Sysinternals
   - Download SysinternalsSuite.zip from https://learn.microsoft.com/en-us/sysinternals/downloads/
-  - Extract into `%UserProfile\program`
+  - Extract into `%UserProfile%\program`
 - Nvidia FrameView
   - Download and install from https://www.nvidia.com/en-us/geforce/technologies/frameview/
 - Nvidia Streamline
   - Download ZIP from https://github.com/NVIDIA-RTX/Streamline/releases
-  - Extract into `%UserProfile\program`
+  - Extract into `%UserProfile%\program`
 - PowerShell 7 or newer
 - PresentMon CLI
   - Download the x64 EXE from https://github.com/GameTechDev/PresentMon/releases
-  - Copy into `%UserProfile\program`
+  - Copy into `%UserProfile%\program`
   - Also download and install the MSI to get the GUI app
 - PresentMon GUI
   - Download and install the x64 MSI from https://github.com/GameTechDev/PresentMon/releases
