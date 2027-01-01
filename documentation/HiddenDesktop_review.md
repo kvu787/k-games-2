@@ -4,7 +4,7 @@ This is a review from 2026-12-31, and what was done about it. It covers:
 
 - The module: [HiddenDesktop.psm1](../tool/HiddenDesktop/HiddenDesktop.psm1) and [HiddenProcess.cs](../tool/HiddenDesktop/HiddenProcess.cs)
 - Its tests: [Test-HiddenDesktop.ps1](../tool/HiddenDesktop/Test-HiddenDesktop.ps1)
-- The only script that uses it: [Test.ps1](../experiment/blender/k_games/Test.ps1), which tests the Blender add-on
+- The only script that used it at that time: [Test.ps1](../experiment/blender/k_games/Test.ps1), which tests the Blender add-on
 - What agents read about it: the help, and "Programs that open windows" in [AGENTS.md](../AGENTS.md)
 - The app that shows the problem with `dwm`: [main.cpp](../experiment/dwm-desktop-leak/main.cpp)
 
@@ -18,6 +18,8 @@ These changes matter the most:
 - **The user's screen stays fast.** Each PowerShell creates one hidden desktop now, instead of one for each program.
 - **Agents have a simple function.** `Invoke-OnHiddenDesktop` runs a program for some seconds, and returns what happened. If the program doesn't end, it saves a picture, returns the titles of all windows, and cleans up.
 - **Empty pictures aren't silent anymore.** `Save-HiddenWindow` shows a warning, for example for programs that use OpenGL.
+
+Since then, [Build.ps1](../perf-experiments/cpp-demo/Build.ps1) of `cpp-demo` also uses the module. With `-Test`, it runs 12 tests. Two of the test programs open windows, and one of them covers the whole screen. They used to do that on the user's desktop.
 
 | Check after the fixes | Result |
 | --- | --- |
@@ -35,7 +37,6 @@ These changes matter the most:
 - **Minimized windows:** the picture only shows the title bar, with 237x39 pixels.
 - **Time limits in the tests:** `Test-HiddenDesktop.ps1` starts other PowerShells and waits for them forever. Three tests also depend on 200 to 500 ms, so they could fail on a very busy PC.
 - **Load on the PC:** `Test.ps1` starts 8 Blender processes at once with normal priority. A lower one could keep the PC smoother during that time. That wasn't measured.
-- **`cpp-demo`:** its `Build.ps1` runs a test that opens a full-screen window on the user's desktop. It's the only other test like that in the repo, and might work with the module. That wasn't tried.
 
 These are known, and not worth fixing:
 
