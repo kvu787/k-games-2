@@ -10,6 +10,10 @@
 # - Programs that start a console program in a new console, because Windows can open a terminal for it. Most programs with a
 #   window always do that, and others do it for example with Start-Process. Blender is fine, because it's a console program.
 # - Maybe apps from the Microsoft Store, and programs that are started through COM. Windows starts those itself.
+#
+# The desktop is in the same window station as the user's own one, so programs there can affect the user's mouse and clipboard.
+# A separate window station would prevent that, but Windows doesn't draw the windows in it. Every picture would be black, and
+# dialogs from Windows Forms would fail.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
