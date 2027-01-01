@@ -60,6 +60,7 @@ This was tested on a machine with:
 
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
+#pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "dwmapi.lib")
 
 constexpr UINT32 NUM_DESKTOPS_CREATED_AND_DESTROYED = 9000;
@@ -119,16 +120,28 @@ int wmain()
         ExitWithError(L"CreateWindowExW", GetLastError());
     }
 
-    // No other process uses this name, so no other process can keep the desktop open.
-    WCHAR desktopName[32];
-    swprintf_s(desktopName, L"TestDesktop-%lu", GetCurrentProcessId());
-
     for (UINT32 i = 0; i < NUM_DESKTOPS_CREATED_AND_DESTROYED; i++)
     {
         if (i % 1000 == 0)
         {
             PrintFlushesPerSecond(hwnd, i);
         }
+
+        // With a new name each time, CreateDesktopW can't open a desktop that already exists.
+        GUID guid;
+        HRESULT hr = CoCreateGuid(&guid);
+        if (FAILED(hr))
+        {
+            ExitWithError(L"CoCreateGuid", hr);
+        }
+        WCHAR guidString[39];
+        if (StringFromGUID2(guid, guidString, ARRAYSIZE(guidString)) == 0)
+        {
+            ExitWithError(L"StringFromGUID2", ERROR_INSUFFICIENT_BUFFER);
+        }
+        WCHAR desktopName[64];
+        swprintf_s(desktopName, L"TestDesktop-%s", guidString);
+
         HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
         if (hDesktop == nullptr)
         {
