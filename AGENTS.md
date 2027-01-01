@@ -28,12 +28,24 @@ You must ignore everything under `documentation\human`.
 Agents have frozen the Windows taskbar twice by opening several Blender windows on the user's desktop. So when you test something:
 
 - If it works without a window, don't open one. For example, run Blender with `--background`.
-- If it needs a window, open it on a hidden desktop with `Start-OnHiddenDesktop` from `PowerShell\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
+- If it needs a window, open it on a hidden desktop with `Invoke-OnHiddenDesktop` from `tool\HiddenDesktop\HiddenDesktop.psm1`. It works for most programs, but these can still open a window on the user's desktop:
   - Programs that only allow one instance, such as VS Code or a browser, if the user already has one open. Start them with their own profile folder or an option for a new instance. If there's no such option, ask first.
-  - Programs with their own window that start console programs. Windows can open a terminal for those.
-- To look at what the program shows there, save a picture of its window with `Save-HiddenWindow` from the same module.
+  - Programs that start a console program in a new console. Windows can open a terminal for it. Most programs with a window always do that, and others do it for example with `Start-Process`. Blender is fine.
 - Only have one window open at a time.
+- Don't use the hidden desktop from hundreds of PowerShells, for example in a loop. Each one makes the user's screen a bit slower until they sign out. One PowerShell can start as many programs as it wants.
 - If it has to be on the user's own desktop, ask first. Afterwards, compare the taskbar's clock with the real time. A frozen taskbar still counts as responding, so the clock is the only reliable sign.
+
+This is how to run a program on the hidden desktop:
+
+```powershell
+Import-Module .\tool\HiddenDesktop\HiddenDesktop.psm1
+Invoke-OnHiddenDesktop -FilePath $program -ArgumentList 'first', 'second' -Seconds 10
+```
+
+- If the program ends in that time, this returns its exit code. Otherwise, it saves a picture of the largest window, returns the titles of all windows, and ends the program.
+- Look at the picture. If there's more than one window, a smaller one can be an error message that the program waits for.
+- Pictures of programs that use OpenGL are empty. Blender does that by default, so start it with `--gpu-backend vulkan`. If you need to see what it draws with OpenGL, let it save the picture itself with `bpy.ops.screen.screenshot`.
+- To press keys or to run several programs at once, use `Start-OnHiddenDesktop`. `Get-Help Start-OnHiddenDesktop -Full` explains it, and says what's different there. Its programs end together with the PowerShell that started them, so do everything with them in the same command.
 
 Any window that you open on the user's own desktop, for whatever reason, must be on the left-most monitor that isn't the primary one. This finds it:
 

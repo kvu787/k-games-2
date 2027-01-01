@@ -20,42 +20,30 @@ function Invoke-Test {
         [Parameter(Mandatory)]
         [string] $Program,
 
-        [string] $Argument = ''
+        [string[]] $Argument = @()
     )
 
     # Tests read Assets\Settings.json from the folder that they run in.
-    $startInfo = [Diagnostics.ProcessStartInfo]::new((Join-Path $buildDirectory "$Program.exe"), $Argument)
-    $startInfo.WorkingDirectory = $buildDirectory
-    $startInfo.UseShellExecute = $false
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-
+    Push-Location -LiteralPath $buildDirectory
     $stopwatch = [Diagnostics.Stopwatch]::StartNew()
-    $process = [Diagnostics.Process]::Start($startInfo)
     try {
-        # Read both while the test runs, so that it can't block on a full pipe.
-        $output = $process.StandardOutput.ReadToEndAsync()
-        $errors = $process.StandardError.ReadToEndAsync()
-        $finished = $process.WaitForExit(120000)
-        if (-not $finished) {
-            $process.Kill($true)
-        }
-        $process.WaitForExit()
-        $passed = $finished -and $process.ExitCode -eq 0
-        $seconds = $stopwatch.Elapsed.TotalSeconds.ToString('0.00', [cultureinfo]::InvariantCulture)
-        if ($passed) {
-            Write-Host "Passed  $Name ($seconds s)"
-        }
-        else {
-            $reason = if ($finished) { "exit code $($process.ExitCode)" } else { 'timed out' }
-            Write-Host "FAILED  $Name ($seconds s, $reason)" -ForegroundColor Red
-            Write-Host ($output.Result + $errors.Result).TrimEnd()
-        }
-        return $passed
+        # Some tests open a window, and one of them covers the whole screen. This doesn't show them to the user.
+        $result = Invoke-OnHiddenDesktop ".\$Program.exe" $Argument -Seconds 120 -Folder (Join-Path $logFolderPath $Name)
     }
     finally {
-        $process.Dispose()
+        Pop-Location
     }
+    $passed = $result.HasEnded -and $result.ExitCode -eq 0
+    $seconds = $stopwatch.Elapsed.TotalSeconds.ToString('0.00', [cultureinfo]::InvariantCulture)
+    if ($passed) {
+        Write-Host "Passed  $Name ($seconds s)"
+    }
+    else {
+        $reason = if ($result.HasEnded) { "exit code $($result.ExitCode)" } else { 'timed out' }
+        Write-Host "FAILED  $Name ($seconds s, $reason)" -ForegroundColor Red
+        Get-Content -LiteralPath $result.Output, $result.Errors | Out-Host
+    }
+    return $passed
 }
 
 $transcriptStarted = $false
@@ -88,6 +76,7 @@ try {
     }
 
     if ($Test) {
+        Import-Module (Join-Path $PSScriptRoot '..\..\tool\HiddenDesktop\HiddenDesktop.psm1') -Force
         $buildDirectory = Join-Path $PSScriptRoot "MyBuildOutput\$Configuration"
         $results = @(
             Invoke-Test UVSphereGeometry UVSphereTests
