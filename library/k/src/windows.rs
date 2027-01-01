@@ -60,5 +60,5 @@ pub fn create_window(window_title: win_core::PCWSTR, window_procedure: win_api::
 }
 
 pub fn panic(function_name: &str) {
-    panic!("Exiting because Windows function '{}' got this error: '{}'", function_name, win_core::Error::from_thread().to_string());
+    panic!("Exiting because Windows function '{}' got this error: '{}'", function_name, win_core::Error::from_thread());
 }
