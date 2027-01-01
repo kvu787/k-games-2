@@ -104,8 +104,7 @@ void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
     wprintf(L"%6u desktops created and destroyed: %8.3f DwmFlush calls per second\n", numOperations, fps);
 }
 
-// Generates a new name each time, so that CreateDesktopW can't open a desktop that already exists.
-void GenerateDesktopName(LPWSTR desktopName, size_t desktopNameSize)
+void GenerateUniqueDesktopName(LPWSTR desktopName, size_t desktopNameSize)
 {
     GUID guid;
     HRESULT hr = CoCreateGuid(&guid);
@@ -147,7 +146,7 @@ int wmain()
         }
 
         WCHAR desktopName[64];
-        GenerateDesktopName(desktopName, ARRAYSIZE(desktopName));
+        GenerateUniqueDesktopName(desktopName, ARRAYSIZE(desktopName));
         HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
         if (hDesktop == nullptr)
         {
