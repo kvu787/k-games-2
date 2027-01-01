@@ -30,16 +30,16 @@ another handle keeps the desktop open, because then the desktop is never destroy
 
 # Actual output
 
-     0 desktops created and destroyed:  239.667 DwmFlush calls per second
-  1000 desktops created and destroyed:  239.333 DwmFlush calls per second
-  2000 desktops created and destroyed:  239.000 DwmFlush calls per second
-  3000 desktops created and destroyed:  239.667 DwmFlush calls per second
-  4000 desktops created and destroyed:  180.000 DwmFlush calls per second
-  5000 desktops created and destroyed:   98.000 DwmFlush calls per second
-  6000 desktops created and destroyed:   58.000 DwmFlush calls per second
-  7000 desktops created and destroyed:   16.333 DwmFlush calls per second
-  8000 desktops created and destroyed:    0.268 DwmFlush calls per second
-  9000 desktops created and destroyed:    0.210 DwmFlush calls per second
+     0 desktops created and destroyed:  240.333 DwmFlush calls per second
+  1000 desktops created and destroyed:  240.000 DwmFlush calls per second
+  2000 desktops created and destroyed:  239.333 DwmFlush calls per second
+  3000 desktops created and destroyed:  233.667 DwmFlush calls per second
+  4000 desktops created and destroyed:  167.000 DwmFlush calls per second
+  5000 desktops created and destroyed:  101.333 DwmFlush calls per second
+  6000 desktops created and destroyed:   56.667 DwmFlush calls per second
+  7000 desktops created and destroyed:   21.333 DwmFlush calls per second
+  8000 desktops created and destroyed:    0.299 DwmFlush calls per second
+  9000 desktops created and destroyed:    0.218 DwmFlush calls per second
 
 # Machine specs
 
