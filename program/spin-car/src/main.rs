@@ -14,8 +14,6 @@ use std::ptr::null_mut as NULL;
 use crate::error::Error;
 use crate::render::renderer::Renderer;
 
-use k;
-
 fn main() {
     let settings = settings::load().unwrap_or_else(|error: Error| panic!("{error}"));
 
