@@ -104,6 +104,25 @@ void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
     wprintf(L"%6u desktops created and destroyed: %8.3f DwmFlush calls per second\n", numOperations, fps);
 }
 
+// Generates a new name each time, so that CreateDesktopW can't open a desktop that already exists.
+void GenerateDesktopName(LPWSTR desktopName, size_t desktopNameSize)
+{
+    GUID guid;
+    HRESULT hr = CoCreateGuid(&guid);
+    if (FAILED(hr))
+    {
+        ExitWithError(L"CoCreateGuid", hr);
+    }
+
+    WCHAR guidString[39];
+    if (StringFromGUID2(guid, guidString, ARRAYSIZE(guidString)) == 0)
+    {
+        ExitWithError(L"StringFromGUID2", ERROR_INSUFFICIENT_BUFFER);
+    }
+
+    swprintf_s(desktopName, desktopNameSize, L"TestDesktop-%s", guidString);
+}
+
 int wmain()
 {
     WNDCLASSW wc = {};
@@ -127,21 +146,8 @@ int wmain()
             PrintFlushesPerSecond(hwnd, i);
         }
 
-        // With a new name each time, CreateDesktopW can't open a desktop that already exists.
-        GUID guid;
-        HRESULT hr = CoCreateGuid(&guid);
-        if (FAILED(hr))
-        {
-            ExitWithError(L"CoCreateGuid", hr);
-        }
-        WCHAR guidString[39];
-        if (StringFromGUID2(guid, guidString, ARRAYSIZE(guidString)) == 0)
-        {
-            ExitWithError(L"StringFromGUID2", ERROR_INSUFFICIENT_BUFFER);
-        }
         WCHAR desktopName[64];
-        swprintf_s(desktopName, L"TestDesktop-%s", guidString);
-
+        GenerateDesktopName(desktopName, ARRAYSIZE(desktopName));
         HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
         if (hDesktop == nullptr)
         {
