@@ -17,29 +17,29 @@ another handle keeps the desktop open, because then the desktop is never destroy
 
 # Expected output
 
-     0 desktops created and destroyed: 240 frames per second
-  1000 desktops created and destroyed: 240 frames per second
-  2000 desktops created and destroyed: 240 frames per second
-  3000 desktops created and destroyed: 240 frames per second
-  4000 desktops created and destroyed: 240 frames per second
-  5000 desktops created and destroyed: 240 frames per second
-  6000 desktops created and destroyed: 240 frames per second
-  7000 desktops created and destroyed: 240 frames per second
-  8000 desktops created and destroyed: 240 frames per second
-  9000 desktops created and destroyed: 240 frames per second
+     0 desktops created and destroyed:  240.00 DwmFlush calls per second
+  1000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  2000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  3000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  4000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  5000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  6000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  7000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  8000 desktops created and destroyed:  240.00 DwmFlush calls per second
+  9000 desktops created and destroyed:  240.00 DwmFlush calls per second
 
 # Actual output
 
-     0 desktops created and destroyed: 240 frames per second
-  1000 desktops created and destroyed: 239 frames per second
-  2000 desktops created and destroyed: 239 frames per second
-  3000 desktops created and destroyed: 236 frames per second
-  4000 desktops created and destroyed: 232 frames per second
-  5000 desktops created and destroyed: 169 frames per second
-  6000 desktops created and destroyed:  98 frames per second
-  7000 desktops created and destroyed:  24 frames per second
-  8000 desktops created and destroyed:   0 frames per second
-  9000 desktops created and destroyed:   0 frames per second
+     0 desktops created and destroyed:  240.67 DwmFlush calls per second
+  1000 desktops created and destroyed:  239.67 DwmFlush calls per second
+  2000 desktops created and destroyed:  239.00 DwmFlush calls per second
+  3000 desktops created and destroyed:  238.67 DwmFlush calls per second
+  4000 desktops created and destroyed:  222.33 DwmFlush calls per second
+  5000 desktops created and destroyed:  148.67 DwmFlush calls per second
+  6000 desktops created and destroyed:   86.33 DwmFlush calls per second
+  7000 desktops created and destroyed:   31.67 DwmFlush calls per second
+  8000 desktops created and destroyed:    0.31 DwmFlush calls per second
+  9000 desktops created and destroyed:    0.27 DwmFlush calls per second
 
 # Machine specs
 
@@ -64,16 +64,13 @@ This was tested on a machine with:
 
 constexpr UINT32 NUM_DESKTOPS = 9000;
 
-// Prints the error and ends the app.
 [[noreturn]] void ExitWithError(LPCWSTR functionName, DWORD error)
 {
     wprintf(L"%s failed: 0x%08lX\n", functionName, error);
     exit(1);
 }
 
-// Moves the window for at least 3 seconds, so that DWM has to draw new frames. DwmFlush blocks until the next present,
-// so this normally returns the refresh rate of the display.
-double MeasureFlushesPerSecond(HWND hwnd)
+void PrintFlushesPerSecond(HWND hwnd, UINT32 numOperations)
 {
     Sleep(1000);
 
@@ -98,7 +95,9 @@ double MeasureFlushesPerSecond(HWND hwnd)
         flushes++;
         elapsed = GetTickCount64() - startTime;
     }
-    return flushes * 1000.0 / elapsed;
+    double fps = flushes * 1000.0 / elapsed;
+
+    wprintf(L"%6u desktops created and destroyed: %7.2f DwmFlush calls per second\n", numOperations, fps);
 }
 
 int wmain()
@@ -121,18 +120,12 @@ int wmain()
     WCHAR desktopName[32];
     swprintf_s(desktopName, L"TestDesktop-%lu", GetCurrentProcessId());
 
-    for (UINT32 i = 0;; i++)
+    for (UINT32 i = 0; i < NUM_DESKTOPS; i++)
     {
         if (i % 1000 == 0)
         {
-            wprintf(L"%6u desktops created and destroyed: %5.1f DwmFlush calls per second\n", i,
-                    MeasureFlushesPerSecond(hwnd));
+            PrintFlushesPerSecond(hwnd, i);
         }
-        if (i == NUM_DESKTOPS)
-        {
-            break;
-        }
-
         HDESK hDesktop = CreateDesktopW(desktopName, nullptr, nullptr, 0, DESKTOP_CREATEWINDOW, nullptr);
         if (hDesktop == nullptr)
         {
@@ -143,6 +136,7 @@ int wmain()
             ExitWithError(L"CloseDesktop", GetLastError());
         }
     }
+    PrintFlushesPerSecond(hwnd, NUM_DESKTOPS);
 
     DestroyWindow(hwnd);
     return 0;
