@@ -5,14 +5,16 @@
 //     cl main.cpp
 //     .\main.exe
 //
-// Every second line of the output on Windows 11 build 26300.10251, with an Intel Core Ultra 9 275HX, an NVIDIA GeForce
-// RTX 5090 Laptop GPU and a 240 Hz monitor:
-//         0 desktops: 240 frames per second
-//      2000 desktops: 240 frames per second
-//      4000 desktops: 163 frames per second
-//      6000 desktops:  59 frames per second
-//      8000 desktops:   0 frames per second
-//     10000 desktops:   0 frames per second
+// Output on Windows 11 build 26300.10251, with an Intel Core Ultra 9 275HX, an NVIDIA GeForce RTX 5090 Laptop GPU and a
+// 240 Hz monitor:
+//        0 desktops: 240 frames per second
+//     1000 desktops: 240 frames per second
+//     2000 desktops: 240 frames per second
+//     3000 desktops: 239 frames per second
+//     4000 desktops: 163 frames per second
+//     5000 desktops: 100 frames per second
+//     6000 desktops:  59 frames per second
+//     7000 desktops:  10 frames per second
 //
 // To fix the screen afterwards, sign out, or run this as an administrator:
 //     taskkill /f /im dwm.exe
@@ -60,11 +62,11 @@ int wmain()
         return 1;
     }
 
-    for (int i = 0; i <= 10000; i++)
+    for (int i = 0; i <= 7000; i++)
     {
         if (i % 1000 == 0)
         {
-            wprintf(L"%5d desktops: %3d frames per second\n", i, MeasureFramesPerSecond(hwnd));
+            wprintf(L"%4d desktops: %3d frames per second\n", i, MeasureFramesPerSecond(hwnd));
         }
 
         // This is the bug. There's no window and no program on the desktop.
